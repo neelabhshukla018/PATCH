@@ -56,6 +56,27 @@ body {
     0 2px 8px -2px rgba(17, 17, 16, 0.03);
 }
 
+/* Deep floating macOS window elevation coming off the page */
+.mac-window-shadow {
+  background-color: #ffffff;
+  border: 1px solid rgba(17, 17, 16, 0.08);
+  box-shadow:
+    0 52px 110px -28px rgba(17, 17, 16, 0.24),
+    0 24px 52px -18px rgba(17, 17, 16, 0.14),
+    0 8px 20px -8px rgba(17, 17, 16, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.92) inset;
+}
+
+.mac-window-shadow-sm {
+  background-color: #ffffff;
+  border: 1px solid rgba(17, 17, 16, 0.075);
+  box-shadow:
+    0 34px 72px -20px rgba(17, 17, 16, 0.2),
+    0 14px 32px -12px rgba(17, 17, 16, 0.11),
+    0 4px 10px -4px rgba(17, 17, 16, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
 .card-float-sm {
   background-color: #ffffff;
   border: 1px solid rgba(17, 17, 16, 0.06);

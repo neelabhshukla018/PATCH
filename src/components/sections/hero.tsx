@@ -14,6 +14,7 @@ import {
   AudioLines,
 } from "lucide-react";
 import { HeroShowcaseAnimation } from "@/components/sections/hero-showcase-animation";
+import { MacTrafficLights } from "@/components/ui/mac-window-frame";
 import { PATCH_EASE } from "@/lib/motion";
 
 interface HeroProps {
@@ -253,17 +254,21 @@ export function Hero({ onOpenAuth }: HeroProps) {
               </div>
             </motion.div>
 
-            {/* Center Focal Card: Minimal Live Prompt & Context */}
+            {/* Center Focal Card: Minimal macOS Prompt & Context Window */}
             <motion.div
-              whileHover={{ y: -4 }}
+              whileHover={{ y: -5 }}
               transition={{ duration: 0.25 }}
-              className="card-float relative z-10 w-full rounded-[26px] p-5"
+              className="mac-window-shadow-sm relative z-10 w-full rounded-[22px] p-5"
             >
               <div className="flex items-center justify-between border-b border-[#efede6] pb-3">
-                <span className="inline-flex items-center gap-2 font-mono text-[11px] font-medium text-[#5c5b55]">
-                  <Terminal className="h-3.5 w-3.5 text-[#111110]" />
-                  acme-web
-                </span>
+                <div className="flex items-center gap-2.5">
+                  <MacTrafficLights size="sm" />
+                  <span className="h-3.5 w-px bg-[#e4e2da]" />
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#5c5b55]">
+                    <Terminal className="h-3 w-3 text-[#111110]" />
+                    acme-web
+                  </span>
+                </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#edf7e3] px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#2f5e10]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#639b2d]" />
                   Verified

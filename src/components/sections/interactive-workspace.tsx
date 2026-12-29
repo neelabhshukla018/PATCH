@@ -18,7 +18,7 @@ import {
 import { AGENT_STEPS, DEMO_FILES, DEMO_PROMPT } from "@/data/workspace-demo";
 import { SyntaxCodeBlock } from "@/components/ui/syntax-code";
 import { SectionHeader } from "@/components/ui/section-header";
-import { PATCH_EASE, viewportOnce } from "@/lib/motion";
+import { MacScrollRise, MacTrafficLights } from "@/components/ui/mac-window-frame";
 import { cn } from "@/lib/utils";
 
 type MobilePane = "agent" | "code" | "files" | "terminal";
@@ -115,22 +115,12 @@ export function InteractiveWorkspace() {
           className="mb-12"
         />
 
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={viewportOnce}
-          transition={{ duration: 0.65, ease: PATCH_EASE }}
-          className="card-float overflow-hidden rounded-[26px]"
-        >
-          {/* Window chrome / Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eceae2] bg-[#f6f5f1] px-5 py-3.5">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#dedbd2]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#dedbd2]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#dedbd2]" />
-              </div>
-              <div className="hidden h-4 w-px bg-[#e2e0d8] sm:block" />
+        <MacScrollRise elevation="lg" yOffset={84}>
+          {/* macOS Window Chrome / Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8e6df] bg-[#f4f3ee]/95 px-5 py-3.5 backdrop-blur-md">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <MacTrafficLights />
+              <div className="hidden h-4 w-px bg-[#dfdcd3] sm:block" />
               <div className="flex items-center gap-2 truncate font-mono text-[12px] text-[#5c5b55]">
                 <FolderGit2 className="h-3.5 w-3.5 shrink-0 text-[#8b8980]" />
                 <span className="font-medium text-[#111110]">acme-web</span>
@@ -497,7 +487,7 @@ export function InteractiveWorkspace() {
               </div>
             </aside>
           </div>
-        </motion.div>
+        </MacScrollRise>
       </div>
     </section>
   );

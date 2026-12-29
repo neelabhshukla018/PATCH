@@ -12,6 +12,7 @@ import {
   Shield,
 } from "lucide-react";
 import { SectionHeader } from "@/components/ui/section-header";
+import { MacScrollRise, MacTrafficLights } from "@/components/ui/mac-window-frame";
 import { fadeUpVariant, staggerContainer, viewportOnce } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -103,20 +104,18 @@ export function SecuritySection() {
             </motion.div>
           </div>
 
-          {/* Interactive Permission Gate Preview */}
-          <motion.div
-            variants={fadeUpVariant}
-            initial="hidden"
-            whileInView="visible"
-            viewport={viewportOnce}
-            className="card-float overflow-hidden rounded-[26px]"
-          >
-            <div className="flex items-center justify-between border-b border-[#eceae2] bg-[#f6f5f1] px-5 py-3.5">
-              <span className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#111110]">
-                <Shield className="h-3.5 w-3.5 text-[#5b3ec9]" />
-                Approval Required
-              </span>
-              <span className="font-mono text-[10.5px] text-[#8b8980]">
+          {/* Interactive macOS Permission Gate Preview */}
+          <MacScrollRise elevation="sm" yOffset={58}>
+            <div className="flex items-center justify-between border-b border-[#e8e6df] bg-[#f4f3ee]/95 px-5 py-3.5 backdrop-blur-md">
+              <div className="flex items-center gap-3">
+                <MacTrafficLights />
+                <div className="h-4 w-px bg-[#dfdcd3]" />
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#111110]">
+                  <Shield className="h-3.5 w-3.5 text-[#5b3ec9]" />
+                  Approval Required
+                </span>
+              </div>
+              <span className="hidden font-mono text-[10.5px] text-[#8b8980] sm:inline">
                 Simulated prompt
               </span>
             </div>
@@ -196,7 +195,7 @@ export function SecuritySection() {
                 </div>
               )}
             </div>
-          </motion.div>
+          </MacScrollRise>
         </div>
       </div>
     </section>

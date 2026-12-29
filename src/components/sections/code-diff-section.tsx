@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { Check, FileCode2, RotateCcw, MessageSquare } from "lucide-react";
 import { DIFF_EXAMPLES } from "@/data/diff-demo";
 import { SectionHeader } from "@/components/ui/section-header";
-import { PATCH_EASE, viewportOnce } from "@/lib/motion";
+import { MacScrollRise, MacTrafficLights } from "@/components/ui/mac-window-frame";
 import { cn } from "@/lib/utils";
 
 type ReviewState = "pending" | "approved" | "changes";
@@ -55,16 +54,13 @@ export function CodeDiffSection() {
           </div>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={viewportOnce}
-          transition={{ duration: 0.55, ease: PATCH_EASE }}
-          className="card-float mt-10 overflow-hidden rounded-[26px]"
-        >
-          {/* File selector bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eceae2] bg-[#f6f5f1] px-4 py-3">
-            <div className="flex items-center gap-1.5 overflow-x-auto patch-scroll">
+        <MacScrollRise elevation="lg" yOffset={76} className="mt-10">
+          {/* macOS File selector bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8e6df] bg-[#f4f3ee]/95 px-5 py-3 backdrop-blur-md">
+            <div className="flex min-w-0 items-center gap-3.5 overflow-x-auto patch-scroll">
+              <MacTrafficLights />
+              <div className="hidden h-4 w-px shrink-0 bg-[#dfdcd3] sm:block" />
+              <div className="flex items-center gap-1.5">
               {DIFF_EXAMPLES.map((item) => {
                 const isActive = item.id === file.id;
                 const state = reviewStates[item.id] ?? "pending";
@@ -93,6 +89,7 @@ export function CodeDiffSection() {
                   </button>
                 );
               })}
+              </div>
             </div>
 
             <div className="flex items-center gap-3 font-mono text-[11.5px] font-medium">
@@ -264,7 +261,7 @@ export function CodeDiffSection() {
               </button>
             </div>
           </div>
-        </motion.div>
+        </MacScrollRise>
       </div>
     </section>
   );
