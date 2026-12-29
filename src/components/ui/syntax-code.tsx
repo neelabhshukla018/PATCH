@@ -154,7 +154,7 @@ export function SyntaxCodeBlock({
   return (
     <pre
       className={cn(
-        "font-mono text-[12px] sm:text-[12.5px] leading-[1.7] overflow-x-auto patch-scroll",
+        "font-mono text-[12px] sm:text-[12.5px] leading-[1.7] overflow-x-auto no-scrollbar",
         className
       )}
     >

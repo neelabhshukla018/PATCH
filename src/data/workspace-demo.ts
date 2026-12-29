@@ -222,10 +222,10 @@ export const AGENT_STEPS: AgentStep[] = [
     duration: "0.4s",
     activeFile: "package.json",
     terminalLines: [
-      { type: "cmd", text: "$ patch scan --depth auto" },
-      { type: "info", text: "→ Mapping workspace graph (src/, tests/, app/)" },
-      { type: "muted", text: "  framework: next@16.5.3  ·  router: app  ·  tests: vitest" },
-      { type: "success", text: "✓ Indexed 42 files and 18 internal module edges in 0.4s" },
+      { type: "cmd", text: "$ git status --short && ls src/app" },
+      { type: "info", text: "→ On branch feat/auth-session (up to date with origin/main)" },
+      { type: "muted", text: "  api/  dashboard/  globals.css  layout.tsx  page.tsx" },
+      { type: "success", text: "✓ Next.js 16.5.3 App Router + TypeScript detected" },
     ],
   },
   {
@@ -236,10 +236,10 @@ export const AGENT_STEPS: AgentStep[] = [
     duration: "0.6s",
     activeFile: "src/middleware.ts",
     terminalLines: [
-      { type: "cmd", text: "$ patch find \"session|auth|middleware|cookies\"" },
-      { type: "muted", text: "  src/middleware.ts (no session gate detected)" },
-      { type: "muted", text: "  src/components/auth-guard.tsx (placeholder stub)" },
-      { type: "info", text: "→ Verified no conflicting auth provider configured." },
+      { type: "cmd", text: "$ rg -l \"session|auth|cookies\" src/" },
+      { type: "muted", text: "  src/middleware.ts" },
+      { type: "muted", text: "  src/components/auth-guard.tsx" },
+      { type: "info", text: "→ No existing auth provider configured." },
     ],
   },
   {
@@ -250,7 +250,7 @@ export const AGENT_STEPS: AgentStep[] = [
     duration: "0.8s",
     activeFile: "src/lib/auth.ts",
     terminalLines: [
-      { type: "cmd", text: "$ patch plan --summary" },
+      { type: "cmd", text: "$ mkdir -p src/lib src/app/api/auth/login tests" },
       { type: "info", text: "  + create  src/lib/auth.ts (getSession, createSession)" },
       { type: "info", text: "  ~ update  src/middleware.ts (protect /dashboard, /settings)" },
       { type: "info", text: "  + create  src/app/api/auth/login/route.ts" },
@@ -266,11 +266,12 @@ export const AGENT_STEPS: AgentStep[] = [
     duration: "1.1s",
     activeFile: "src/app/api/auth/login/route.ts",
     terminalLines: [
-      { type: "cmd", text: "$ patch apply --interactive=false" },
-      { type: "success", text: "✓ Wrote src/lib/auth.ts (+34)" },
-      { type: "success", text: "✓ Patched src/middleware.ts (+14 / -3)" },
-      { type: "success", text: "✓ Wrote src/app/api/auth/login/route.ts (+29)" },
-      { type: "success", text: "✓ Patched src/components/auth-guard.tsx (+8 / -2)" },
+      { type: "cmd", text: "$ git diff --stat" },
+      { type: "success", text: "  src/lib/auth.ts                 | 34 ++++++++++" },
+      { type: "success", text: "  src/middleware.ts               | 17 ++++-" },
+      { type: "success", text: "  src/app/api/auth/login/route.ts | 29 ++++++++" },
+      { type: "success", text: "  src/components/auth-guard.tsx   | 10 ++-" },
+      { type: "muted", text: "  4 files changed, 85 insertions(+), 5 deletions(-)" },
     ],
   },
   {
@@ -281,8 +282,8 @@ export const AGENT_STEPS: AgentStep[] = [
     duration: "1.3s",
     activeFile: "tests/auth.test.ts",
     terminalLines: [
-      { type: "cmd", text: "$ npm test -- tests/auth.test.ts" },
-      { type: "muted", text: "  RUN  v2.1.8  c:/Projects/acme-web" },
+      { type: "cmd", text: "$ npx tsc --noEmit && npm test -- tests/auth.test.ts" },
+      { type: "muted", text: "  RUN  v2.1.8  acme-web" },
       { type: "success", text: "  ✓ authentication middleware > redirects unauthenticated requests (11ms)" },
       { type: "success", text: "  ✓ authentication middleware > allows public marketing routes (4ms)" },
       { type: "success", text: "✓ Test Files  1 passed (1)  ·  Tests  2 passed (2)  ·  Typecheck OK" },
