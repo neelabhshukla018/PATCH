@@ -27,7 +27,7 @@ export function PatchLanding() {
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen bg-[#faf9f6] text-[#111110]">
         <Navbar onOpenAuth={openAuth} />
-        <main>
+        <main className="relative z-10 rounded-b-[32px] border-b border-[#e8e6df] bg-[#faf9f6] shadow-[0_24px_60px_-28px_rgba(17,17,16,0.14)]">
           <Hero onOpenAuth={openAuth} />
           <InteractiveWorkspace />
           <HowItWorks />
@@ -37,7 +37,7 @@ export function PatchLanding() {
           <SecuritySection />
           <FinalCta onOpenAuth={openAuth} />
         </main>
-        <Footer />
+        <Footer onOpenAuth={openAuth} />
         <WaitlistModal
           open={modalOpen}
           mode={modalMode}
