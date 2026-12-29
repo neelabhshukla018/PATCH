@@ -13,6 +13,7 @@ import {
   AudioLines,
 } from "lucide-react";
 import { HeroShowcaseAnimation } from "@/components/sections/hero-showcase-animation";
+import { CloudShader } from "@/components/ui/cloud-shader";
 import { MacTrafficLights } from "@/components/ui/mac-window-frame";
 import { PATCH_EASE } from "@/lib/motion";
 
@@ -45,8 +46,8 @@ function CircularStamp() {
             d="M 50, 50 m -36, 0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"
           />
         </defs>
-        <text
-          fill="#5c5b55"
+          <text
+          fill="#2f2e2a"
           fontSize="7.4"
           fontWeight="500"
           letterSpacing="2.2"
@@ -75,12 +76,33 @@ export function Hero({ onOpenAuth }: HeroProps) {
   return (
     <section
       id="top"
-      className="relative w-full overflow-hidden bg-[#faf9f6] pb-14 pt-8 sm:pb-20 sm:pt-12 lg:pt-14"
+      className="relative w-full overflow-hidden bg-[#faf9f6] pb-14 pt-[calc(74px+2rem)] sm:pb-20 sm:pt-[calc(74px+3rem)] lg:pt-[calc(74px+3.5rem)]"
     >
-      {/* Ultra-soft radial paper illumination */}
+      {/* Aceternity UI Cloud Shader background spanning navbar + hero */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(ellipse_70%_55%_at_50%_18%,rgba(255,255,255,0.92),transparent_72%)]"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      >
+        <CloudShader
+          className="h-full min-h-0 w-full"
+          speed={0.8}
+          count={6}
+          cloudColor="#fbf8f2"
+          skyTopColor="#7eaee0"
+          skyBottomColor="#cde4f7"
+        />
+      </div>
+
+      {/* Ultra-soft radial veil behind hero headline for crisp editorial legibility */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[660px] bg-[radial-gradient(ellipse_72%_58%_at_50%_26%,rgba(255,255,255,0.42),transparent_74%)]"
+      />
+
+      {/* Smooth atmospheric fade into the warm paper canvas below */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-b from-transparent via-[#faf9f6]/65 to-[#faf9f6]"
       />
 
       {/* Delicate hairline connector curves behind floating cards (desktop) */}
@@ -88,22 +110,22 @@ export function Hero({ onOpenAuth }: HeroProps) {
         aria-hidden="true"
         viewBox="0 0 1440 720"
         fill="none"
-        className="pointer-events-none absolute left-1/2 top-6 hidden h-[720px] w-[1440px] -translate-x-1/2 lg:block"
+        className="pointer-events-none absolute left-1/2 top-[98px] hidden h-[720px] w-[1440px] -translate-x-1/2 lg:block"
       >
         <path
           d="M 190 270 C 205 420, 320 495, 500 505"
-          stroke="#d8d5cb"
+          stroke="rgba(255,255,255,0.55)"
           strokeWidth="1"
           strokeDasharray="0"
         />
         <path
           d="M 1245 335 C 1220 455, 1110 505, 945 505"
-          stroke="#d8d5cb"
+          stroke="rgba(255,255,255,0.55)"
           strokeWidth="1"
         />
       </svg>
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top-right rotating stamp */}
         <div className="pointer-events-none absolute right-6 top-8 z-10 hidden lg:block xl:right-12">
           <CircularStamp />
@@ -179,7 +201,7 @@ export function Hero({ onOpenAuth }: HeroProps) {
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1, ease: PATCH_EASE }}
-            className="mx-auto mt-6 max-w-lg text-[15px] leading-[1.68] text-[#5c5b55] sm:text-[16px]"
+            className="mx-auto mt-6 max-w-lg text-[15px] leading-[1.68] text-[#2c2b27] sm:text-[16px]"
           >
             Patch° helps you understand repositories, write focused fixes, and
             verify every diff — all in one calm workspace.

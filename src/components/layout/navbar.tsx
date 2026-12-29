@@ -32,10 +32,10 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 w-full transition-all duration-300",
+        "fixed inset-x-0 top-0 z-40 w-full transition-all duration-300",
         scrolled
-          ? "border-b border-[#e8e6df]/80 bg-[#faf9f6]/86 backdrop-blur-xl"
-          : "border-b border-transparent bg-[#faf9f6]/70 backdrop-blur-md"
+          ? "border-b border-[#e8e6df]/80 bg-[#faf9f6]/88 backdrop-blur-xl"
+          : "border-b border-transparent bg-transparent"
       )}
     >
       <div className="mx-auto flex h-[74px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -50,7 +50,12 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
         {/* Centered floating pill navigation matching reference */}
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-0.5 rounded-full border border-[#e8e6df]/90 bg-[#f2f1ec]/80 p-1 pill-shadow md:flex"
+          className={cn(
+            "hidden items-center gap-0.5 rounded-full border p-1 pill-shadow transition-all duration-300 md:flex",
+            scrolled
+              ? "border-[#e8e6df]/90 bg-[#f2f1ec]/80"
+              : "border-white/60 bg-white/55 backdrop-blur-md"
+          )}
         >
           {NAV_LINKS.map((link) => {
             const isActive = activeHref === link.href;
@@ -76,7 +81,10 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
           <button
             type="button"
             onClick={() => onOpenAuth("signin")}
-            className="rounded-full px-4 py-2 text-[13px] font-medium text-[#5c5b55] transition-colors hover:text-[#111110]"
+            className={cn(
+              "rounded-full px-4 py-2 text-[13px] font-medium transition-colors hover:text-[#111110]",
+              scrolled ? "text-[#5c5b55]" : "text-[#111110]/85"
+            )}
           >
             Sign in
           </button>
