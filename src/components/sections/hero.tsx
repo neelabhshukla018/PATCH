@@ -9,7 +9,6 @@ import {
   Sparkles,
   Terminal,
   Target,
-  X,
   CheckCircle2,
   AudioLines,
 } from "lucide-react";
@@ -382,38 +381,30 @@ export function Hero({ onOpenAuth }: HeroProps) {
         </div>
       </div>
 
-      {/* Light editorial modal for the 33s interactive motion reel */}
+      {/* Clean product walkthrough modal */}
       <AnimatePresence>
         {reelOpen && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
             role="dialog"
             aria-modal="true"
-            aria-label="Patch interactive product demo reel"
+            aria-label="Patch product walkthrough"
           >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setReelOpen(false)}
-              className="absolute inset-0 bg-[#111110]/35 backdrop-blur-md"
+              className="absolute inset-0 bg-[#111110]/40 backdrop-blur-sm"
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              initial={{ opacity: 0, scale: 0.97, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 10 }}
-              transition={{ duration: 0.25, ease: PATCH_EASE }}
-              className="relative z-10 h-[82svh] w-full max-w-6xl overflow-hidden rounded-[28px] border border-[#e8e6df] bg-[#faf9f6] shadow-[0_32px_90px_-24px_rgba(17,17,16,0.28)]"
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              transition={{ duration: 0.22, ease: PATCH_EASE }}
+              className="relative z-10 h-[82svh] max-h-[720px] w-full max-w-5xl overflow-hidden rounded-[24px] border border-[#dfdcd3] bg-[#faf9f6] shadow-[0_32px_90px_-24px_rgba(17,17,16,0.32)]"
             >
-              <button
-                type="button"
-                onClick={() => setReelOpen(false)}
-                aria-label="Close demo reel"
-                className="absolute right-4 top-4 z-40 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e0d8] bg-white/90 text-[#111110] pill-shadow backdrop-blur-md transition-colors hover:bg-[#f3f2ed]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              <HeroShowcaseAnimation />
+              <HeroShowcaseAnimation onClose={() => setReelOpen(false)} />
             </motion.div>
           </div>
         )}
