@@ -25,7 +25,7 @@ export function PatchLanding() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen bg-[#08080a] text-[#f4f4f5]">
+      <div className="relative min-h-screen bg-[#faf9f6] text-[#111110]">
         <Navbar onOpenAuth={openAuth} />
         <main>
           <Hero onOpenAuth={openAuth} />

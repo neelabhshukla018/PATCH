@@ -10,28 +10,33 @@ interface FinalCtaProps {
 
 export function FinalCta({ onOpenAuth }: FinalCtaProps) {
   return (
-    <section className="relative border-t border-[#16161a] py-24 sm:py-32">
+    <section className="relative border-t border-[#e8e6df] py-24 sm:py-32">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <motion.div
           variants={fadeUpVariant}
           initial="hidden"
           whileInView="visible"
           viewport={viewportOnce}
-          className="relative overflow-hidden rounded-2xl border border-[#23232a] bg-[#0c0c10] px-6 py-16 text-center sm:px-12 sm:py-20"
+          className="card-float relative overflow-hidden rounded-[32px] px-6 py-16 text-center sm:px-14 sm:py-24"
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-dot-subtle opacity-45 [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_25%,transparent_100%)]"
+            className="pointer-events-none absolute inset-0 bg-dot-subtle opacity-55 [mask-image:radial-gradient(ellipse_62%_62%_at_50%_50%,#000_22%,transparent_100%)]"
+          />
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-0 h-[220px] w-[60%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_top,rgba(221,242,114,0.28),rgba(201,190,247,0.16),transparent_72%)] blur-2xl"
           />
 
           <div className="relative">
-            <h2 className="text-3xl font-medium tracking-[-0.03em] text-[#f4f4f5] sm:text-5xl sm:leading-[1.1]">
+            <h2 className="font-serif text-[44px] font-normal leading-[1.02] tracking-[-0.025em] text-[#111110] sm:text-[64px]">
               Stop fighting your codebase.
               <br />
-              <span className="text-[#4ade80]">Start building.</span>
+              <em className="italic">Start building.</em>
             </h2>
-            <p className="mx-auto mt-5 max-w-xl text-[15px] leading-[1.68] text-[#a1a1aa] sm:text-base">
-              Bring repository understanding, structured patches, and clear diff
+            <p className="mx-auto mt-5 max-w-xl text-[15px] leading-[1.7] text-[#5c5b55] sm:text-[16px]">
+              Bring repository understanding, structured patches, and calm diff
               reviews into one focused developer workspace.
             </p>
 
@@ -39,16 +44,16 @@ export function FinalCta({ onOpenAuth }: FinalCtaProps) {
               <button
                 type="button"
                 onClick={() => onOpenAuth("start")}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#f4f4f5] px-6 py-3 text-sm font-medium text-[#09090b] transition-colors hover:bg-white sm:w-auto"
+                className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#111110] px-7 py-3.5 text-[14px] font-medium text-[#faf9f6] shadow-[0_14px_30px_-12px_rgba(17,17,16,0.45)] transition-all hover:bg-[#242422] sm:w-auto"
               >
-                Get Started
-                <ArrowRight className="h-4 w-4" />
+                Get started free
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </button>
               <a
                 href="#product"
-                className="inline-flex w-full items-center justify-center rounded-lg border border-[#27272e] bg-[#121216] px-6 py-3 text-sm font-medium text-[#e4e4e7] transition-colors hover:border-[#3a3a44] hover:bg-[#18181f] sm:w-auto"
+                className="inline-flex w-full items-center justify-center rounded-full border border-[#e2e0d8] bg-white px-7 py-3.5 text-[14px] font-medium text-[#111110] pill-shadow transition-colors hover:bg-[#f6f5f1] sm:w-auto"
               >
-                Explore PATCH
+                Explore Patch°
               </a>
             </div>
           </div>

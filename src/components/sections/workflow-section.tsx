@@ -83,12 +83,13 @@ export function WorkflowSection() {
   return (
     <section
       id="workflow"
-      className="relative border-t border-[#16161a] py-20 sm:py-28"
+      className="relative border-t border-[#e8e6df] py-20 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeader
           eyebrow="Developer Workflow"
-          title="A predictable loop built around engineering judgment."
+          title="A predictable loop built around"
+          accentWord="engineering judgment."
           description="Every task follows the same transparent pipeline from initial prompt through final human review."
           align="center"
         />
@@ -116,38 +117,40 @@ export function WorkflowSection() {
                       setActiveIdx(idx);
                     }}
                     className={cn(
-                      "group relative flex w-full flex-col items-start rounded-xl border p-4 text-left transition-all duration-300",
+                      "group relative flex w-full flex-col items-start rounded-2xl border p-4 text-left transition-all duration-300",
                       isActive
-                        ? "border-[#22c55e]/45 bg-[#22c55e]/[0.06]"
+                        ? "border-[#111110]/20 bg-white shadow-[0_14px_34px_-16px_rgba(17,17,16,0.16)]"
                         : isPast
-                        ? "border-[#23232b] bg-[#0e0e12]"
-                        : "border-[#1b1b21] bg-[#0b0b0e] hover:border-[#2a2a33]"
+                        ? "border-[#e6e4dc] bg-white/80"
+                        : "border-[#eceae2] bg-[#f5f4ef]/70 hover:bg-white"
                     )}
                   >
                     <div className="flex w-full items-center justify-between">
                       <span
                         className={cn(
-                          "font-mono text-[10.5px] tracking-[0.1em]",
-                          isActive ? "text-[#4ade80]" : "text-[#52525b]"
+                          "font-mono text-[10.5px] font-medium tracking-[0.1em]",
+                          isActive ? "text-[#111110]" : "text-[#8b8980]"
                         )}
                       >
                         {stage.short}
                       </span>
-                      <Icon
+                      <span
                         className={cn(
-                          "h-4 w-4 transition-colors",
+                          "flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
                           isActive
-                            ? "text-[#4ade80]"
+                            ? "bg-[#ddf272] text-[#2b3407]"
                             : isPast
-                            ? "text-[#a1a1aa]"
-                            : "text-[#52525b] group-hover:text-[#a1a1aa]"
+                            ? "bg-[#f3f2ed] text-[#5c5b55]"
+                            : "bg-transparent text-[#b6b3a8] group-hover:text-[#5c5b55]"
                         )}
-                      />
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                      </span>
                     </div>
                     <div
                       className={cn(
                         "mt-3 text-[13.5px] font-medium leading-snug",
-                        isActive ? "text-[#f4f4f5]" : "text-[#c4c4cc]"
+                        isActive ? "text-[#111110]" : "text-[#5c5b55]"
                       )}
                     >
                       {stage.label}
@@ -155,7 +158,7 @@ export function WorkflowSection() {
                     {isActive && (
                       <motion.div
                         layoutId="workflow-active-bar"
-                        className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-[#22c55e]"
+                        className="absolute inset-x-4 bottom-0 h-[2px] rounded-full bg-[#111110]"
                         transition={{ duration: 0.35, ease: PATCH_EASE }}
                       />
                     )}
@@ -164,7 +167,7 @@ export function WorkflowSection() {
                   {idx < STAGES.length - 1 && (
                     <ArrowRight
                       aria-hidden="true"
-                      className="hidden h-3.5 w-3.5 shrink-0 text-[#2e2e36] lg:block lg:-mx-1.5 lg:z-10"
+                      className="hidden h-3.5 w-3.5 shrink-0 text-[#c2bfb4] lg:-mx-1.5 lg:z-10 lg:block"
                     />
                   )}
                 </div>
@@ -173,16 +176,16 @@ export function WorkflowSection() {
           </div>
 
           {/* Active stage detail panel */}
-          <div className="mt-5 flex flex-col justify-between gap-4 rounded-xl border border-[#1e1e23] bg-[#0c0c10] px-6 py-5 sm:flex-row sm:items-center">
+          <div className="card-float mt-6 flex flex-col justify-between gap-4 rounded-[22px] px-6 py-5 sm:flex-row sm:items-center">
             <div>
-              <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#4ade80]">
+              <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5b3ec9]">
                 Stage {activeStage.short} · {activeStage.label}
               </div>
-              <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#d4d4d8]">
+              <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#3b3a36]">
                 {activeStage.detail}
               </p>
             </div>
-            <div className="shrink-0 rounded-lg border border-[#23232a] bg-[#08080b] px-3.5 py-2 font-mono text-[11.5px] text-[#a1a1aa]">
+            <div className="shrink-0 rounded-full border border-[#e6e4dc] bg-[#faf9f6] px-4 py-2 font-mono text-[11.5px] text-[#5c5b55]">
               {activeStage.artifact}
             </div>
           </div>

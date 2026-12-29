@@ -1,21 +1,31 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Instrument_Serif, Inter } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "PATCH — Your codebase. Your AI engineer.",
+  title: "PATCH — A clearer codebase for faster shipping.",
   description:
-    "Meet PATCH, your AI coding workspace. Understand complex repositories, fix bugs, generate code, and ship changes with an AI engineer that works alongside you.",
+    "Meet PATCH, your calm AI coding workspace. Understand complex repositories, implement clean fixes, and ship verified code — all in one focused space.",
   keywords: [
     "AI coding agent",
     "developer workspace",
@@ -33,9 +43,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark scroll-smooth`}
+      className={`${inter.variable} ${instrumentSerif.variable} ${geistMono.variable} scroll-smooth`}
     >
-      <body className="min-h-screen bg-[#08080a] text-[#f4f4f5] font-sans antialiased overflow-x-hidden selection:bg-[#22c55e]/20 selection:text-[#86efac]">
+      <body className="min-h-screen bg-[#faf9f6] text-[#111110] font-sans antialiased overflow-x-hidden selection:bg-[#ddf272]/60 selection:text-[#111110]">
         {children}
       </body>
     </html>

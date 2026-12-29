@@ -1,112 +1,418 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ArrowRight, Play, Check } from "lucide-react";
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowRight,
+  GitPullRequest,
+  Play,
+  Sparkles,
+  Terminal,
+  Target,
+  X,
+  CheckCircle2,
+  AudioLines,
+} from "lucide-react";
+import { HeroShowcaseAnimation } from "@/components/sections/hero-showcase-animation";
 import { PATCH_EASE } from "@/lib/motion";
 
 interface HeroProps {
-  onOpenAuth: (mode: "start" | "signin") => void;
+  onOpenAuth?: (mode: "start" | "signin") => void;
 }
 
-const TRUST_ITEMS = [
-  "No setup complexity.",
-  "Built for developers.",
-  "AI-powered engineering.",
+function FourPointStar({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <path
+        d="M12 1.5L14.1 9.9L22.5 12L14.1 14.1L12 22.5L9.9 14.1L1.5 12L9.9 9.9L12 1.5Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+/* Circular editorial stamp badge echoing the reference top-right mark */
+function CircularStamp() {
+  return (
+    <div
+      className="relative hidden h-[88px] w-[88px] items-center justify-center lg:flex"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 100 100" className="h-full w-full animate-spin-slow">
+        <defs>
+          <path
+            id="patchStampPath"
+            d="M 50, 50 m -36, 0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"
+          />
+        </defs>
+        <text
+          fill="#5c5b55"
+          fontSize="7.4"
+          fontWeight="500"
+          letterSpacing="2.2"
+          className="font-sans uppercase"
+        >
+          <textPath href="#patchStampPath" startOffset="0%">
+            • A MORE FOCUSED CODEBASE • EVERYDAY
+          </textPath>
+        </text>
+      </svg>
+      <FourPointStar className="absolute h-5 w-5 text-[#111110]" />
+    </div>
+  );
+}
+
+const AVATARS = [
+  { initials: "MK", bg: "#e8e4f9", fg: "#2d1f66" },
+  { initials: "AR", bg: "#e7f1cf", fg: "#2b3d0e" },
+  { initials: "JL", bg: "#fbe4d4", fg: "#5e2a0c" },
+  { initials: "SN", bg: "#e6e4dd", fg: "#2c2b28" },
 ];
 
 export function Hero({ onOpenAuth }: HeroProps) {
+  const [reelOpen, setReelOpen] = useState(false);
+
   return (
     <section
       id="top"
-      className="relative overflow-hidden pt-16 pb-12 sm:pt-24 sm:pb-16 lg:pt-28 lg:pb-20"
+      className="relative w-full overflow-hidden bg-[#faf9f6] pb-14 pt-8 sm:pb-20 sm:pt-12 lg:pt-14"
     >
-      {/* Subtle architectural grid with radial fade mask */}
+      {/* Ultra-soft radial paper illumination */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-grid-subtle [mask-image:radial-gradient(ellipse_75%_65%_at_50%_18%,#000_40%,transparent_100%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(ellipse_70%_55%_at_50%_18%,rgba(255,255,255,0.92),transparent_72%)]"
       />
-      {/* Very restrained top ambient highlight */}
-      <div
+
+      {/* Delicate hairline connector curves behind floating cards (desktop) */}
+      <svg
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-0 h-[360px] w-[720px] -translate-x-1/2 rounded-full bg-[#22c55e]/[0.045] blur-[120px]"
-      />
+        viewBox="0 0 1440 720"
+        fill="none"
+        className="pointer-events-none absolute left-1/2 top-6 hidden h-[720px] w-[1440px] -translate-x-1/2 lg:block"
+      >
+        <path
+          d="M 190 270 C 205 420, 320 495, 500 505"
+          stroke="#d8d5cb"
+          strokeWidth="1"
+          strokeDasharray="0"
+        />
+        <path
+          d="M 1245 335 C 1220 455, 1110 505, 945 505"
+          stroke="#d8d5cb"
+          strokeWidth="1"
+        />
+      </svg>
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-3xl text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: PATCH_EASE }}
-            className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-[#1e1e23] bg-[#0e0e12]/90 px-3.5 py-1.5 font-mono text-[11px] tracking-[0.06em] text-[#a1a1aa]"
-          >
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22c55e] opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
-            </span>
-            <span>Your codebase. Your AI engineer.</span>
-          </motion.div>
+        {/* Top-right rotating stamp */}
+        <div className="pointer-events-none absolute right-6 top-8 z-10 hidden lg:block xl:right-12">
+          <CircularStamp />
+        </div>
 
+        {/* Left floating tilted micro-card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20, rotate: -6 }}
+          animate={{ opacity: 1, y: 0, rotate: -5 }}
+          transition={{ duration: 0.7, delay: 0.18, ease: PATCH_EASE }}
+          whileHover={{ rotate: -2, y: -4 }}
+          className="card-float absolute left-3 top-[168px] z-20 hidden w-[212px] rounded-[24px] p-5 lg:block xl:left-8"
+        >
+          <div className="mb-3.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#f3f2ed] text-[#111110]">
+            <AudioLines className="h-4 w-4" />
+          </div>
+          <h3 className="text-[15.5px] font-semibold leading-[1.28] tracking-[-0.02em] text-[#111110]">
+            Turn prompts
+            <br />
+            into progress.
+          </h3>
+          <p className="mt-2 text-[12px] leading-[1.55] text-[#7c7a72]">
+            Understand, patch and ship cleaner code.
+          </p>
+        </motion.div>
+
+        {/* Right floating tilted micro-card */}
+        <motion.div
+          initial={{ opacity: 0, y: 22, rotate: 6 }}
+          animate={{ opacity: 1, y: 0, rotate: 5 }}
+          transition={{ duration: 0.7, delay: 0.24, ease: PATCH_EASE }}
+          whileHover={{ rotate: 2, y: -4 }}
+          className="card-float absolute right-3 top-[236px] z-20 hidden w-[218px] rounded-[24px] p-5 lg:block xl:right-8"
+        >
+          <div className="mb-3.5 flex items-center -space-x-2">
+            {AVATARS.slice(0, 3).map((a) => (
+              <span
+                key={a.initials}
+                className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-[9.5px] font-semibold"
+                style={{ backgroundColor: a.bg, color: a.fg }}
+              >
+                {a.initials}
+              </span>
+            ))}
+            <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#f3f2ed] text-[11px] font-medium text-[#111110]">
+              +
+            </span>
+          </div>
+          <h3 className="text-[15.5px] font-semibold leading-[1.28] tracking-[-0.02em] text-[#111110]">
+            Clean diffs, anytime,
+            <br />
+            anywhere.
+          </h3>
+          <p className="mt-2 text-[12px] leading-[1.55] text-[#7c7a72]">
+            Sync context across your entire repo.
+          </p>
+        </motion.div>
+
+        {/* Center editorial hero headline */}
+        <div className="mx-auto max-w-3xl text-center">
           <motion.h1
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.06, ease: PATCH_EASE }}
-            className="text-[36px] font-medium leading-[1.08] tracking-[-0.035em] text-[#f4f4f5] sm:text-5xl lg:text-[62px]"
+            transition={{ duration: 0.65, ease: PATCH_EASE }}
+            className="font-serif text-[52px] font-normal leading-[0.98] tracking-[-0.025em] text-[#111110] sm:text-[74px] lg:text-[90px]"
           >
-            Your codebase.
+            A clearer codebase
             <br />
-            <span className="text-[#a1a1aa]">Understood. Improved. </span>
-            <span className="text-[#f4f4f5]">Shipped.</span>
+            <em className="italic">for faster shipping.</em>
           </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.14, ease: PATCH_EASE }}
-            className="mx-auto mt-6 max-w-2xl text-[15px] leading-[1.7] text-[#a1a1aa] sm:text-[17px]"
-          >
-            Meet PATCH, your AI coding workspace. Understand complex repositories,
-            fix bugs, generate code, and ship changes with an AI engineer that
-            works alongside you.
-          </motion.p>
-
-          <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.22, ease: PATCH_EASE }}
-            className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
+            transition={{ duration: 0.6, delay: 0.1, ease: PATCH_EASE }}
+            className="mx-auto mt-6 max-w-lg text-[15px] leading-[1.68] text-[#5c5b55] sm:text-[16px]"
+          >
+            Patch° helps you understand repositories, write focused fixes, and
+            verify every diff — all in one calm workspace.
+          </motion.p>
+
+          {/* Pill CTAs */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.18, ease: PATCH_EASE }}
+            className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row"
           >
             <button
               type="button"
-              onClick={() => onOpenAuth("start")}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#f4f4f5] px-6 py-3 text-sm font-medium text-[#09090b] transition-colors hover:bg-white sm:w-auto"
+              onClick={() => onOpenAuth?.("start")}
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#111110] px-7 py-3.5 text-[14px] font-medium text-[#faf9f6] shadow-[0_14px_30px_-12px_rgba(17,17,16,0.5)] transition-all duration-200 hover:bg-[#242422] hover:shadow-[0_18px_36px_-12px_rgba(17,17,16,0.55)] sm:w-auto"
             >
-              Start Building
-              <ArrowRight className="h-4 w-4" />
+              Get started free
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
-            <a
-              href="#product"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#27272e] bg-[#0e0e12] px-6 py-3 text-sm font-medium text-[#e4e4e7] transition-colors hover:border-[#3a3a44] hover:bg-[#141419] sm:w-auto"
-            >
-              <Play className="h-3.5 w-3.5 text-[#4ade80]" />
-              Explore Demo
-            </a>
-          </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.34 }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-[13px] text-[#71717a]"
-          >
-            {TRUST_ITEMS.map((item) => (
-              <span key={item} className="inline-flex items-center gap-1.5">
-                <Check className="h-3.5 w-3.5 text-[#22c55e]" />
-                {item}
+            <button
+              type="button"
+              onClick={() => setReelOpen(true)}
+              className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-[#e4e2da] bg-white px-6 py-3.5 text-[14px] font-medium text-[#111110] pill-shadow transition-all duration-200 hover:border-[#d3d0c6] hover:bg-[#f7f6f2] sm:w-auto"
+            >
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#111110] text-white">
+                <Play className="ml-0.5 h-2.5 w-2.5 fill-current" />
               </span>
-            ))}
+              Watch demo
+            </button>
           </motion.div>
         </div>
+
+        {/* Centerpiece floating frosted card cluster echoing Mindly's orbiting chips */}
+        <motion.div
+          initial={{ opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.75, delay: 0.25, ease: PATCH_EASE }}
+          className="relative mx-auto mt-14 max-w-[780px] sm:mt-16"
+        >
+          {/* Soft subtle halo behind cluster */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[240px] w-[82%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(201,190,247,0.22),rgba(221,242,114,0.16),transparent_72%)] blur-2xl"
+          />
+
+          <div className="relative flex flex-col items-center gap-4 md:grid md:grid-cols-[1fr_1.45fr_1fr] md:items-center md:gap-5">
+            {/* Orbiting Chip 1: Focus (Lime accent) */}
+            <motion.div
+              whileHover={{ y: -4, rotate: -1 }}
+              transition={{ duration: 0.25 }}
+              className="card-glass w-full rounded-[22px] p-4 md:-rotate-3 md:translate-y-3"
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ddf272] text-[#2b3407] shadow-[0_6px_14px_-6px_rgba(120,148,16,0.5)]">
+                  <Target className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-semibold tracking-[-0.01em] text-[#111110]">
+                    Focus
+                  </div>
+                  <p className="mt-0.5 text-[11.5px] leading-snug text-[#5c5b55]">
+                    Deep work, smaller diffs.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center justify-between rounded-xl bg-[#faf9f6]/90 px-3 py-1.5 font-mono text-[10.5px] text-[#4f7e21]">
+                <span className="truncate">tests/auth.test.ts</span>
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              </div>
+            </motion.div>
+
+            {/* Center Focal Card: Minimal Live Prompt & Context */}
+            <motion.div
+              whileHover={{ y: -4 }}
+              transition={{ duration: 0.25 }}
+              className="card-float relative z-10 w-full rounded-[26px] p-5"
+            >
+              <div className="flex items-center justify-between border-b border-[#efede6] pb-3">
+                <span className="inline-flex items-center gap-2 font-mono text-[11px] font-medium text-[#5c5b55]">
+                  <Terminal className="h-3.5 w-3.5 text-[#111110]" />
+                  acme-web
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#edf7e3] px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#2f5e10]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#639b2d]" />
+                  Verified
+                </span>
+              </div>
+
+              <div className="mt-3.5 rounded-2xl bg-[#f5f4ef] px-3.5 py-3 font-mono text-[12px] leading-relaxed text-[#111110]">
+                <span className="mr-1.5 text-[#8b8980]">›</span>
+                Add session auth middleware with clean tests
+              </div>
+
+              <div className="mt-3.5 space-y-1.5 font-mono text-[11px]">
+                <div className="flex items-center justify-between rounded-xl bg-[#edf7e3]/75 px-3 py-1.5 text-[#2f5e10]">
+                  <span className="truncate">src/middleware.ts</span>
+                  <span className="font-medium">+14 / -3</span>
+                </div>
+                <div className="flex items-center justify-between rounded-xl bg-[#f3f2ed]/80 px-3 py-1.5 text-[#5c5b55]">
+                  <span className="truncate">src/lib/auth.ts</span>
+                  <span className="text-[#111110]">+34</span>
+                </div>
+              </div>
+
+              <a
+                href="#product"
+                className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#111110] px-4 py-2 text-[12px] font-medium text-[#faf9f6] transition-colors hover:bg-[#262624]"
+              >
+                Open interactive workspace
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+            </motion.div>
+
+            {/* Right Stack: Ideas (Lavender) + Plan (Peach) */}
+            <div className="flex w-full flex-col gap-3.5 md:translate-y-1">
+              <motion.div
+                whileHover={{ y: -3, rotate: 1 }}
+                transition={{ duration: 0.25 }}
+                className="card-glass rounded-[22px] p-4 md:rotate-2"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#c9bef7] text-[#25194d] shadow-[0_6px_14px_-6px_rgba(91,62,201,0.4)]">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-semibold tracking-[-0.01em] text-[#111110]">
+                      Context
+                    </div>
+                    <p className="mt-0.5 text-[11.5px] leading-snug text-[#5c5b55]">
+                      Reads your entire repo graph.
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+
+              <motion.div
+                whileHover={{ y: -3, rotate: -1 }}
+                transition={{ duration: 0.25 }}
+                className="card-glass rounded-[22px] p-4 md:-rotate-2"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#fac59f] text-[#472108] shadow-[0_6px_14px_-6px_rgba(191,100,40,0.38)]">
+                    <GitPullRequest className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-semibold tracking-[-0.01em] text-[#111110]">
+                      Plan
+                    </div>
+                    <p className="mt-0.5 text-[11.5px] leading-snug text-[#5c5b55]">
+                      Turn ideas into reviewed PRs.
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Editorial bottom corners echoing Mindly's quiet balance */}
+        <div className="mt-12 flex flex-col items-start justify-between gap-6 border-t border-[#eceae2] pt-6 sm:flex-row sm:items-end lg:mt-16 lg:border-t-0 lg:pt-0">
+          <div>
+            <div className="mb-2 h-px w-5 bg-[#8b8980]" />
+            <p className="text-[12.5px] leading-snug text-[#5c5b55]">
+              Trusted by engineering teams
+              <br />
+              shipping every day.
+            </p>
+            <div className="mt-3 flex items-center -space-x-2">
+              {AVATARS.map((a) => (
+                <span
+                  key={a.initials}
+                  className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#faf9f6] text-[9.5px] font-semibold"
+                  style={{ backgroundColor: a.bg, color: a.fg }}
+                >
+                  {a.initials}
+                </span>
+              ))}
+              <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#faf9f6] bg-white text-[11px] font-medium text-[#111110] shadow-sm">
+                +
+              </span>
+            </div>
+          </div>
+
+          <div className="text-left sm:text-right">
+            <FourPointStar className="mb-2 h-4 w-4 text-[#111110] sm:ml-auto" />
+            <div className="mb-1.5 h-px w-5 bg-[#8b8980] sm:ml-auto" />
+            <p className="text-[12.5px] leading-snug text-[#5c5b55]">
+              Less chaos.
+              <br />
+              <span className="font-medium text-[#111110]">More clarity.</span>
+            </p>
+          </div>
+        </div>
       </div>
+
+      {/* Light editorial modal for the 33s interactive motion reel */}
+      <AnimatePresence>
+        {reelOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Patch interactive product demo reel"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setReelOpen(false)}
+              className="absolute inset-0 bg-[#111110]/35 backdrop-blur-md"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.25, ease: PATCH_EASE }}
+              className="relative z-10 h-[82svh] w-full max-w-6xl overflow-hidden rounded-[28px] border border-[#e8e6df] bg-[#faf9f6] shadow-[0_32px_90px_-24px_rgba(17,17,16,0.28)]"
+            >
+              <button
+                type="button"
+                onClick={() => setReelOpen(false)}
+                aria-label="Close demo reel"
+                className="absolute right-4 top-4 z-40 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e2e0d8] bg-white/90 text-[#111110] pill-shadow backdrop-blur-md transition-colors hover:bg-[#f3f2ed]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <HeroShowcaseAnimation />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

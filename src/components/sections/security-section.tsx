@@ -18,24 +18,32 @@ import { cn } from "@/lib/utils";
 const CONTROLS = [
   {
     icon: Terminal,
+    badgeBg: "#ddf272",
+    badgeInk: "#2b3407",
     title: "Permission-based command execution",
     description:
       "Shell commands are surfaced clearly before running so you decide what executes inside your workspace.",
   },
   {
     icon: Eye,
+    badgeBg: "#c9bef7",
+    badgeInk: "#25194d",
     title: "Review before applying changes",
     description:
       "Every suggested edit is presented as a readable diff. Approve hunks individually or reject an entire plan.",
   },
   {
     icon: Lock,
+    badgeBg: "#fac59f",
+    badgeInk: "#472108",
     title: "Repository access controls",
     description:
       "Scope agent access to specific repositories and branches rather than granting blanket permissions.",
   },
   {
     icon: KeyRound,
+    badgeBg: "#f3f2ed",
+    badgeInk: "#111110",
     title: "Secure handling of credentials",
     description:
       "Environment files and secret keys are kept out of generated patches and excluded from routine diff previews.",
@@ -50,15 +58,16 @@ export function SecuritySection() {
   return (
     <section
       id="security"
-      className="relative border-t border-[#16161a] py-20 sm:py-28"
+      className="relative border-t border-[#e8e6df] py-20 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
+        <div className="grid gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
           <div>
             <SectionHeader
               eyebrow="Control & Permissions"
-              title="Developers stay in control at every step."
-              description="PATCH is designed as an assistant that asks before acting on sensitive operations. No silent pushes, no surprise terminal commands, no opaque changes."
+              title="Developers stay in control at"
+              accentWord="every step."
+              description="Patch° is designed as an assistant that asks before acting on sensitive operations. No silent pushes, no surprise terminal commands, no opaque changes."
             />
 
             <motion.div
@@ -74,15 +83,18 @@ export function SecuritySection() {
                   <motion.div
                     key={ctrl.title}
                     variants={fadeUpVariant}
-                    className="rounded-xl border border-[#1e1e23] bg-[#0c0c0f] p-4.5"
+                    className="card-float-sm rounded-[22px] p-5"
                   >
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#23232a] bg-[#121216] text-[#4ade80]">
+                    <div
+                      className="flex h-9 w-9 items-center justify-center rounded-xl"
+                      style={{ backgroundColor: ctrl.badgeBg, color: ctrl.badgeInk }}
+                    >
                       <Icon className="h-4 w-4" />
                     </div>
-                    <h3 className="mt-3.5 text-[14.5px] font-medium text-[#f4f4f5]">
+                    <h3 className="mt-3.5 text-[15px] font-semibold tracking-[-0.015em] text-[#111110]">
                       {ctrl.title}
                     </h3>
-                    <p className="mt-1.5 text-[13px] leading-[1.6] text-[#a1a1aa]">
+                    <p className="mt-1.5 text-[13px] leading-[1.62] text-[#5c5b55]">
                       {ctrl.description}
                     </p>
                   </motion.div>
@@ -97,44 +109,44 @@ export function SecuritySection() {
             initial="hidden"
             whileInView="visible"
             viewport={viewportOnce}
-            className="rounded-xl border border-[#23232a] bg-[#0b0b0e] overflow-hidden"
+            className="card-float overflow-hidden rounded-[26px]"
           >
-            <div className="flex items-center justify-between border-b border-[#1e1e23] bg-[#0f0f13] px-4 py-3">
-              <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#a1a1aa]">
-                <Shield className="h-3.5 w-3.5 text-[#4ade80]" />
+            <div className="flex items-center justify-between border-b border-[#eceae2] bg-[#f6f5f1] px-5 py-3.5">
+              <span className="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#111110]">
+                <Shield className="h-3.5 w-3.5 text-[#5b3ec9]" />
                 Approval Required
               </span>
-              <span className="font-mono text-[10.5px] text-[#52525b]">
+              <span className="font-mono text-[10.5px] text-[#8b8980]">
                 Simulated prompt
               </span>
             </div>
 
-            <div className="p-5">
-              <p className="text-[13.5px] text-[#d4d4d8]">
-                PATCH wants to execute the following test command inside{" "}
-                <code className="rounded bg-[#16161c] px-1.5 py-0.5 font-mono text-[12px] text-[#f4f4f5]">
+            <div className="p-6">
+              <p className="text-[14px] leading-relaxed text-[#3b3a36]">
+                Patch° wants to execute the following test command inside{" "}
+                <code className="rounded-md bg-[#f3f2ed] px-1.5 py-0.5 font-mono text-[12px] text-[#111110]">
                   acme-web
                 </code>
                 :
               </p>
 
-              <div className="mt-4 rounded-lg border border-[#23232a] bg-[#08080a] p-3.5 font-mono text-[12px] text-[#e4e4e7]">
-                <span className="mr-2 text-[#4ade80]">$</span>
+              <div className="mt-4 rounded-2xl border border-[#eceae2] bg-[#faf9f6] p-4 font-mono text-[12.5px] text-[#111110]">
+                <span className="mr-2 text-[#639b2d]">$</span>
                 npm test -- tests/auth.test.ts
               </div>
 
-              <div className="mt-4 space-y-2 rounded-lg border border-[#1a1a1f] bg-[#0e0e12] p-3 font-mono text-[11px] text-[#a1a1aa]">
+              <div className="mt-4 space-y-2 rounded-2xl border border-[#efede6] bg-[#faf9f6] p-4 font-mono text-[11.5px] text-[#5c5b55]">
                 <div className="flex items-center justify-between">
                   <span>Scope</span>
-                  <span className="text-[#e4e4e7]">Local workspace (read/test)</span>
+                  <span className="font-medium text-[#111110]">Local workspace (read/test)</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Network access</span>
-                  <span className="text-[#e4e4e7]">Disabled</span>
+                  <span className="font-medium text-[#111110]">Disabled</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Secrets exposure</span>
-                  <span className="text-[#4ade80]">.env excluded</span>
+                  <span className="font-medium text-[#2f5e10]">.env excluded</span>
                 </div>
               </div>
 
@@ -143,10 +155,10 @@ export function SecuritySection() {
                   type="button"
                   onClick={() => setCommandDecision("allowed")}
                   className={cn(
-                    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-[13px] font-medium transition-colors",
+                    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-[13px] font-medium transition-colors",
                     commandDecision === "allowed"
-                      ? "bg-[#22c55e] text-[#052e16]"
-                      : "bg-[#f4f4f5] text-[#09090b] hover:bg-white"
+                      ? "bg-[#ddf272] text-[#2b3407]"
+                      : "bg-[#111110] text-[#faf9f6] hover:bg-[#262624]"
                   )}
                 >
                   <Check className="h-4 w-4" />
@@ -156,10 +168,10 @@ export function SecuritySection() {
                   type="button"
                   onClick={() => setCommandDecision("denied")}
                   className={cn(
-                    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-4 py-2.5 text-[13px] font-medium transition-colors",
+                    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-5 py-2.5 text-[13px] font-medium transition-colors",
                     commandDecision === "denied"
-                      ? "border-[#f87171]/40 bg-[#f87171]/10 text-[#fca5a5]"
-                      : "border-[#27272e] bg-[#121216] text-[#d4d4d8] hover:bg-[#191920]"
+                      ? "border-[#f2c8c5] bg-[#fbeceb] text-[#8f2d27]"
+                      : "border-[#e2e0d8] bg-white text-[#111110] hover:bg-[#f3f2ed]"
                   )}
                 >
                   <X className="h-4 w-4" />
@@ -168,7 +180,7 @@ export function SecuritySection() {
               </div>
 
               {commandDecision !== "pending" && (
-                <div className="mt-3 flex items-center justify-between font-mono text-[11px] text-[#71717a]">
+                <div className="mt-3.5 flex items-center justify-between font-mono text-[11px] text-[#8b8980]">
                   <span>
                     {commandDecision === "allowed"
                       ? "Preview: command queued with scoped permissions."
@@ -177,7 +189,7 @@ export function SecuritySection() {
                   <button
                     type="button"
                     onClick={() => setCommandDecision("pending")}
-                    className="underline hover:text-[#d4d4d8]"
+                    className="underline hover:text-[#111110]"
                   >
                     Reset
                   </button>

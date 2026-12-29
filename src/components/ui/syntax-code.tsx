@@ -106,15 +106,16 @@ function tokenizeLine(line: string): Array<{ type: TokenType; text: string }> {
   return tokens;
 }
 
+/* Warm editorial light-mode syntax palette */
 const tokenColor: Record<TokenType, string> = {
-  plain: "text-[#e4e4e7]",
-  keyword: "text-[#86efac]",
-  string: "text-[#d4d4d8]/90",
-  comment: "text-[#52525b] italic",
-  type: "text-[#cbd5e1]",
-  func: "text-[#f4f4f5]",
-  number: "text-[#4ade80]",
-  punct: "text-[#71717a]",
+  plain: "text-[#2c2b28]",
+  keyword: "text-[#5b3ec9] font-medium",
+  string: "text-[#2f6f26]",
+  comment: "text-[#9a978c] italic",
+  type: "text-[#9f4a19]",
+  func: "text-[#111110] font-medium",
+  number: "text-[#9f4a19]",
+  punct: "text-[#8b8980]",
 };
 
 export function SyntaxLine({ line, className }: { line: string; className?: string }) {
@@ -153,7 +154,7 @@ export function SyntaxCodeBlock({
   return (
     <pre
       className={cn(
-        "font-mono text-[12px] sm:text-[12.5px] leading-[1.68] overflow-x-auto patch-scroll",
+        "font-mono text-[12px] sm:text-[12.5px] leading-[1.7] overflow-x-auto patch-scroll",
         className
       )}
     >
@@ -166,13 +167,13 @@ export function SyntaxCodeBlock({
               key={lineNo}
               className={cn(
                 "flex min-w-max px-4 transition-colors duration-200",
-                isHighlighted && "bg-[#22c55e]/[0.07] border-l-2 border-[#22c55e]"
+                isHighlighted && "bg-[#edf7e3]/80 border-l-2 border-[#639b2d]"
               )}
             >
               <span
                 className={cn(
                   "mr-5 w-6 shrink-0 select-none text-right text-[11px] tabular-nums",
-                  isHighlighted ? "text-[#4ade80]" : "text-[#3f3f46]"
+                  isHighlighted ? "text-[#4f7e21] font-medium" : "text-[#b6b3a8]"
                 )}
               >
                 {lineNo}

@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { PatchLogo } from "@/components/ui/patch-logo";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { label: "Product", href: "#product" },
   { label: "Features", href: "#features" },
-  { label: "How It Works", href: "#how-it-works" },
-  { label: "Documentation", href: "#workflow" },
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Workspace", href: "#product" },
+  { label: "Diff Review", href: "#diff-viewer" },
 ];
 
 interface NavbarProps {
@@ -20,9 +20,10 @@ interface NavbarProps {
 export function Navbar({ onOpenAuth }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState("#product");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
+    const onScroll = () => setScrolled(window.scrollY > 18);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -31,50 +32,61 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 w-full transition-colors duration-300",
+        "sticky top-0 z-40 w-full transition-all duration-300",
         scrolled
-          ? "border-b border-[#1e1e23] bg-[#08080a]/82 backdrop-blur-md"
-          : "border-b border-transparent bg-[#08080a]/50 backdrop-blur-sm"
+          ? "border-b border-[#e8e6df]/80 bg-[#faf9f6]/86 backdrop-blur-xl"
+          : "border-b border-transparent bg-[#faf9f6]/70 backdrop-blur-md"
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[74px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <a
           href="#top"
-          className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/60"
+          className="inline-flex items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111110]/20"
           aria-label="PATCH home"
         >
           <PatchLogo />
         </a>
 
+        {/* Centered floating pill navigation matching reference */}
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-1 md:flex"
+          className="hidden items-center gap-0.5 rounded-full border border-[#e8e6df]/90 bg-[#f2f1ec]/80 p-1 pill-shadow md:flex"
         >
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className="rounded-md px-3.5 py-2 text-[13.5px] text-[#a1a1aa] transition-colors hover:bg-[#141418] hover:text-[#f4f4f5]"
-            >
-              {link.label}
-            </a>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const isActive = activeHref === link.href;
+            return (
+              <a
+                key={link.label}
+                href={link.href}
+                onClick={() => setActiveHref(link.href)}
+                className={cn(
+                  "relative rounded-full px-4 py-1.5 text-[13px] font-medium transition-all duration-200",
+                  isActive
+                    ? "bg-white text-[#111110] shadow-[0_2px_10px_-3px_rgba(17,17,16,0.12)]"
+                    : "text-[#5c5b55] hover:text-[#111110]"
+                )}
+              >
+                {link.label}
+              </a>
+            );
+          })}
         </nav>
 
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden items-center gap-2 md:flex">
           <button
             type="button"
             onClick={() => onOpenAuth("signin")}
-            className="rounded-md px-3.5 py-2 text-[13.5px] text-[#a1a1aa] transition-colors hover:text-[#f4f4f5]"
+            className="rounded-full px-4 py-2 text-[13px] font-medium text-[#5c5b55] transition-colors hover:text-[#111110]"
           >
-            Sign In
+            Sign in
           </button>
           <button
             type="button"
             onClick={() => onOpenAuth("start")}
-            className="rounded-lg bg-[#f4f4f5] px-4 py-2 text-[13.5px] font-medium text-[#09090b] transition-colors hover:bg-white"
+            className="group inline-flex items-center gap-1.5 rounded-full bg-[#111110] px-5 py-2.5 text-[13px] font-medium text-[#faf9f6] shadow-[0_8px_20px_-8px_rgba(17,17,16,0.45)] transition-all duration-200 hover:bg-[#242422] hover:shadow-[0_12px_24px_-8px_rgba(17,17,16,0.5)]"
           >
-            Get Started
+            Get Patch
+            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </button>
         </div>
 
@@ -83,7 +95,7 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
-          className="inline-flex items-center justify-center rounded-md border border-[#1e1e23] p-2 text-[#a1a1aa] transition-colors hover:bg-[#141418] hover:text-[#f4f4f5] md:hidden"
+          className="inline-flex items-center justify-center rounded-full border border-[#e8e6df] bg-white p-2.5 text-[#111110] pill-shadow transition-colors hover:bg-[#f3f2ed] md:hidden"
         >
           {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </button>
@@ -96,29 +108,32 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-b border-[#1e1e23] bg-[#0a0a0d] md:hidden"
+            className="overflow-hidden border-b border-[#e8e6df] bg-[#faf9f6] md:hidden"
           >
             <div className="space-y-1 px-4 pb-5 pt-3">
               {NAV_LINKS.map((link) => (
                 <a
                   key={link.label}
                   href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="block rounded-md px-3 py-2.5 text-sm text-[#d4d4d8] transition-colors hover:bg-[#16161c] hover:text-[#f4f4f5]"
+                  onClick={() => {
+                    setActiveHref(link.href);
+                    setMobileOpen(false);
+                  }}
+                  className="block rounded-full px-4 py-2.5 text-[14px] font-medium text-[#3b3a36] transition-colors hover:bg-[#f2f1ec] hover:text-[#111110]"
                 >
                   {link.label}
                 </a>
               ))}
-              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#1e1e23] pt-4">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#e8e6df] pt-4">
                 <button
                   type="button"
                   onClick={() => {
                     setMobileOpen(false);
                     onOpenAuth("signin");
                   }}
-                  className="rounded-lg border border-[#27272e] px-3 py-2.5 text-sm text-[#e4e4e7] transition-colors hover:bg-[#16161c]"
+                  className="rounded-full border border-[#e2e0d8] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#111110] transition-colors hover:bg-[#f3f2ed]"
                 >
-                  Sign In
+                  Sign in
                 </button>
                 <button
                   type="button"
@@ -126,9 +141,10 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                     setMobileOpen(false);
                     onOpenAuth("start");
                   }}
-                  className="rounded-lg bg-[#f4f4f5] px-3 py-2.5 text-sm font-medium text-[#09090b] transition-colors hover:bg-white"
+                  className="inline-flex items-center justify-center gap-1 rounded-full bg-[#111110] px-4 py-2.5 text-[13.5px] font-medium text-[#faf9f6] transition-colors hover:bg-[#242422]"
                 >
-                  Get Started
+                  Get Patch
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
