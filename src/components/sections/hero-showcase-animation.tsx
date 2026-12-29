@@ -717,7 +717,7 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
           {/* Animated Scene Body with smooth zoom-in / zoom-out */}
           <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-5 sm:p-7 lg:p-8">
             <div
-              className="flex h-full w-full origin-center flex-col justify-center overflow-y-auto px-1 py-2 will-change-transform patch-scroll"
+              className="flex h-full w-full origin-center flex-col justify-center overflow-hidden px-1 py-2 will-change-transform"
               style={{ transform: `scale(${stageZoom})` }}
             >
               <AnimatePresence mode="wait">
@@ -953,7 +953,7 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
                         </div>
                       </div>
 
-                      <div className="overflow-x-auto patch-scroll">
+                      <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                         <table className="w-full min-w-[540px] border-collapse font-mono text-[11.5px] leading-[1.72] sm:text-[12px]">
                           <tbody>
                             {MIDDLEWARE_DIFF.map((row, idx) => (
