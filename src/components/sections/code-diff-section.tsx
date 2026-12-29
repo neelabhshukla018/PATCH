@@ -27,12 +27,12 @@ export function CodeDiffSection() {
       className="relative border-t border-[#e8e6df] py-20 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div className="flex flex-col items-center gap-6">
           <SectionHeader
-            eyebrow="Diff Review"
             title="Inspect every line before it"
             accentWord="lands."
             description="Compare original and updated code side by side. Additions read softly in sage green, removals in muted rose, and you keep final approval."
+            align="center"
           />
 
           <div className="inline-flex w-fit items-center rounded-full border border-[#e6e4dc] bg-[#f2f1ec] p-1 pill-shadow">

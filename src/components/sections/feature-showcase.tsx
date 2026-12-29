@@ -369,10 +369,10 @@ export function FeatureShowcase() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeader
-          eyebrow="Capabilities"
           title="Everything an engineer expects from a"
           accentWord="calm workspace."
           description="Every capability ships with an interactive surface — search symbols, inspect root causes, approve hunks, and draft pull requests without losing your flow."
+          align="center"
         />
 
         <motion.div

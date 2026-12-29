@@ -87,7 +87,6 @@ export function WorkflowSection() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeader
-          eyebrow="Developer Workflow"
           title="A predictable loop built around"
           accentWord="engineering judgment."
           description="Every task follows the same transparent pipeline from initial prompt through final human review."

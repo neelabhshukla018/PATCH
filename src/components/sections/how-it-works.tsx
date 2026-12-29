@@ -58,10 +58,10 @@ export function HowItWorks() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeader
-          eyebrow="How it works"
           title="Three deliberate steps from prompt to"
           accentWord="verified code."
           description="Instead of blindly pasting snippets, Patch° reasons over your actual codebase, plans a focused patch, and keeps verification front and center."
+          align="center"
         />
 
         <motion.div

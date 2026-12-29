@@ -112,7 +112,6 @@ export function InteractiveWorkspace() {
           rotateFrom={20}
           titleComponent={
             <SectionHeader
-              eyebrow="Interactive Workspace"
               title="Watch Patch work inside"
               accentWord="your repository."
               description="Explore files, follow every agent step, and inspect live terminal output inside one calm, uncluttered surface."

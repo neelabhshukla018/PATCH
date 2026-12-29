@@ -62,21 +62,21 @@ export function SecuritySection() {
       className="relative border-t border-[#e8e6df] py-20 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
-          <div>
-            <SectionHeader
-              eyebrow="Control & Permissions"
-              title="Developers stay in control at"
-              accentWord="every step."
-              description="Patch° is designed as an assistant that asks before acting on sensitive operations. No silent pushes, no surprise terminal commands, no opaque changes."
-            />
+        <SectionHeader
+          title="Developers stay in control at"
+          accentWord="every step."
+          description="Patch° is designed as an assistant that asks before acting on sensitive operations. No silent pushes, no surprise terminal commands, no opaque changes."
+          align="center"
+        />
 
+        <div className="mt-12 grid gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
+          <div>
             <motion.div
               variants={staggerContainer}
               initial="hidden"
               whileInView="visible"
               viewport={viewportOnce}
-              className="mt-10 grid gap-4 sm:grid-cols-2"
+              className="grid gap-4 sm:grid-cols-2"
             >
               {CONTROLS.map((ctrl) => {
                 const Icon = ctrl.icon;
