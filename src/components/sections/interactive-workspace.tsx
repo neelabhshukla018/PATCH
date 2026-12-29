@@ -106,16 +106,20 @@ export function InteractiveWorkspace() {
       className="relative border-t border-[#e8e6df] py-20 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeader
-          eyebrow="Interactive Workspace"
-          title="Watch Patch work inside"
-          accentWord="your repository."
-          description="Explore files, follow every agent step, and inspect live terminal output inside one calm, uncluttered surface."
-          align="center"
-          className="mb-12"
-        />
-
-        <MacScrollRise elevation="lg" yOffset={84}>
+        <MacScrollRise
+          elevation="lg"
+          yOffset={48}
+          rotateFrom={20}
+          titleComponent={
+            <SectionHeader
+              eyebrow="Interactive Workspace"
+              title="Watch Patch work inside"
+              accentWord="your repository."
+              description="Explore files, follow every agent step, and inspect live terminal output inside one calm, uncluttered surface."
+              align="center"
+            />
+          }
+        >
           {/* macOS Window Chrome / Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8e6df] bg-[#f4f3ee]/95 px-5 py-3.5 backdrop-blur-md">
             <div className="flex min-w-0 items-center gap-3.5">

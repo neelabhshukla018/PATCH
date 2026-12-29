@@ -105,7 +105,7 @@ export function SecuritySection() {
           </div>
 
           {/* Interactive macOS Permission Gate Preview */}
-          <MacScrollRise elevation="sm" yOffset={58}>
+          <MacScrollRise elevation="sm" yOffset={36} rotateFrom={14}>
             <div className="flex items-center justify-between border-b border-[#e8e6df] bg-[#f4f3ee]/95 px-5 py-3.5 backdrop-blur-md">
               <div className="flex items-center gap-3">
                 <MacTrafficLights />
