@@ -12,6 +12,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     role: "Product Designer",
     quote:
       "The attention to detail is incredible. Every diff review feels calm, legible, and intentional instead of a wall of noisy output.",
+    avatar: "/avatars/sarah.jpg",
     accent: "lavender",
   },
   {
@@ -19,6 +20,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     role: "Tech Lead",
     quote:
       "Our PR turnaround dropped dramatically after switching. Changes stay minimal, well-scoped, and match our repository conventions.",
+    avatar: "/avatars/alex.jpg",
     accent: "lime",
   },
   {
@@ -26,6 +28,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     role: "Startup Founder",
     quote:
       "Helped us ship our auth refactor in an afternoon. PATCH actually understands how our routes and tests connect before editing.",
+    avatar: "/avatars/emma.jpg",
     accent: "peach",
   },
   {
@@ -33,6 +36,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     role: "Software Architect",
     quote:
       "Impressed by the guardrails. Shell commands wait for explicit approval and secrets never sneak into generated patch previews.",
+    avatar: "/avatars/ryan.jpg",
     accent: "stone",
   },
   {
@@ -40,6 +44,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     role: "Staff Frontend Engineer",
     quote:
       "The workspace feels thoughtfully crafted. No bloat, no runaway edits — just clear plans and side-by-side diffs I can trust.",
+    avatar: "/avatars/priya.jpg",
     accent: "lavender",
   },
   {
@@ -47,6 +52,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     role: "Backend Engineer",
     quote:
       "Finally an AI coding tool that respects our existing API contracts. It traced three microservices before proposing a single line.",
+    avatar: "/avatars/rohan.jpg",
     accent: "peach",
   },
   {
@@ -54,6 +60,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     role: "Platform Engineer",
     quote:
       "Best coding workflow we have adopted this year. It reads the dependency graph first, runs the relevant tests, and hands back clean code.",
+    avatar: "/avatars/david.jpg",
     accent: "lime",
   },
   {
@@ -61,6 +68,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     role: "Full-Stack Developer",
     quote:
       "Reviewing hunks inside PATCH feels effortless. I can approve the exact changes I want and iterate without losing context.",
+    avatar: "/avatars/ananya.jpg",
     accent: "stone",
   },
   {
@@ -68,6 +76,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     role: "Engineering Manager",
     quote:
       "Our team adopted it across two monorepos in a week. Onboarding new engineers is noticeably faster with clear, scoped patches.",
+    avatar: "/avatars/vikram.jpg",
     accent: "lime",
   },
   {
@@ -75,6 +84,7 @@ const TESTIMONIALS: TestimonialItem[] = [
     role: "Principal Engineer",
     quote:
       "What sold me was predictability. Every task follows the same inspect, plan, diff, and test loop with zero surprises.",
+    avatar: "/avatars/meera.jpg",
     accent: "lavender",
   },
 ];
