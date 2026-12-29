@@ -4,10 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Check,
+  ChevronDown,
   ChevronRight,
   CornerDownLeft,
-  FileCode2,
-  FilePlus2,
   GitBranch,
   GitMerge,
   GitPullRequest,
@@ -152,6 +151,172 @@ const VERIFY_LINES = [
   { kind: "muted" as const, text: " [main 4f2c9a1] new changes · 5 files changed, 100(+), 8(-)", start: 0.64, end: 0.64 },
   { kind: "cmd" as const, text: "$ git push origin main", start: 0.68, end: 0.75 },
   { kind: "pass" as const, text: " ✓ To origin/main · 9e1b304..4f2c9a1 main -> main", start: 0.77, end: 0.77 },
+];
+
+function FileTypeIcon({ path, className }: { path: string; className?: string }) {
+  if (path.endsWith(".test.ts") || path.endsWith(".spec.ts")) {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        className={cn("h-3.5 w-3.5 shrink-0", className)}
+        aria-hidden="true"
+      >
+        <path
+          d="M6 2.75h4M7 2.75v3.1L4.1 11.4a1 1 0 0 0 .88 1.48h6.04a1 1 0 0 0 .88-1.48L9 5.85v-3.1"
+          stroke="#4f7e21"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M5.4 9.6h5.2" stroke="#639b2d" strokeWidth="1.15" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (path.endsWith(".tsx") || path.endsWith(".jsx")) {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        className={cn("h-3.5 w-3.5 shrink-0", className)}
+        aria-hidden="true"
+      >
+        <circle cx="8" cy="8" r="1.35" fill="#087ea4" />
+        <ellipse cx="8" cy="8" rx="6" ry="2.35" stroke="#087ea4" strokeWidth="1.1" />
+        <ellipse
+          cx="8"
+          cy="8"
+          rx="6"
+          ry="2.35"
+          stroke="#087ea4"
+          strokeWidth="1.1"
+          transform="rotate(60 8 8)"
+        />
+        <ellipse
+          cx="8"
+          cy="8"
+          rx="6"
+          ry="2.35"
+          stroke="#087ea4"
+          strokeWidth="1.1"
+          transform="rotate(120 8 8)"
+        />
+      </svg>
+    );
+  }
+
+  if (path.endsWith(".ts")) {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        className={cn("h-3.5 w-3.5 shrink-0", className)}
+        aria-hidden="true"
+      >
+        <rect width="16" height="16" rx="2.5" fill="#3178c6" />
+        <path
+          d="M3.3 7.1h4.1M5.35 7.1v5.2"
+          stroke="#fff"
+          strokeWidth="1.35"
+          strokeLinecap="round"
+        />
+        <path
+          d="M12.2 8.2c-.3-.55-.85-.85-1.55-.85-.95 0-1.55.45-1.55 1.15 0 .65.45.95 1.4 1.15l.45.1c.95.2 1.35.5 1.35 1.15 0 .75-.65 1.3-1.75 1.3-.9 0-1.55-.35-1.9-.95"
+          stroke="#fff"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (path.endsWith(".json")) {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        className={cn("h-3.5 w-3.5 shrink-0", className)}
+        aria-hidden="true"
+      >
+        <path
+          d="M6.2 3.6c-1 0-1.35.45-1.35 1.35v1.6c0 .7-.3 1.2-1.05 1.45.75.25 1.05.75 1.05 1.45v1.6c0 .9.35 1.35 1.35 1.35M9.8 3.6c1 0 1.35.45 1.35 1.35v1.6c0 .7.3 1.2 1.05 1.45-.75.25-1.05.75-1.05 1.45v1.6c0 .9-.35 1.35-1.35 1.35"
+          stroke="#b45309"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
+  if (path === ".gitignore") {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        className={cn("h-3.5 w-3.5 shrink-0", className)}
+        aria-hidden="true"
+      >
+        <path
+          d="M14.3 7.3L8.7 1.7a1 1 0 0 0-1.4 0L6.1 2.9l1.5 1.5a1.2 1.2 0 0 1 1.5 1.5l1.45 1.45a1.2 1.2 0 1 1-.7.7L8.4 6.6v3.7a1.2 1.2 0 1 1-1-.03V6.5a1.2 1.2 0 0 1-.65-1.57L5.25 3.45 1.7 7a1 1 0 0 0 0 1.4l5.6 5.6a1 1 0 0 0 1.4 0l5.6-5.3a1 1 0 0 0 0-1.4Z"
+          fill="#f05032"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      className={cn("h-3.5 w-3.5 shrink-0", className)}
+      aria-hidden="true"
+    >
+      <path
+        d="M3.5 2.5h5.7l3.3 3.3v7.7H3.5V2.5Z"
+        stroke="#8b8980"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path d="M9 2.5v3.5h3.5" stroke="#8b8980" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+function FolderIcon({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+      <path
+        d="M1.8 3.6a1 1 0 0 1 1-1h3.1l1.25 1.45h6.05a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1V3.6Z"
+        fill={color}
+      />
+    </svg>
+  );
+}
+
+interface ExplorerNode {
+  name: string;
+  path: string;
+  depth: number;
+  kind: "folder" | "file";
+  folderColor?: string;
+  status?: "M" | "A";
+}
+
+const EXPLORER_NODES: ExplorerNode[] = [
+  { name: "src", path: "src", depth: 0, kind: "folder", folderColor: "#4b9e6c" },
+  { name: "app", path: "src/app", depth: 1, kind: "folder", folderColor: "#d95c5c" },
+  { name: "login/route.ts", path: "src/app/api/auth/login/route.ts", depth: 2, kind: "file", status: "A" },
+  { name: "components", path: "src/components", depth: 1, kind: "folder", folderColor: "#c99a2e" },
+  { name: "auth-guard.tsx", path: "src/components/auth-guard.tsx", depth: 2, kind: "file", status: "M" },
+  { name: "lib", path: "src/lib", depth: 1, kind: "folder", folderColor: "#7ea133" },
+  { name: "auth.ts", path: "src/lib/auth.ts", depth: 2, kind: "file", status: "A" },
+  { name: "middleware.ts", path: "src/middleware.ts", depth: 1, kind: "file", status: "M" },
+  { name: "tests", path: "tests", depth: 0, kind: "folder", folderColor: "#4b9e6c" },
+  { name: "auth.test.ts", path: "tests/auth.test.ts", depth: 1, kind: "file", status: "A" },
+  { name: ".gitignore", path: ".gitignore", depth: 0, kind: "file" },
+  { name: "package.json", path: "package.json", depth: 0, kind: "file" },
 ];
 
 interface HeroShowcaseAnimationProps {
@@ -402,7 +567,7 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
               transform: `translate3d(${draggedCardX - 64}px, ${draggedCardY - 16}px, 0) rotate(${lerp(-4, 0, dragP)}deg)`,
             }}
           >
-            <FileCode2 className="h-3.5 w-3.5 text-[#2f5e10]" />
+            <FileTypeIcon path="src/middleware.ts" />
             middleware.ts
           </div>
         )}
@@ -434,54 +599,83 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
           </div>
         )}
 
-        {/* Anchored File Explorer Sidebar */}
-        <aside className="hidden flex-col justify-between border-r border-[#e8e6df] bg-[#f7f6f2] p-4 md:flex">
-          <div>
-            <div className="mb-3 flex h-7 items-center justify-between px-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[#8b8980]">
-              <span>Changed files</span>
-              <span>5</span>
+        {/* VS Code-style Explorer Sidebar */}
+        <aside className="hidden flex-col justify-between border-r border-[#e8e6df] bg-[#f7f6f2] py-2.5 md:flex">
+          <div className="min-w-0">
+            <div className="flex items-center justify-between px-3.5 pb-1.5 text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#7c7a72]">
+              <span>Explorer</span>
+              <span className="inline-flex items-center gap-1 font-mono text-[10px] normal-case tracking-normal text-[#8b8980]">
+                <GitBranch className="h-2.5 w-2.5" />
+                main
+              </span>
             </div>
-            <div className="space-y-1">
-              {REPO_TREE.map((file) => {
-                const isActive = activeChapter.activeFile === file.path;
-                const isDragSource = file.path === "src/middleware.ts";
+
+            {/* Root Repository Row */}
+            <div className="flex items-center gap-1 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#2a2a27]">
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#7c7a72]" />
+              <span className="truncate">acme-web</span>
+            </div>
+
+            {/* Nested Explorer Tree */}
+            <div className="mt-0.5">
+              {EXPLORER_NODES.map((node) => {
+                const isActive = node.kind === "file" && activeChapter.activeFile === node.path;
+                const isDragSource = node.path === "src/middleware.ts";
+                const indentPx = 12 + node.depth * 13;
+
                 return (
                   <div
-                    key={file.path}
+                    key={node.path}
                     ref={isDragSource ? sourceFileRef : undefined}
+                    style={{ paddingLeft: `${indentPx}px` }}
                     className={cn(
-                      "flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[12.5px] transition-all duration-150",
+                      "relative flex items-center justify-between gap-2 pr-3 py-[4px] text-[12px] leading-[1.35] transition-colors",
                       isActive
-                        ? "bg-white font-medium text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)] ring-1 ring-[#e8e6df]"
-                        : "text-[#5c5b55]",
-                      isDragSource && isHoveringFile && "ring-2 ring-[#639b2d]/60 bg-[#edf7e3]/45",
-                      isDragSource && isPressingFile && "scale-[0.97]",
-                      isDragSource && isDragging && "opacity-45"
+                        ? "bg-[#e9e7e0] font-medium text-[#111110]"
+                        : node.kind === "folder"
+                          ? "text-[#3f3e39]"
+                          : node.status === "A"
+                            ? "text-[#345e16]"
+                            : node.status === "M"
+                              ? "text-[#7a4b1f]"
+                              : "text-[#5c5b55]",
+                      isDragSource && isHoveringFile && "bg-[#edf7e3] ring-1 ring-inset ring-[#639b2d]/60",
+                      isDragSource && isPressingFile && "opacity-75",
+                      isDragSource && isDragging && "opacity-40"
                     )}
                   >
+                    {/* Thin vertical indent guide lines */}
+                    {Array.from({ length: node.depth }).map((_, idx) => (
+                      <span
+                        key={idx}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-0 top-0 w-px bg-[#dfdcd3]"
+                        style={{ left: `${16 + idx * 13}px` }}
+                      />
+                    ))}
+
                     <span className="flex min-w-0 items-center gap-1.5">
-                      {file.status === "A" ? (
-                        <FilePlus2 className="h-3.5 w-3.5 shrink-0 text-[#4f7e21]" />
+                      {node.kind === "folder" ? (
+                        <>
+                          <ChevronDown className="h-3 w-3 shrink-0 text-[#8b8980]" />
+                          <FolderIcon color={node.folderColor ?? "#8b8980"} />
+                        </>
                       ) : (
-                        <FileCode2
-                          className={cn(
-                            "h-3.5 w-3.5 shrink-0",
-                            isActive ? "text-[#111110]" : "text-[#a4a196]"
-                          )}
-                        />
+                        <span className="ml-[15px] flex shrink-0 items-center">
+                          <FileTypeIcon path={node.path} />
+                        </span>
                       )}
-                      <span className="truncate">{file.name}</span>
+                      <span className="truncate">{node.name}</span>
                     </span>
-                    {file.status && (
+
+                    {node.status && (
                       <span
                         className={cn(
-                          "shrink-0 rounded px-1 text-[9.5px] font-semibold",
-                          file.status === "A"
-                            ? "bg-[#edf7e3] text-[#2f5e10]"
-                            : "bg-[#f8eadf] text-[#7a3a10]"
+                          "shrink-0 font-mono text-[10px] font-medium",
+                          node.status === "A" ? "text-[#3f6f19]" : "text-[#9a521b]"
                         )}
                       >
-                        {file.status}
+                        {node.status}
                       </span>
                     )}
                   </div>
@@ -490,15 +684,12 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#e8e6df] bg-white p-3">
-            <div className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#8b8980]">
-              Working tree
-            </div>
-            <div className="mt-1.5 flex items-center gap-2.5 text-[12.5px] font-medium tabular-nums">
+          <div className="flex items-center justify-between border-t border-[#e8e6df] px-3.5 pt-2 text-[11px] tabular-nums">
+            <span className="flex items-center gap-2 font-mono font-medium">
               <span className="text-[#2f5e10]">+100</span>
               <span className="text-[#8f2d27]">-8</span>
-              <span className="ml-auto font-normal text-[#8b8980]">5 files</span>
-            </div>
+            </span>
+            <span className="text-[#8b8980]">5 files</span>
           </div>
         </aside>
 
@@ -576,7 +767,7 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
                             transition={{ duration: 0.24, ease: PATCH_EASE }}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-[#639b2d]/35 bg-[#edf7e3] px-3 py-1.5 font-mono text-[11.5px] font-medium text-[#2f5e10]"
                           >
-                            <FileCode2 className="h-3.5 w-3.5" />
+                            <FileTypeIcon path="src/middleware.ts" />
                             middleware.ts · 1.2 KB
                           </motion.span>
                         ) : (
@@ -609,7 +800,7 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
                               key={ref}
                               className="inline-flex items-center gap-1 rounded-md border border-[#e4e2da] bg-white px-2 py-1 font-mono text-[11px] text-[#5c5b55]"
                             >
-                              <FileCode2 className="h-3 w-3 text-[#8b8980]" />
+                              <FileTypeIcon path={ref} className="h-3 w-3" />
                               {ref.replace("src/", "")}
                             </span>
                           ))}
@@ -723,7 +914,7 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
                       {/* Unified Diff Card Header */}
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eceae2] bg-[#faf9f6] px-4 py-2.5">
                         <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-                          <FileCode2 className="h-3.5 w-3.5 text-[#5c5b55]" />
+                          <FileTypeIcon path="src/middleware.ts" />
                           <span className="font-medium text-[#111110]">
                             src/middleware.ts
                           </span>
