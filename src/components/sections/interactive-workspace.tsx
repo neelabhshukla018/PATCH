@@ -24,12 +24,25 @@ export function InteractiveWorkspace() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [selectedFilePath, setSelectedFilePath] = useState(AGENT_STEPS[0].activeFile);
   const [mobilePane, setMobilePane] = useState<MobilePane>("agent");
+  const [inView, setInView] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const terminalRef = useRef<HTMLDivElement | null>(null);
 
   const isComplete = stepIndex >= AGENT_STEPS.length;
 
   useEffect(() => {
-    if (!isPlaying) return;
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry?.isIntersecting ?? false),
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!isPlaying || !inView) return;
 
     if (stepIndex >= AGENT_STEPS.length) {
       // Brief pause after all 5 steps complete, then loop cleanly
@@ -51,7 +64,7 @@ export function InteractiveWorkspace() {
     }, 2200);
 
     return () => clearTimeout(timer);
-  }, [isPlaying, stepIndex]);
+  }, [isPlaying, stepIndex, inView]);
 
   const handleSelectStep = (idx: number) => {
     setStepIndex(idx);
@@ -77,6 +90,7 @@ export function InteractiveWorkspace() {
 
   return (
     <section
+      ref={sectionRef}
       id="product"
       aria-label="Interactive coding workspace demonstration"
       className="relative border-t border-[#e8e6df] py-20 sm:py-28"

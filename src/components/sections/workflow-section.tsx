@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   MessageSquareText,
@@ -69,19 +69,33 @@ const STAGES = [
 export function WorkflowSection() {
   const [activeIdx, setActiveIdx] = useState(0);
   const [autoCycle, setAutoCycle] = useState(true);
+  const [inView, setInView] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!autoCycle) return;
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry?.isIntersecting ?? false),
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!autoCycle || !inView) return;
     const timer = setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % STAGES.length);
     }, 2600);
     return () => clearInterval(timer);
-  }, [autoCycle]);
+  }, [autoCycle, inView]);
 
   const activeStage = STAGES[activeIdx];
 
   return (
     <section
+      ref={sectionRef}
       id="workflow"
       className="relative border-t border-[#e8e6df] py-20 sm:py-28"
     >

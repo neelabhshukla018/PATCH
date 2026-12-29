@@ -118,7 +118,13 @@ const tokenColor: Record<TokenType, string> = {
   punct: "text-[#8b8980]",
 };
 
-export function SyntaxLine({ line, className }: { line: string; className?: string }) {
+export const SyntaxLine = React.memo(function SyntaxLine({
+  line,
+  className,
+}: {
+  line: string;
+  className?: string;
+}) {
   if (!line.length) {
     return <span className={cn("inline-block h-[1em]", className)}> </span>;
   }
@@ -133,7 +139,7 @@ export function SyntaxLine({ line, className }: { line: string; className?: stri
       ))}
     </span>
   );
-}
+});
 
 interface SyntaxCodeBlockProps {
   code: string;
@@ -142,7 +148,7 @@ interface SyntaxCodeBlockProps {
   className?: string;
 }
 
-export function SyntaxCodeBlock({
+export const SyntaxCodeBlock = React.memo(function SyntaxCodeBlock({
   code,
   highlightLines = [],
   startLine = 1,
@@ -187,4 +193,4 @@ export function SyntaxCodeBlock({
       </code>
     </pre>
   );
-}
+});

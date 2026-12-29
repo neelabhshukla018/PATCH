@@ -113,13 +113,6 @@ export function Hero({ onOpenAuth }: HeroProps) {
         className="pointer-events-none absolute left-1/2 top-[98px] hidden h-[720px] w-[1440px] -translate-x-1/2 lg:block"
       >
         <defs>
-          <filter id="threadGlow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="2.5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
           <linearGradient id="threadPulseLeft" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="rgba(255,255,255,0.25)" />
             <stop offset="50%" stopColor="rgba(255,255,255,1)" />
@@ -146,6 +139,26 @@ export function Hero({ onOpenAuth }: HeroProps) {
           strokeLinecap="round"
         />
 
+        {/* Soft glow halo strokes (avoids expensive SVG feGaussianBlur repaints) */}
+        <path
+          d="M 190 270 C 205 420, 320 495, 500 505"
+          pathLength={100}
+          stroke="rgba(255,255,255,0.32)"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray="16 84"
+          className="animate-thread-flow"
+        />
+        <path
+          d="M 1245 335 C 1220 455, 1110 505, 945 505"
+          pathLength={100}
+          stroke="rgba(255,255,255,0.32)"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray="16 84"
+          className="animate-thread-flow"
+        />
+
         {/* Animated flowing light pulses along the white threads */}
         <path
           d="M 190 270 C 205 420, 320 495, 500 505"
@@ -154,7 +167,6 @@ export function Hero({ onOpenAuth }: HeroProps) {
           strokeWidth="1.8"
           strokeLinecap="round"
           strokeDasharray="16 84"
-          filter="url(#threadGlow)"
           className="animate-thread-flow"
         />
         <path
@@ -164,7 +176,6 @@ export function Hero({ onOpenAuth }: HeroProps) {
           strokeWidth="1.8"
           strokeLinecap="round"
           strokeDasharray="16 84"
-          filter="url(#threadGlow)"
           className="animate-thread-flow"
         />
 
@@ -313,7 +324,7 @@ export function Hero({ onOpenAuth }: HeroProps) {
           {/* Soft subtle halo behind cluster */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[240px] w-[82%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(201,190,247,0.22),rgba(221,242,114,0.16),transparent_72%)] blur-2xl"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[280px] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(201,190,247,0.22),rgba(221,242,114,0.16),transparent_72%)]"
           />
 
           <div className="relative flex flex-col items-center gap-4 md:grid md:grid-cols-[1fr_1.45fr_1fr] md:items-center md:gap-5">

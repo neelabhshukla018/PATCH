@@ -26,7 +26,7 @@ export function FinalCta({ onOpenAuth }: FinalCtaProps) {
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-0 h-[220px] w-[60%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_top,rgba(221,242,114,0.28),rgba(201,190,247,0.16),transparent_72%)] blur-2xl"
+            className="pointer-events-none absolute left-1/2 top-0 h-[260px] w-[72%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_top,rgba(221,242,114,0.28),rgba(201,190,247,0.16),transparent_72%)]"
           />
 
           <div className="relative">

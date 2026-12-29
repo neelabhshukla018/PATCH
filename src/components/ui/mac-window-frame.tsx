@@ -121,7 +121,7 @@ export function MacScrollRise({
             opacity: glowOpacity,
             scale: glowScale,
           }}
-          className="pointer-events-none absolute -inset-x-6 -bottom-10 top-12 rounded-[42px] bg-[radial-gradient(ellipse_78%_58%_at_50%_72%,rgba(17,17,16,0.18),transparent_72%)] blur-3xl"
+          className="pointer-events-none absolute -inset-x-8 -bottom-12 top-10 rounded-[48px] bg-[radial-gradient(ellipse_74%_56%_at_50%_68%,rgba(17,17,16,0.16),transparent_72%)]"
         />
 
         {/* Tilting macOS bezel + screen */}
@@ -134,7 +134,7 @@ export function MacScrollRise({
             transformOrigin: "center top",
           }}
           className={cn(
-            "relative overflow-hidden rounded-[24px] border-[3px] border-[#e6e4dc]/90 bg-[#eae8e1]/65 p-1.5 backdrop-blur-sm will-change-transform sm:p-2",
+            "relative overflow-hidden rounded-[24px] border-[3px] border-[#e6e4dc]/90 bg-[#eae8e1]/80 p-1.5 will-change-transform sm:p-2",
             elevation === "lg" ? "mac-window-shadow" : "mac-window-shadow-sm"
           )}
         >

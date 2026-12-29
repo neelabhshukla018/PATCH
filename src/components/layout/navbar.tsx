@@ -34,7 +34,7 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
       className={cn(
         "fixed inset-x-0 top-0 z-40 w-full transition-all duration-300",
         scrolled
-          ? "border-b border-[#e8e6df]/80 bg-[#faf9f6]/88 backdrop-blur-xl"
+          ? "border-b border-[#e8e6df]/85 bg-[#faf9f6]/92 backdrop-blur-md"
           : "border-b border-transparent bg-transparent"
       )}
     >

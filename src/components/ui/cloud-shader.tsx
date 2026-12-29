@@ -27,12 +27,10 @@ void main() {
 }
 `;
 
-// Original cloud shader for Aceternity UI.
-// Each cloud is an asymmetric envelope (dome top, flat base) filled with
-// domain-warped billow noise. A second density sample above the pixel
-// approximates self-shadowing. Clouds drift horizontally and wrap around.
+// Optimized cloud shader: soft atmospheric clouds rendered at reduced internal
+// resolution with fewer noise octaves and analytical vertical shading.
 const FRAG = `
-precision highp float;
+precision mediump float;
 
 varying vec2 v_uv;
 
@@ -63,7 +61,7 @@ float vnoise(vec2 p) {
 float fbm(vec2 p) {
   float sum = 0.0;
   float amp = 0.5;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 3; i++) {
     sum += amp * vnoise(p);
     p = R * p * 2.03 + 19.19;
     amp *= 0.5;
@@ -71,11 +69,10 @@ float fbm(vec2 p) {
   return sum;
 }
 
-// billow noise: sharp puffy ridges, like cauliflower cloud tops
 float billow(vec2 p) {
   float sum = 0.0;
-  float amp = 0.5;
-  for (int i = 0; i < 5; i++) {
+  float amp = 0.52;
+  for (int i = 0; i < 3; i++) {
     sum += amp * (1.0 - abs(2.0 * vnoise(p) - 1.0));
     p = R * p * 2.11 + 13.37;
     amp *= 0.5;
@@ -83,53 +80,42 @@ float billow(vec2 p) {
   return sum;
 }
 
-// raw density for one cloud at point p
-float cloudDensity(vec2 p, vec2 c, vec2 r, float seed, float t) {
+// shades one cloud and blends it over the current color
+vec3 shadeCloud(vec3 color, vec3 sky, vec2 p, vec2 c, vec2 r, float seed, float t, float dist) {
   vec2 q = p - c;
+
+  // fast bounding-box rejection before any length/noise work
+  if (abs(q.x) > r.x * 1.35 || q.y > r.y * 1.35 || q.y < -r.y * 0.62) return color;
 
   // envelope: dome above the center, flat base below
   float ry = q.y > 0.0 ? r.y : r.y * 0.42;
   float env = 1.0 - length(vec2(q.x / r.x, q.y / ry));
-  if (env < -0.35) return 0.0;
+  if (env < -0.25) return color;
 
-  // domain-warped billow detail, moves with the cloud, evolves slowly
   vec2 dp = q * (2.4 / r.x) + seed;
-  dp += 0.6 * vec2(
-    fbm(dp * 1.4 + t * 0.04),
-    fbm(dp * 1.4 + 7.7 - t * 0.03)
-  );
-  float detail = billow(dp * 1.6);
-
-  return env + (detail - 0.62) * 0.62;
-}
-
-// shades one cloud and blends it over the current color
-vec3 shadeCloud(vec3 color, vec3 sky, vec2 p, vec2 c, vec2 r, float seed, float t, float dist) {
-  float d = cloudDensity(p, c, r, seed, t);
+  float warp = fbm(dp * 1.3 + t * 0.035);
+  float detail = billow(dp * 1.55 + vec2(warp * 0.48, -warp * 0.25));
+  float d = env + (detail - 0.56) * 0.58;
   if (d < 0.02) return color;
 
-  // sample density toward the sun (straight up) for self-shadowing
-  float dUp = cloudDensity(p + vec2(0.0, r.y * 0.55), c, r, seed, t);
-  float occl = clamp((dUp - d) * 1.1 + d * 0.55, 0.0, 1.0);
+  // cheap analytical self-shadowing (brighter on top dome, softer near base)
+  float heightLit = clamp(q.y / r.y * 0.5 + 0.55, 0.0, 1.0);
+  float occl = clamp((1.0 - heightLit) * 0.55 + (1.0 - detail) * 0.35, 0.0, 1.0);
 
   vec3 lit = u_cloud * 1.04;
-  vec3 shadow = mix(u_cloud * 0.60, sky, 0.38);
-  vec3 cloudCol = mix(lit, shadow, occl * 0.85);
+  vec3 shadow = mix(u_cloud * 0.62, sky, 0.38);
+  vec3 cloudCol = mix(lit, shadow, occl * 0.8);
 
   float alpha = smoothstep(0.02, 0.38, d);
+  float rim = smoothstep(0.02, 0.14, d) * (1.0 - smoothstep(0.14, 0.38, d));
+  cloudCol += rim * 0.09;
 
-  // silver lining on thin edges
-  float rim = smoothstep(0.02, 0.14, d) * (1.0 - smoothstep(0.14, 0.40, d));
-  cloudCol += rim * 0.10;
-
-  // atmospheric perspective: far clouds fade into the sky
   cloudCol = mix(cloudCol, sky, dist * 0.35);
   alpha *= mix(1.0, 0.8, dist);
 
   return mix(color, cloudCol, alpha);
 }
 
-// one drifting cloud: horizontal wrap + gentle vertical bob
 vec3 cloudPass(vec3 color, vec3 sky, vec2 p, float aspect, float t,
                float spd, float phase, float y, vec2 r, float seed, float dist) {
   float cx = mix(-r.x - 0.25, aspect + r.x + 0.25, fract(t * spd + phase));
@@ -235,19 +221,21 @@ export const CloudShader = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const paramsRef = useRef({
     speed,
-    count,
-    cloudColor,
-    skyTopColor,
-    skyBottomColor,
+    count: Math.min(6, Math.max(1, count)),
+    cloud: parseHex(cloudColor),
+    skyTop: parseHex(skyTopColor),
+    skyBottom: parseHex(skyBottomColor),
   });
 
-  paramsRef.current = {
-    speed,
-    count,
-    cloudColor,
-    skyTopColor,
-    skyBottomColor,
-  };
+  useEffect(() => {
+    paramsRef.current = {
+      speed,
+      count: Math.min(6, Math.max(1, count)),
+      cloud: parseHex(cloudColor),
+      skyTop: parseHex(skyTopColor),
+      skyBottom: parseHex(skyBottomColor),
+    };
+  }, [speed, count, cloudColor, skyTopColor, skyBottomColor]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -256,7 +244,10 @@ export const CloudShader = ({
     const gl = canvas.getContext("webgl", {
       alpha: false,
       antialias: false,
+      depth: false,
+      stencil: false,
       premultipliedAlpha: false,
+      powerPreference: "low-power",
     });
     if (!gl) return;
 
@@ -294,52 +285,104 @@ export const CloudShader = ({
 
     let frame = 0;
     let running = true;
+    let inView = true;
+    let pageVisible = !document.hidden;
+    let lastDraw = 0;
+    const FRAME_INTERVAL = 1000 / 24; // Smooth 24fps for slow atmospheric clouds
+    const RENDER_SCALE = 0.45; // Soft clouds upscale cleanly with ~80-90% fewer shaded pixels
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
+    const renderFrame = (elapsed: number) => {
+      const p = paramsRef.current;
+      gl.uniform1f(loc.time, elapsed);
+      gl.uniform1f(loc.count, p.count);
+      gl.uniform3f(loc.cloud, p.cloud[0], p.cloud[1], p.cloud[2]);
+      gl.uniform3f(loc.skyTop, p.skyTop[0], p.skyTop[1], p.skyTop[2]);
+      gl.uniform3f(loc.skyBottom, p.skyBottom[0], p.skyBottom[1], p.skyBottom[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+
+    const start = performance.now();
+
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
-      const w = Math.max(1, Math.floor(width * dpr));
-      const h = Math.max(1, Math.floor(height * dpr));
+      const w = Math.max(1, Math.min(960, Math.floor(width * RENDER_SCALE)));
+      const h = Math.max(1, Math.min(640, Math.floor(height * RENDER_SCALE)));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
       }
       gl.viewport(0, 0, w, h);
       gl.uniform2f(loc.res, w, h);
+      renderFrame(reduceMotion ? 0 : ((performance.now() - start) / 1000) * paramsRef.current.speed);
     };
 
-    const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
-    resize();
-
-    const start = performance.now();
     const draw = (now: number) => {
-      if (!running) return;
-      const p = paramsRef.current;
-      const elapsed = reduceMotion ? 0 : ((now - start) / 1000) * p.speed;
-      const cloud = parseHex(p.cloudColor);
-      const skyTop = parseHex(p.skyTopColor);
-      const skyBottom = parseHex(p.skyBottomColor);
+      if (!running || !inView || !pageVisible) {
+        frame = 0;
+        return;
+      }
+      frame = requestAnimationFrame(draw);
+      if (now - lastDraw < FRAME_INTERVAL) return;
+      lastDraw = now;
+      const elapsed = ((now - start) / 1000) * paramsRef.current.speed;
+      renderFrame(elapsed);
+    };
 
-      gl.uniform1f(loc.time, elapsed);
-      gl.uniform1f(loc.count, Math.min(6, Math.max(1, p.count)));
-      gl.uniform3f(loc.cloud, cloud[0], cloud[1], cloud[2]);
-      gl.uniform3f(loc.skyTop, skyTop[0], skyTop[1], skyTop[2]);
-      gl.uniform3f(loc.skyBottom, skyBottom[0], skyBottom[1], skyBottom[2]);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const startLoop = () => {
+      if (reduceMotion || !running || !inView || !pageVisible || frame) return;
       frame = requestAnimationFrame(draw);
     };
 
-    frame = requestAnimationFrame(draw);
+    const stopLoop = () => {
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
+    resize();
+
+    const intersectionObserver = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry?.isIntersecting ?? true;
+        if (inView) {
+          startLoop();
+        } else {
+          stopLoop();
+        }
+      },
+      { threshold: 0 },
+    );
+    intersectionObserver.observe(canvas);
+
+    const onVisibilityChange = () => {
+      pageVisible = !document.hidden;
+      if (pageVisible) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    if (reduceMotion) {
+      renderFrame(0);
+    } else {
+      startLoop();
+    }
 
     return () => {
       running = false;
-      cancelAnimationFrame(frame);
-      observer.disconnect();
+      stopLoop();
+      resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
       gl.deleteShader(vert);
