@@ -31,7 +31,7 @@ const CHAPTERS: Chapter[] = [
     number: "01",
     label: "Prompt",
     caption: "Describe the change in plain English with repo context attached.",
-    durationMs: 7400,
+    durationMs: 8600,
     activeFile: "src/middleware.ts",
   },
   {
@@ -158,6 +158,17 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
   const [playing, setPlaying] = useState(true);
   const [hunkDecision, setHunkDecision] = useState<"accepted" | "pending">("pending");
   const lastFrameRef = useRef<number | null>(null);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
+  const sourceFileRef = useRef<HTMLDivElement | null>(null);
+  const dropTargetRef = useRef<HTMLDivElement | null>(null);
+  const [dragCoords, setDragCoords] = useState<{
+    startX: number;
+    startY: number;
+    fileX: number;
+    fileY: number;
+    dropX: number;
+    dropY: number;
+  } | null>(null);
 
   const jumpToChapter = useCallback((index: number) => {
     const safeIdx = Math.max(0, Math.min(CHAPTERS.length - 1, index));
@@ -234,6 +245,53 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
     return () => window.removeEventListener("keydown", handleKey);
   }, [activeIndex, jumpToChapter, onClose]);
 
+  // Measure sidebar file row and dropzone positions for an accurate drag-and-drop path
+  useEffect(() => {
+    if (activeChapter.id !== "prompt") return;
+
+    const measure = () => {
+      const ws = workspaceRef.current;
+      if (!ws) return;
+      const wsRect = ws.getBoundingClientRect();
+      if (wsRect.width === 0 || wsRect.height === 0) return;
+
+      const srcEl = sourceFileRef.current;
+      const dropEl = dropTargetRef.current;
+
+      const dropRect = dropEl?.getBoundingClientRect();
+      const dropX = dropRect
+        ? dropRect.left - wsRect.left + Math.min(72, dropRect.width * 0.22)
+        : wsRect.width * 0.5;
+      const dropY = dropRect
+        ? dropRect.top - wsRect.top + dropRect.height * 0.5
+        : wsRect.height * 0.48;
+
+      const srcRect = srcEl?.getBoundingClientRect();
+      const hasVisibleSource = Boolean(srcRect && srcRect.width > 0 && srcRect.height > 0);
+      const fileX = hasVisibleSource && srcRect
+        ? srcRect.left - wsRect.left + srcRect.width * 0.52
+        : Math.max(76, dropX - 165);
+      const fileY = hasVisibleSource && srcRect
+        ? srcRect.top - wsRect.top + srcRect.height * 0.5
+        : Math.max(58, dropY - 96);
+
+      const startX = Math.min(wsRect.width - 70, dropX + 180);
+      const startY = Math.min(wsRect.height - 60, dropY + 110);
+
+      setDragCoords({ startX, startY, fileX, fileY, dropX, dropY });
+    };
+
+    measure();
+    const raf = requestAnimationFrame(measure);
+    const timer = window.setTimeout(measure, 320);
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+      window.removeEventListener("resize", measure);
+    };
+  }, [activeChapter.id]);
+
   // Derived per-scene progress values
   const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
   const easeIO = (v: number) => {
@@ -242,25 +300,62 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
   };
   const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
 
-  // Earlier-demo-style drag & drop before typing prompt
-  const dragP = easeIO(clamp01((chapterProgress - 0.06) / 0.24));
-  const isDragging =
-    activeChapter.id === "prompt" && chapterProgress >= 0.03 && chapterProgress < 0.31;
-  const dropGlow =
-    activeChapter.id === "prompt" && chapterProgress >= 0.14 && chapterProgress < 0.32
-      ? Math.sin(clamp01((chapterProgress - 0.14) / 0.18) * Math.PI)
-      : 0;
-  const fileDropped = activeChapter.id === "prompt" && chapterProgress >= 0.31;
-  const cursorVisible =
-    activeChapter.id === "prompt" && chapterProgress >= 0.03 && chapterProgress < 0.42;
+  // 3-beat cursor choreography: go to file -> grab & drag -> drop into composer
+  const isPrompt = activeChapter.id === "prompt";
+  const coords = dragCoords ?? {
+    startX: 520,
+    startY: 360,
+    fileX: 112,
+    fileY: 74,
+    dropX: 350,
+    dropY: 260,
+  };
 
-  const dragX = lerp(-130, 8, dragP);
-  const dragY = lerp(-96, -2, dragP) - Math.sin(dragP * Math.PI) * 28;
+  // Beat 1: Arrow travels to middleware.ts in the sidebar (0.03 -> 0.15)
+  const moveToFileP = easeIO(clamp01((chapterProgress - 0.03) / 0.12));
+  // Beat 2: Grab pause (0.15 -> 0.19), then drag file to dropzone (0.19 -> 0.36)
+  const isHoveringFile = isPrompt && chapterProgress >= 0.13 && chapterProgress < 0.19;
+  const isPressingFile = isPrompt && chapterProgress >= 0.155 && chapterProgress < 0.195;
+  const dragP = easeIO(clamp01((chapterProgress - 0.19) / 0.17));
+  const isDragging = isPrompt && chapterProgress >= 0.18 && chapterProgress < 0.365;
+  // Beat 3: Drop glow and chip attach (0.26 -> 0.375)
+  const dropGlow =
+    isPrompt && chapterProgress >= 0.25 && chapterProgress < 0.38
+      ? Math.sin(clamp01((chapterProgress - 0.25) / 0.13) * Math.PI)
+      : 0;
+  const fileDropped = isPrompt && chapterProgress >= 0.365;
+  // Post-drop settle & fade out (0.37 -> 0.46)
+  const exitP = easeIO(clamp01((chapterProgress - 0.37) / 0.09));
+  const cursorVisible = isPrompt && chapterProgress >= 0.025 && chapterProgress < 0.46;
+
+  const dragArcY = Math.sin(dragP * Math.PI) * -32;
+  const draggedCardX = lerp(coords.fileX, coords.dropX, dragP);
+  const draggedCardY = lerp(coords.fileY, coords.dropY, dragP) + dragArcY;
+
+  const cursorX =
+    chapterProgress < 0.19
+      ? lerp(coords.startX, coords.fileX, moveToFileP)
+      : chapterProgress < 0.365
+        ? draggedCardX
+        : lerp(coords.dropX, coords.dropX + 36, exitP);
+  const cursorY =
+    chapterProgress < 0.19
+      ? lerp(coords.startY, coords.fileY, moveToFileP)
+      : chapterProgress < 0.365
+        ? draggedCardY
+        : lerp(coords.dropY, coords.dropY + 28, exitP);
+  const cursorOpacity =
+    chapterProgress < 0.06
+      ? clamp01((chapterProgress - 0.025) / 0.035)
+      : chapterProgress > 0.39
+        ? 1 - clamp01((chapterProgress - 0.39) / 0.07)
+        : 1;
+  const cursorScale = isPressingFile || isDragging ? 0.88 : 1;
 
   const typedLength = Math.round(
-    PROMPT_TEXT.length * clamp01((chapterProgress - 0.36) / 0.44)
+    PROMPT_TEXT.length * clamp01((chapterProgress - 0.42) / 0.4)
   );
-  const promptSubmitted = activeChapter.id === "prompt" && chapterProgress > 0.86;
+  const promptSubmitted = isPrompt && chapterProgress > 0.88;
 
   const visiblePlanCount =
     activeChapter.id === "plan"
@@ -282,7 +377,50 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
       aria-label="Patch product walkthrough"
     >
       {/* Main Workspace Area */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[228px_minmax(0,1fr)]">
+      <div
+        ref={workspaceRef}
+        className="relative grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[228px_minmax(0,1fr)]"
+      >
+        {/* Dragged file card flying from the sidebar row into the dropzone */}
+        {isDragging && (
+          <div
+            className="pointer-events-none absolute left-0 top-0 z-30 flex items-center gap-2 rounded-xl border border-[#639b2d]/70 bg-white px-3 py-1.5 font-mono text-[12px] font-medium text-[#111110] shadow-[0_18px_38px_-10px_rgba(17,17,16,0.24)] will-change-transform"
+            style={{
+              transform: `translate3d(${draggedCardX - 64}px, ${draggedCardY - 16}px, 0) rotate(${lerp(-4, 0, dragP)}deg)`,
+            }}
+          >
+            <FileCode2 className="h-3.5 w-3.5 text-[#2f5e10]" />
+            middleware.ts
+          </div>
+        )}
+
+        {/* Arrow cursor: travels to file -> grabs & drags -> drops it */}
+        {cursorVisible && (
+          <div
+            className="pointer-events-none absolute left-0 top-0 z-40 will-change-transform"
+            style={{
+              opacity: cursorOpacity,
+              transform: `translate3d(${cursorX}px, ${cursorY}px, 0) scale(${cursorScale})`,
+            }}
+          >
+            <svg
+              width="22"
+              height="24"
+              viewBox="0 0 18 20"
+              fill="none"
+              className="drop-shadow-[0_6px_14px_rgba(17,17,16,0.22)]"
+            >
+              <path
+                d="M2.2 1.6L15.4 10.6L9.1 11.4L6.1 17.2L2.2 1.6Z"
+                fill="#111110"
+                stroke="#faf9f6"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+        )}
+
         {/* Anchored File Explorer Sidebar */}
         <aside className="hidden flex-col justify-between border-r border-[#e8e6df] bg-[#f7f6f2] p-4 md:flex">
           <div>
@@ -293,14 +431,19 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
             <div className="space-y-1">
               {REPO_TREE.map((file) => {
                 const isActive = activeChapter.activeFile === file.path;
+                const isDragSource = file.path === "src/middleware.ts";
                 return (
                   <div
                     key={file.path}
+                    ref={isDragSource ? sourceFileRef : undefined}
                     className={cn(
-                      "flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors",
+                      "flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[12.5px] transition-all duration-150",
                       isActive
                         ? "bg-white font-medium text-[#111110] shadow-[0_1px_2px_rgba(17,17,16,0.06)] ring-1 ring-[#e8e6df]"
-                        : "text-[#5c5b55]"
+                        : "text-[#5c5b55]",
+                      isDragSource && isHoveringFile && "ring-2 ring-[#639b2d]/60 bg-[#edf7e3]/45",
+                      isDragSource && isPressingFile && "scale-[0.97]",
+                      isDragSource && isDragging && "opacity-45"
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
@@ -373,399 +516,359 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
               className="flex h-full w-full origin-center flex-col justify-center overflow-y-auto px-1 py-2 will-change-transform patch-scroll"
               style={{ transform: `scale(${stageZoom})` }}
             >
-            <AnimatePresence mode="wait">
-              {activeChapter.id === "prompt" && (
-                <motion.div
-                  key="prompt"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28, ease: PATCH_EASE }}
-                  className="mx-auto flex h-full max-w-2xl flex-col justify-center"
-                >
-                  <p className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-[#8b8980]">
-                    Task composer
-                  </p>
-                  <h3 className="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.025em] text-[#111110] sm:text-[32px]">
-                    Start with what needs to change.
-                  </h3>
-
-                  <div
-                    className="relative mt-6 rounded-2xl border-2 p-4 transition-colors sm:p-5"
-                    style={{
-                      borderStyle: dropGlow > 0.12 ? "dashed" : "solid",
-                      borderColor:
-                        dropGlow > 0.1
-                          ? `rgba(99, 155, 45, ${0.4 + dropGlow * 0.55})`
-                          : "#dfdcd3",
-                      backgroundColor:
-                        dropGlow > 0.1
-                          ? `rgba(237, 247, 227, ${0.35 + dropGlow * 0.45})`
-                          : "#faf9f6",
-                      boxShadow:
-                        dropGlow > 0.1
-                          ? `0 0 ${Math.round(dropGlow * 34)}px rgba(99, 155, 45, 0.22)`
-                          : "0 1px 2px rgba(17,17,16,0.03)",
-                    }}
+              <AnimatePresence mode="wait">
+                {activeChapter.id === "prompt" && (
+                  <motion.div
+                    key="prompt"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.28, ease: PATCH_EASE }}
+                    className="mx-auto flex h-full max-w-2xl flex-col justify-center"
                   >
-                    {/* Dragged file card echoing the earlier demo */}
-                    {isDragging && (
+                    <p className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-[#8b8980]">
+                      Task composer
+                    </p>
+                    <h3 className="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.025em] text-[#111110] sm:text-[32px]">
+                      Start with what needs to change.
+                    </h3>
+
+                    <div
+                      className="relative mt-6 rounded-2xl border-2 p-4 transition-colors sm:p-5"
+                      style={{
+                        borderStyle: dropGlow > 0.12 ? "dashed" : "solid",
+                        borderColor:
+                          dropGlow > 0.1
+                            ? `rgba(99, 155, 45, ${0.4 + dropGlow * 0.55})`
+                            : "#dfdcd3",
+                        backgroundColor:
+                          dropGlow > 0.1
+                            ? `rgba(237, 247, 227, ${0.35 + dropGlow * 0.45})`
+                            : "#faf9f6",
+                        boxShadow:
+                          dropGlow > 0.1
+                            ? `0 0 ${Math.round(dropGlow * 34)}px rgba(99, 155, 45, 0.22)`
+                            : "0 1px 2px rgba(17,17,16,0.03)",
+                      }}
+                    >
+                      {/* Dropzone / Attached context chip row */}
                       <div
-                        className="pointer-events-none absolute left-4 top-4 z-20 flex items-center gap-2 rounded-xl border border-[#639b2d]/60 bg-white px-3.5 py-2 font-mono text-[12px] font-medium text-[#111110] shadow-[0_18px_38px_-10px_rgba(17,17,16,0.22)] will-change-transform"
-                        style={{
-                          transform: `translate3d(${dragX}px, ${dragY}px, 0) rotate(${lerp(-5, 0, dragP)}deg)`,
-                        }}
+                        ref={dropTargetRef}
+                        className="mb-3.5 flex min-h-[34px] items-center gap-2"
                       >
-                        <FileCode2 className="h-4 w-4 text-[#2f5e10]" />
-                        middleware.ts
-                      </div>
-                    )}
-
-                    {/* Pointer cursor grabbing and dropping the file */}
-                    {cursorVisible && (
-                      <div
-                        className="pointer-events-none absolute left-4 top-4 z-30 will-change-transform"
-                        style={{
-                          opacity:
-                            chapterProgress > 0.34
-                              ? 1 - clamp01((chapterProgress - 0.34) / 0.08)
-                              : 1,
-                          transform: `translate3d(${dragX + 104}px, ${dragY + 24}px, 0)`,
-                        }}
-                      >
-                        <svg
-                          width="22"
-                          height="24"
-                          viewBox="0 0 18 20"
-                          fill="none"
-                          className="drop-shadow-[0_6px_14px_rgba(17,17,16,0.18)]"
-                        >
-                          <path
-                            d="M2.2 1.6L15.4 10.6L9.1 11.4L6.1 17.2L2.2 1.6Z"
-                            fill="#111110"
-                            stroke="#faf9f6"
-                            strokeWidth="1.2"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </div>
-                    )}
-
-                    {/* Dropzone / Attached context chip row */}
-                    <div className="mb-3.5 flex min-h-[34px] items-center gap-2">
-                      {fileDropped ? (
-                        <motion.span
-                          initial={{ scale: 0.72, opacity: 0.4 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={{ duration: 0.24, ease: PATCH_EASE }}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#639b2d]/35 bg-[#edf7e3] px-3 py-1.5 font-mono text-[11.5px] font-medium text-[#2f5e10]"
-                        >
-                          <FileCode2 className="h-3.5 w-3.5" />
-                          middleware.ts · 1.2 KB
-                        </motion.span>
-                      ) : (
-                        <span className="inline-flex items-center gap-2 font-mono text-[11.5px] text-[#8b8980]">
-                          <Upload className="h-3.5 w-3.5" />
-                          {dropGlow > 0.2
-                            ? "Release to attach file context"
-                            : "Drop file to attach context..."}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="min-h-[82px] font-mono text-[13.5px] leading-[1.68] text-[#111110] sm:text-[14.5px]">
-                      {typedLength > 0 ? (
-                        <span>{PROMPT_TEXT.slice(0, typedLength)}</span>
-                      ) : (
-                        <span className="text-[#9a978c]">
-                          {fileDropped ? "" : "Write a prompt..."}
-                        </span>
-                      )}
-                      {!promptSubmitted && fileDropped && (
-                        <span className="ml-0.5 inline-block h-[17px] w-[1.5px] translate-y-[3px] bg-[#111110] animate-pulse" />
-                      )}
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e8e6df] pt-3.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {["src/lib/auth.ts", "package.json"].map((ref) => (
-                          <span
-                            key={ref}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#e4e2da] bg-white px-2 py-1 font-mono text-[11px] text-[#5c5b55]"
+                        {fileDropped ? (
+                          <motion.span
+                            initial={{ scale: 0.72, opacity: 0.4 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ duration: 0.24, ease: PATCH_EASE }}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#639b2d]/35 bg-[#edf7e3] px-3 py-1.5 font-mono text-[11.5px] font-medium text-[#2f5e10]"
                           >
-                            <FileCode2 className="h-3 w-3 text-[#8b8980]" />
-                            {ref.replace("src/", "")}
-                          </span>
-                        ))}
-                      </div>
-
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors",
-                          promptSubmitted
-                            ? "bg-[#2f5e10] text-white"
-                            : "bg-[#111110] text-[#faf9f6]"
-                        )}
-                      >
-                        {promptSubmitted ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" />
-                            Sent
-                          </>
+                            <FileCode2 className="h-3.5 w-3.5" />
+                            middleware.ts · 1.2 KB
+                          </motion.span>
                         ) : (
-                          <>
-                            Run task
-                            <CornerDownLeft className="h-3 w-3 opacity-75" />
-                          </>
-                        )}
-                      </span>
-                    </div>
-                  </div>
-
-                  <p className="mt-4 text-[12.5px] text-[#8b8980]">
-                    Patch indexes your local TypeScript graph before planning — no manual prompt engineering needed.
-                  </p>
-                </motion.div>
-              )}
-
-              {activeChapter.id === "plan" && (
-                <motion.div
-                  key="plan"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28, ease: PATCH_EASE }}
-                  className="mx-auto flex h-full max-w-2xl flex-col justify-center"
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div>
-                      <p className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-[#8b8980]">
-                        Proposed changes
-                      </p>
-                      <h3 className="mt-1.5 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-[#111110] sm:text-[28px]">
-                        A clear plan before a single line is written.
-                      </h3>
-                    </div>
-                    <span className="text-[12px] text-[#5c5b55] tabular-nums">
-                      0.4s scan · 42 files
-                    </span>
-                  </div>
-
-                  <div className="mt-6 overflow-hidden rounded-2xl border border-[#e8e6df] bg-white">
-                    {PLAN_ITEMS.map((item, idx) => {
-                      const shown = idx < visiblePlanCount;
-                      return (
-                        <div
-                          key={item.file}
-                          className={cn(
-                            "flex items-start gap-3 border-b border-[#f0eee8] px-4 py-3.5 last:border-b-0 transition-opacity duration-300",
-                            shown ? "opacity-100" : "opacity-20"
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "mt-0.5 inline-flex w-14 shrink-0 justify-center rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.04em]",
-                              item.action === "create"
-                                ? "bg-[#edf7e3] text-[#2f5e10]"
-                                : "bg-[#f8eadf] text-[#7a3a10]"
-                            )}
-                          >
-                            {item.action}
+                          <span className="inline-flex items-center gap-2 font-mono text-[11.5px] text-[#8b8980]">
+                            <Upload className="h-3.5 w-3.5" />
+                            {dropGlow > 0.2
+                              ? "Release to attach file context"
+                              : "Drop file to attach context..."}
                           </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="font-mono text-[12.5px] font-medium text-[#111110]">
-                              {item.file}
-                            </div>
-                            <p className="mt-0.5 text-[12.5px] leading-snug text-[#6a6860]">
-                              {item.note}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between font-mono text-[11.5px] text-[#8b8980]">
-                    <span>Zero new npm dependencies required</span>
-                    <span className="text-[#111110]">
-                      {visiblePlanCount}/{PLAN_ITEMS.length} ready
-                    </span>
-                  </div>
-                </motion.div>
-              )}
-
-              {activeChapter.id === "diff" && (
-                <motion.div
-                  key="diff"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28, ease: PATCH_EASE }}
-                  className="mx-auto w-full max-w-[780px]"
-                >
-                  <div className="overflow-hidden rounded-2xl border border-[#e4e2da] bg-white shadow-[0_12px_36px_-22px_rgba(17,17,16,0.18)]">
-                    {/* Unified Diff Card Header */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eceae2] bg-[#faf9f6] px-4 py-2.5">
-                      <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-                        <FileCode2 className="h-3.5 w-3.5 text-[#5c5b55]" />
-                        <span className="font-medium text-[#111110]">
-                          src/middleware.ts
-                        </span>
-                        <span className="rounded-md bg-[#edf7e3] px-1.5 py-0.5 text-[11px] font-semibold text-[#2f5e10]">
-                          +11
-                        </span>
-                        <span className="rounded-md bg-[#fbeceb] px-1.5 py-0.5 text-[11px] font-semibold text-[#8f2d27]">
-                          -3
-                        </span>
-                        <span className="hidden text-[11.5px] text-[#8b8980] sm:inline">
-                          · Lines 1–18
-                        </span>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setHunkDecision("pending")}
-                          className="rounded-lg border border-[#dfdcd3] bg-white px-2.5 py-1 text-[12px] font-medium text-[#5c5b55] transition-colors hover:border-[#cfccc2] hover:text-[#111110]"
-                        >
-                          Revert hunk
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setHunkDecision("accepted")}
+                      <div className="min-h-[82px] font-mono text-[13.5px] leading-[1.68] text-[#111110] sm:text-[14.5px]">
+                        {typedLength > 0 ? (
+                          <span>{PROMPT_TEXT.slice(0, typedLength)}</span>
+                        ) : (
+                          <span className="text-[#9a978c]">
+                            {fileDropped ? "" : "Write a prompt..."}
+                          </span>
+                        )}
+                        {!promptSubmitted && fileDropped && (
+                          <span className="ml-0.5 inline-block h-[17px] w-[1.5px] translate-y-[3px] bg-[#111110] animate-pulse" />
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e8e6df] pt-3.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {["src/lib/auth.ts", "package.json"].map((ref) => (
+                            <span
+                              key={ref}
+                              className="inline-flex items-center gap-1 rounded-md border border-[#e4e2da] bg-white px-2 py-1 font-mono text-[11px] text-[#5c5b55]"
+                            >
+                              <FileCode2 className="h-3 w-3 text-[#8b8980]" />
+                              {ref.replace("src/", "")}
+                            </span>
+                          ))}
+                        </div>
+
+                        <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[12px] font-medium transition-colors",
-                            diffAccepted
+                            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors",
+                            promptSubmitted
                               ? "bg-[#2f5e10] text-white"
-                              : "bg-[#111110] text-[#faf9f6] hover:bg-[#2a2a28]"
+                              : "bg-[#111110] text-[#faf9f6]"
                           )}
                         >
-                          <Check className="h-3.5 w-3.5" />
-                          {diffAccepted ? "Accepted" : "Accept hunk"}
-                        </button>
+                          {promptSubmitted ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              Sent
+                            </>
+                          ) : (
+                            <>
+                              Run task
+                              <CornerDownLeft className="h-3 w-3 opacity-75" />
+                            </>
+                          )}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="overflow-x-auto patch-scroll">
-                      <table className="w-full min-w-[540px] border-collapse font-mono text-[11.5px] leading-[1.72] sm:text-[12px]">
-                        <tbody>
-                          {MIDDLEWARE_DIFF.map((row, idx) => (
-                            <tr
-                              key={idx}
-                              className={cn(
-                                row.kind === "added" && "bg-[#edf7e3]/70",
-                                row.kind === "removed" && "bg-[#fbeceb]/70"
-                              )}
-                            >
-                              <td
-                                className={cn(
-                                  "w-9 select-none border-r border-[#efede6] px-2 text-right text-[10.5px] tabular-nums text-[#b0ada3]",
-                                  row.kind === "added" && "border-l-2 border-l-[#639b2d]",
-                                  row.kind === "removed" && "border-l-2 border-l-[#c2544a]",
-                                  row.kind === "context" && "border-l-2 border-l-transparent"
-                                )}
-                              >
-                                {row.oldNo ?? ""}
-                              </td>
-                              <td className="w-9 select-none border-r border-[#efede6] px-2 text-right text-[10.5px] tabular-nums text-[#b0ada3]">
-                                {row.newNo ?? ""}
-                              </td>
-                              <td
-                                className={cn(
-                                  "w-5 select-none pl-2 text-center font-medium",
-                                  row.kind === "added" && "text-[#2f5e10]",
-                                  row.kind === "removed" && "text-[#8f2d27]",
-                                  row.kind === "context" && "text-transparent"
-                                )}
-                              >
-                                {row.kind === "added"
-                                  ? "+"
-                                  : row.kind === "removed"
-                                    ? "-"
-                                    : " "}
-                              </td>
-                              <td className="whitespace-pre pr-4">
-                                <SyntaxLine line={row.code} />
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
+                    <p className="mt-4 text-[12.5px] text-[#8b8980]">
+                      Patch indexes your local TypeScript graph before planning — no manual prompt engineering needed.
+                    </p>
+                  </motion.div>
+                )}
 
-              {activeChapter.id === "verify" && (
-                <motion.div
-                  key="verify"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28, ease: PATCH_EASE }}
-                  className="mx-auto flex h-full max-w-2xl flex-col justify-center gap-5"
-                >
-                  {/* Terminal Output */}
-                  <div className="overflow-hidden rounded-2xl border border-[#e4e2da] bg-[#faf9f6]">
-                    <div className="flex items-center justify-between border-b border-[#e8e6df] bg-[#f4f3ee] px-4 py-2 font-mono text-[11px] text-[#5c5b55]">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Terminal className="h-3.5 w-3.5 text-[#111110]" />
-                        Terminal
+                {activeChapter.id === "plan" && (
+                  <motion.div
+                    key="plan"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.28, ease: PATCH_EASE }}
+                    className="mx-auto flex h-full max-w-2xl flex-col justify-center"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <div>
+                        <p className="text-[11.5px] font-medium uppercase tracking-[0.08em] text-[#8b8980]">
+                          Proposed changes
+                        </p>
+                        <h3 className="mt-1.5 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-[#111110] sm:text-[28px]">
+                          A clear plan before a single line is written.
+                        </h3>
+                      </div>
+                      <span className="text-[12px] text-[#5c5b55] tabular-nums">
+                        0.4s scan · 42 files
                       </span>
-                      <span className="text-[#8b8980]">zsh · acme-web</span>
                     </div>
-                    <div className="space-y-1 p-4 font-mono text-[12px] leading-[1.7]">
-                      {VERIFY_LINES.map((line) => {
-                        const visible = chapterProgress >= line.delay;
+
+                    <div className="mt-6 overflow-hidden rounded-2xl border border-[#e8e6df] bg-white">
+                      {PLAN_ITEMS.map((item, idx) => {
+                        const shown = idx < visiblePlanCount;
                         return (
                           <div
-                            key={line.text}
+                            key={item.file}
                             className={cn(
-                              "whitespace-pre transition-opacity duration-200",
-                              visible ? "opacity-100" : "opacity-0",
-                              line.kind === "cmd" && "pt-1 font-medium text-[#111110] first:pt-0",
-                              line.kind === "pass" && "font-medium text-[#2f5e10]",
-                              line.kind === "muted" && "text-[#6a6860]"
+                              "flex items-start gap-3 border-b border-[#f0eee8] px-4 py-3.5 last:border-b-0 transition-opacity duration-300",
+                              shown ? "opacity-100" : "opacity-20"
                             )}
                           >
-                            {line.text}
+                            <span
+                              className={cn(
+                                "mt-0.5 inline-flex w-14 shrink-0 justify-center rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.04em]",
+                                item.action === "create"
+                                  ? "bg-[#edf7e3] text-[#2f5e10]"
+                                  : "bg-[#f8eadf] text-[#7a3a10]"
+                              )}
+                            >
+                              {item.action}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="font-mono text-[12.5px] font-medium text-[#111110]">
+                                {item.file}
+                              </div>
+                              <p className="mt-0.5 text-[12.5px] leading-snug text-[#6a6860]">
+                                {item.note}
+                              </p>
+                            </div>
                           </div>
                         );
                       })}
                     </div>
-                  </div>
 
-                  {/* Pull Request Ready Card */}
-                  <motion.div
-                    animate={{
-                      opacity: chapterProgress > 0.72 ? 1 : 0.35,
-                      y: chapterProgress > 0.72 ? 0 : 6,
-                    }}
-                    transition={{ duration: 0.28, ease: PATCH_EASE }}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[#dfdcd3] bg-white p-4 sm:flex-row sm:items-center sm:p-5"
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#edf7e3] text-[#2f5e10]">
-                        <GitPullRequest className="h-4 w-4" />
+                    <div className="mt-4 flex items-center justify-between font-mono text-[11.5px] text-[#8b8980]">
+                      <span>Zero new npm dependencies required</span>
+                      <span className="text-[#111110]">
+                        {visiblePlanCount}/{PLAN_ITEMS.length} ready
                       </span>
-                      <div>
-                        <div className="text-[13.5px] font-semibold text-[#111110]">
-                          feat: enforce httpOnly session auth on protected routes
+                    </div>
+                  </motion.div>
+                )}
+
+                {activeChapter.id === "diff" && (
+                  <motion.div
+                    key="diff"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.28, ease: PATCH_EASE }}
+                    className="mx-auto w-full max-w-[780px]"
+                  >
+                    <div className="overflow-hidden rounded-2xl border border-[#e4e2da] bg-white shadow-[0_12px_36px_-22px_rgba(17,17,16,0.18)]">
+                      {/* Unified Diff Card Header */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eceae2] bg-[#faf9f6] px-4 py-2.5">
+                        <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+                          <FileCode2 className="h-3.5 w-3.5 text-[#5c5b55]" />
+                          <span className="font-medium text-[#111110]">
+                            src/middleware.ts
+                          </span>
+                          <span className="rounded-md bg-[#edf7e3] px-1.5 py-0.5 text-[11px] font-semibold text-[#2f5e10]">
+                            +11
+                          </span>
+                          <span className="rounded-md bg-[#fbeceb] px-1.5 py-0.5 text-[11px] font-semibold text-[#8f2d27]">
+                            -3
+                          </span>
+                          <span className="hidden text-[11.5px] text-[#8b8980] sm:inline">
+                            · Lines 1–18
+                          </span>
                         </div>
-                        <div className="mt-0.5 font-mono text-[11.5px] text-[#7c7a72]">
-                          feat/auth-session → main · 5 files · +100 / -8
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setHunkDecision("pending")}
+                            className="rounded-lg border border-[#dfdcd3] bg-white px-2.5 py-1 text-[12px] font-medium text-[#5c5b55] transition-colors hover:border-[#cfccc2] hover:text-[#111110]"
+                          >
+                            Revert hunk
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setHunkDecision("accepted")}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[12px] font-medium transition-colors",
+                              diffAccepted
+                                ? "bg-[#2f5e10] text-white"
+                                : "bg-[#111110] text-[#faf9f6] hover:bg-[#2a2a28]"
+                            )}
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            {diffAccepted ? "Accepted" : "Accept hunk"}
+                          </button>
                         </div>
+                      </div>
+
+                      <div className="overflow-x-auto patch-scroll">
+                        <table className="w-full min-w-[540px] border-collapse font-mono text-[11.5px] leading-[1.72] sm:text-[12px]">
+                          <tbody>
+                            {MIDDLEWARE_DIFF.map((row, idx) => (
+                              <tr
+                                key={idx}
+                                className={cn(
+                                  row.kind === "added" && "bg-[#edf7e3]/70",
+                                  row.kind === "removed" && "bg-[#fbeceb]/70"
+                                )}
+                              >
+                                <td
+                                  className={cn(
+                                    "w-9 select-none border-r border-[#efede6] px-2 text-right text-[10.5px] tabular-nums text-[#b0ada3]",
+                                    row.kind === "added" && "border-l-2 border-l-[#639b2d]",
+                                    row.kind === "removed" && "border-l-2 border-l-[#c2544a]",
+                                    row.kind === "context" && "border-l-2 border-l-transparent"
+                                  )}
+                                >
+                                  {row.oldNo ?? ""}
+                                </td>
+                                <td className="w-9 select-none border-r border-[#efede6] px-2 text-right text-[10.5px] tabular-nums text-[#b0ada3]">
+                                  {row.newNo ?? ""}
+                                </td>
+                                <td
+                                  className={cn(
+                                    "w-5 select-none pl-2 text-center font-medium",
+                                    row.kind === "added" && "text-[#2f5e10]",
+                                    row.kind === "removed" && "text-[#8f2d27]",
+                                    row.kind === "context" && "text-transparent"
+                                  )}
+                                >
+                                  {row.kind === "added"
+                                    ? "+"
+                                    : row.kind === "removed"
+                                      ? "-"
+                                      : " "}
+                                </td>
+                                <td className="whitespace-pre pr-4">
+                                  <SyntaxLine line={row.code} />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {activeChapter.id === "verify" && (
+                  <motion.div
+                    key="verify"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.28, ease: PATCH_EASE }}
+                    className="mx-auto flex h-full max-w-2xl flex-col justify-center gap-5"
+                  >
+                    {/* Terminal Output */}
+                    <div className="overflow-hidden rounded-2xl border border-[#e4e2da] bg-[#faf9f6]">
+                      <div className="flex items-center justify-between border-b border-[#e8e6df] bg-[#f4f3ee] px-4 py-2 font-mono text-[11px] text-[#5c5b55]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Terminal className="h-3.5 w-3.5 text-[#111110]" />
+                          Terminal
+                        </span>
+                        <span className="text-[#8b8980]">zsh · acme-web</span>
+                      </div>
+                      <div className="space-y-1 p-4 font-mono text-[12px] leading-[1.7]">
+                        {VERIFY_LINES.map((line) => {
+                          const visible = chapterProgress >= line.delay;
+                          return (
+                            <div
+                              key={line.text}
+                              className={cn(
+                                "whitespace-pre transition-opacity duration-200",
+                                visible ? "opacity-100" : "opacity-0",
+                                line.kind === "cmd" && "pt-1 font-medium text-[#111110] first:pt-0",
+                                line.kind === "pass" && "font-medium text-[#2f5e10]",
+                                line.kind === "muted" && "text-[#6a6860]"
+                              )}
+                            >
+                              {line.text}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
 
-                    <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#111110] px-4 py-1.5 text-[12px] font-medium text-[#faf9f6]">
-                      <Check className="h-3.5 w-3.5" />
-                      Ready to merge
-                    </span>
+                    {/* Pull Request Ready Card */}
+                    <motion.div
+                      animate={{
+                        opacity: chapterProgress > 0.72 ? 1 : 0.35,
+                        y: chapterProgress > 0.72 ? 0 : 6,
+                      }}
+                      transition={{ duration: 0.28, ease: PATCH_EASE }}
+                      className="flex flex-col justify-between gap-3 rounded-2xl border border-[#dfdcd3] bg-white p-4 sm:flex-row sm:items-center sm:p-5"
+                    >
+                      <div className="flex items-start gap-3">
+                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#edf7e3] text-[#2f5e10]">
+                          <GitPullRequest className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <div className="text-[13.5px] font-semibold text-[#111110]">
+                            feat: enforce httpOnly session auth on protected routes
+                          </div>
+                          <div className="mt-0.5 font-mono text-[11.5px] text-[#7c7a72]">
+                            feat/auth-session → main · 5 files · +100 / -8
+                          </div>
+                        </div>
+                      </div>
+
+                      <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#111110] px-4 py-1.5 text-[12px] font-medium text-[#faf9f6]">
+                        <Check className="h-3.5 w-3.5" />
+                        Ready to merge
+                      </span>
+                    </motion.div>
                   </motion.div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>
