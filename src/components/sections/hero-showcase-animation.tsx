@@ -8,6 +8,8 @@ import {
   CornerDownLeft,
   FileCode2,
   FilePlus2,
+  GitBranch,
+  GitMerge,
   GitPullRequest,
   Terminal,
   Upload,
@@ -54,8 +56,8 @@ const CHAPTERS: Chapter[] = [
     id: "verify",
     number: "04",
     label: "Verify",
-    caption: "Run tests and typecheck automatically, then open a clean PR.",
-    durationMs: 6000,
+    caption: "Run checks, step through git commands, then pull, merge, or push.",
+    durationMs: 12000,
     activeFile: "tests/auth.test.ts",
   },
 ];
@@ -139,13 +141,17 @@ const MIDDLEWARE_DIFF: DiffRow[] = [
 ];
 
 const VERIFY_LINES = [
-  { kind: "cmd" as const, text: "$ npx vitest run tests/auth.test.ts", delay: 0.04 },
-  { kind: "muted" as const, text: " RUN  v2.1.8  acme-web", delay: 0.16 },
-  { kind: "pass" as const, text: " ✓ tests/auth.test.ts (2 tests) 15ms", delay: 0.34 },
-  { kind: "muted" as const, text: "   ✓ redirects unauthenticated requests from /dashboard  11ms", delay: 0.44 },
-  { kind: "muted" as const, text: "   ✓ allows public marketing routes without a session       4ms", delay: 0.54 },
-  { kind: "cmd" as const, text: "$ npx tsc --noEmit", delay: 0.66 },
-  { kind: "pass" as const, text: " ✓ 0 errors across 42 source files", delay: 0.8 },
+  { kind: "cmd" as const, text: "$ npx vitest run tests/auth.test.ts", start: 0.03, end: 0.12 },
+  { kind: "pass" as const, text: " ✓ tests/auth.test.ts (2 tests) 15ms", start: 0.14, end: 0.14 },
+  { kind: "cmd" as const, text: "$ npx tsc --noEmit", start: 0.19, end: 0.25 },
+  { kind: "pass" as const, text: " ✓ 0 errors across 42 source files", start: 0.27, end: 0.27 },
+  { kind: "cmd" as const, text: "$ git branch", start: 0.32, end: 0.38 },
+  { kind: "muted" as const, text: " * main   feat/auth-session", start: 0.4, end: 0.4 },
+  { kind: "cmd" as const, text: "$ git add .", start: 0.45, end: 0.5 },
+  { kind: "cmd" as const, text: '$ git commit -m "new changes"', start: 0.53, end: 0.62 },
+  { kind: "muted" as const, text: " [main 4f2c9a1] new changes · 5 files changed, 100(+), 8(-)", start: 0.64, end: 0.64 },
+  { kind: "cmd" as const, text: "$ git push origin main", start: 0.68, end: 0.75 },
+  { kind: "pass" as const, text: " ✓ To origin/main · 9e1b304..4f2c9a1 main -> main", start: 0.77, end: 0.77 },
 ];
 
 interface HeroShowcaseAnimationProps {
@@ -157,6 +163,7 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
   const [elapsed, setElapsed] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [hunkDecision, setHunkDecision] = useState<"accepted" | "pending">("pending");
+  const [gitAction, setGitAction] = useState<"pull" | "merge" | "pushed">("pushed");
   const lastFrameRef = useRef<number | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
   const sourceFileRef = useRef<HTMLDivElement | null>(null);
@@ -362,13 +369,19 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
       ? Math.min(PLAN_ITEMS.length, Math.max(1, Math.ceil(chapterProgress * 6.2)))
       : PLAN_ITEMS.length;
 
-  // ClickUp-Artifacts-style gentle zoom-in / zoom-out breathing per chapter
-  const zoomCurve =
-    chapterProgress < 0.18
-      ? lerp(0.975, 1.0, easeIO(chapterProgress / 0.18))
+  // Slow, deliberate zoom-in while commands type, then smooth zoom-out as options appear
+  const isVerify = activeChapter.id === "verify";
+  const zoomCurve = isVerify
+    ? chapterProgress < 0.14
+      ? lerp(0.985, 1.01, easeIO(chapterProgress / 0.14))
+      : chapterProgress < 0.78
+        ? lerp(1.01, 1.032, easeIO((chapterProgress - 0.14) / 0.64))
+        : lerp(1.032, 0.992, easeIO((chapterProgress - 0.78) / 0.22))
+    : chapterProgress < 0.18
+      ? lerp(0.98, 1.0, easeIO(chapterProgress / 0.18))
       : chapterProgress < 0.84
-        ? lerp(1.0, 1.028, easeIO((chapterProgress - 0.18) / 0.66))
-        : lerp(1.028, 0.99, easeIO((chapterProgress - 0.84) / 0.16));
+        ? lerp(1.0, 1.022, easeIO((chapterProgress - 0.18) / 0.66))
+        : lerp(1.022, 0.992, easeIO((chapterProgress - 0.84) / 0.16));
   const stageZoom = prefersReducedMotion ? 1 : zoomCurve;
 
   return (
@@ -815,36 +828,56 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
                           <Terminal className="h-3.5 w-3.5 text-[#111110]" />
                           Terminal
                         </span>
-                        <span className="text-[#8b8980]">zsh · acme-web</span>
+                        <span className="inline-flex items-center gap-1.5 text-[#8b8980]">
+                          <GitBranch className="h-3 w-3" />
+                          main · acme-web
+                        </span>
                       </div>
-                      <div className="space-y-1 p-4 font-mono text-[12px] leading-[1.7]">
+                      <div className="space-y-1 p-4 font-mono text-[11.5px] leading-[1.68] sm:text-[12px]">
                         {VERIFY_LINES.map((line) => {
-                          const visible = chapterProgress >= line.delay;
+                          const started = chapterProgress >= line.start;
+                          const isCmd = line.kind === "cmd";
+                          const span = Math.max(0.001, line.end - line.start);
+                          const typeProgress = isCmd
+                            ? clamp01((chapterProgress - line.start) / span)
+                            : started
+                              ? 1
+                              : 0;
+                          const visibleChars = isCmd
+                            ? Math.ceil(line.text.length * typeProgress)
+                            : line.text.length;
+                          const displayText = started ? line.text.slice(0, visibleChars) : "";
+                          const isTyping = isCmd && started && chapterProgress < line.end;
+
                           return (
                             <div
                               key={line.text}
                               className={cn(
-                                "whitespace-pre transition-opacity duration-200",
-                                visible ? "opacity-100" : "opacity-0",
-                                line.kind === "cmd" && "pt-1 font-medium text-[#111110] first:pt-0",
+                                "min-h-[1.68em] whitespace-pre-wrap break-all transition-opacity duration-200 sm:whitespace-pre",
+                                started ? "opacity-100" : "opacity-0",
+                                isCmd && "pt-0.5 font-medium text-[#111110] first:pt-0",
                                 line.kind === "pass" && "font-medium text-[#2f5e10]",
                                 line.kind === "muted" && "text-[#6a6860]"
                               )}
                             >
-                              {line.text}
+                              {displayText}
+                              {isTyping && (
+                                <span className="ml-0.5 inline-block h-[0.9em] w-[6px] translate-y-[1.5px] bg-[#111110] animate-pulse" />
+                              )}
                             </div>
                           );
                         })}
                       </div>
                     </div>
 
-                    {/* Pull Request Ready Card */}
+                    {/* Commit & Push Options Card */}
                     <motion.div
                       animate={{
-                        opacity: chapterProgress > 0.72 ? 1 : 0.35,
-                        y: chapterProgress > 0.72 ? 0 : 6,
+                        opacity: chapterProgress > 0.78 ? 1 : 0,
+                        y: chapterProgress > 0.78 ? 0 : 12,
+                        scale: chapterProgress > 0.78 ? 1 : 0.98,
                       }}
-                      transition={{ duration: 0.28, ease: PATCH_EASE }}
+                      transition={{ duration: 0.45, ease: PATCH_EASE }}
                       className="flex flex-col justify-between gap-3 rounded-2xl border border-[#dfdcd3] bg-white p-4 sm:flex-row sm:items-center sm:p-5"
                     >
                       <div className="flex items-start gap-3">
@@ -853,18 +886,55 @@ export function HeroShowcaseAnimation({ onClose }: HeroShowcaseAnimationProps) {
                         </span>
                         <div>
                           <div className="text-[13.5px] font-semibold text-[#111110]">
-                            feat: enforce httpOnly session auth on protected routes
+                            new changes
                           </div>
                           <div className="mt-0.5 font-mono text-[11.5px] text-[#7c7a72]">
-                            feat/auth-session → main · 5 files · +100 / -8
+                            origin/main · 4f2c9a1 · 5 files · +100 / -8
                           </div>
                         </div>
                       </div>
 
-                      <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#111110] px-4 py-1.5 text-[12px] font-medium text-[#faf9f6]">
-                        <Check className="h-3.5 w-3.5" />
-                        Ready to merge
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setGitAction("pull")}
+                          className={cn(
+                            "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors",
+                            gitAction === "pull"
+                              ? "border-[#111110] bg-[#111110] text-[#faf9f6]"
+                              : "border-[#dfdcd3] bg-[#faf9f6] text-[#111110] hover:bg-[#efede6]"
+                          )}
+                        >
+                          <GitPullRequest className="h-3.5 w-3.5" />
+                          Pull
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGitAction("merge")}
+                          className={cn(
+                            "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors",
+                            gitAction === "merge"
+                              ? "border-[#111110] bg-[#111110] text-[#faf9f6]"
+                              : "border-[#dfdcd3] bg-[#faf9f6] text-[#111110] hover:bg-[#efede6]"
+                          )}
+                        >
+                          <GitMerge className="h-3.5 w-3.5" />
+                          Merge
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGitAction("pushed")}
+                          className={cn(
+                            "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors",
+                            gitAction === "pushed"
+                              ? "border-[#111110] bg-[#111110] text-[#faf9f6]"
+                              : "border-[#dfdcd3] bg-[#faf9f6] text-[#111110] hover:bg-[#efede6]"
+                          )}
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Push
+                        </button>
+                      </div>
                     </motion.div>
                   </motion.div>
                 )}
