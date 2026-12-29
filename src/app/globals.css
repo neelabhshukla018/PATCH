@@ -157,6 +157,37 @@ body {
   animation: thread-flow-reverse 4.8s linear infinite;
 }
 
+@keyframes marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-marquee-left {
+  animation: marquee-left var(--marquee-duration, 42s) linear infinite;
+}
+
+.animate-marquee-right {
+  animation: marquee-right var(--marquee-duration, 46s) linear infinite;
+}
+
+.marquee-track:hover .animate-marquee-left,
+.marquee-track:hover .animate-marquee-right {
+  animation-play-state: paused;
+}
+
 /* Refined light scrollbars for code panels */
 .patch-scroll::-webkit-scrollbar {
   width: 6px;
@@ -197,7 +228,9 @@ body {
 
   .animate-spin-slow,
   .animate-thread-flow,
-  .animate-thread-flow-reverse {
+  .animate-thread-flow-reverse,
+  .animate-marquee-left,
+  .animate-marquee-right {
     animation: none;
   }
 }

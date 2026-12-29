@@ -11,6 +11,7 @@ import { FeatureShowcase } from "@/components/sections/feature-showcase";
 import { CodeDiffSection } from "@/components/sections/code-diff-section";
 import { WorkflowSection } from "@/components/sections/workflow-section";
 import { SecuritySection } from "@/components/sections/security-section";
+import { TestimonialsSection } from "@/components/sections/testimonials-section";
 import { FinalCta } from "@/components/sections/final-cta";
 import { WaitlistModal } from "@/components/ui/waitlist-modal";
 
@@ -35,6 +36,7 @@ export function PatchLanding() {
           <CodeDiffSection />
           <WorkflowSection />
           <SecuritySection />
+          <TestimonialsSection />
           <FinalCta onOpenAuth={openAuth} />
         </main>
         <Footer onOpenAuth={openAuth} />
