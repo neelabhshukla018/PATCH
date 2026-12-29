@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   GitPullRequest,
   Play,
-  Sparkles,
   Terminal,
   Target,
   CheckCircle2,
@@ -46,7 +46,7 @@ function CircularStamp() {
             d="M 50, 50 m -36, 0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"
           />
         </defs>
-          <text
+        <text
           fill="#2f2e2a"
           fontSize="7.4"
           fontWeight="500"
@@ -64,10 +64,10 @@ function CircularStamp() {
 }
 
 const AVATARS = [
-  { initials: "MK", bg: "#e8e4f9", fg: "#2d1f66" },
-  { initials: "AR", bg: "#e7f1cf", fg: "#2b3d0e" },
-  { initials: "JL", bg: "#fbe4d4", fg: "#5e2a0c" },
-  { initials: "SN", bg: "#e6e4dd", fg: "#2c2b28" },
+  { name: "Marcus Kim", src: "/avatars/avatar-1.jpg" },
+  { name: "Ananya Rao", src: "/avatars/avatar-2.jpg" },
+  { name: "Jonah Lee", src: "/avatars/avatar-3.jpg" },
+  { name: "Sora Nguyen", src: "/avatars/avatar-4.jpg" },
 ];
 
 export function Hero({ onOpenAuth }: HeroProps) {
@@ -105,23 +105,87 @@ export function Hero({ onOpenAuth }: HeroProps) {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-b from-transparent via-[#faf9f6]/65 to-[#faf9f6]"
       />
 
-      {/* Delicate hairline connector curves behind floating cards (desktop) */}
+      {/* Animated hairline connector threads behind floating cards (desktop) */}
       <svg
         aria-hidden="true"
         viewBox="0 0 1440 720"
         fill="none"
         className="pointer-events-none absolute left-1/2 top-[98px] hidden h-[720px] w-[1440px] -translate-x-1/2 lg:block"
       >
+        <defs>
+          <filter id="threadGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="2.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <linearGradient id="threadPulseLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.25)" />
+            <stop offset="50%" stopColor="rgba(255,255,255,1)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0.55)" />
+          </linearGradient>
+          <linearGradient id="threadPulseRight" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.25)" />
+            <stop offset="50%" stopColor="rgba(255,255,255,1)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0.55)" />
+          </linearGradient>
+        </defs>
+
+        {/* Subtle static base threads */}
         <path
           d="M 190 270 C 205 420, 320 495, 500 505"
-          stroke="rgba(255,255,255,0.55)"
-          strokeWidth="1"
-          strokeDasharray="0"
+          stroke="rgba(255,255,255,0.34)"
+          strokeWidth="1.15"
+          strokeLinecap="round"
         />
         <path
           d="M 1245 335 C 1220 455, 1110 505, 945 505"
+          stroke="rgba(255,255,255,0.34)"
+          strokeWidth="1.15"
+          strokeLinecap="round"
+        />
+
+        {/* Animated flowing light pulses along the white threads */}
+        <path
+          d="M 190 270 C 205 420, 320 495, 500 505"
+          pathLength={100}
+          stroke="url(#threadPulseLeft)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeDasharray="16 84"
+          filter="url(#threadGlow)"
+          className="animate-thread-flow"
+        />
+        <path
+          d="M 1245 335 C 1220 455, 1110 505, 945 505"
+          pathLength={100}
+          stroke="url(#threadPulseRight)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeDasharray="16 84"
+          filter="url(#threadGlow)"
+          className="animate-thread-flow"
+        />
+
+        {/* Secondary subtle trailing shimmer */}
+        <path
+          d="M 190 270 C 205 420, 320 495, 500 505"
+          pathLength={100}
           stroke="rgba(255,255,255,0.55)"
           strokeWidth="1"
+          strokeLinecap="round"
+          strokeDasharray="4 20"
+          className="animate-thread-flow-reverse"
+        />
+        <path
+          d="M 1245 335 C 1220 455, 1110 505, 945 505"
+          pathLength={100}
+          stroke="rgba(255,255,255,0.55)"
+          strokeWidth="1"
+          strokeLinecap="round"
+          strokeDasharray="4 20"
+          className="animate-thread-flow-reverse"
         />
       </svg>
 
@@ -162,22 +226,25 @@ export function Hero({ onOpenAuth }: HeroProps) {
         >
           <div className="mb-3.5 flex items-center -space-x-2">
             {AVATARS.slice(0, 3).map((a) => (
-              <span
-                key={a.initials}
-                className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-[9.5px] font-semibold"
-                style={{ backgroundColor: a.bg, color: a.fg }}
-              >
-                {a.initials}
-              </span>
+              <Image
+                key={a.src}
+                src={a.src}
+                alt={a.name}
+                width={28}
+                height={28}
+                className="h-7 w-7 rounded-full border-2 border-white object-cover shadow-xs"
+              />
             ))}
             <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#f3f2ed] text-[11px] font-medium text-[#111110]">
               +
             </span>
           </div>
-          <h3 className="text-[15.5px] font-semibold leading-[1.28] tracking-[-0.02em] text-[#111110]">
-            Clean diffs, anytime,
-            <br />
-            anywhere.
+          <h3 className="text-[15.5px] font-semibold leading-[1.42] tracking-[-0.02em] text-[#111110]">
+            <span className="box-decoration-clone rounded-[6px] bg-gradient-to-r from-[#ddf272]/90 via-[#e8f896]/95 to-[#d6ef65]/85 px-1.5 py-[1px] text-[#111110]">
+              Clean diffs, anytime,
+              <br />
+              anywhere.
+            </span>
           </h3>
           <p className="mt-2 text-[12px] leading-[1.55] text-[#7c7a72]">
             Sync context across your entire repo.
@@ -290,10 +357,6 @@ export function Hero({ onOpenAuth }: HeroProps) {
                     acme-web
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#edf7e3] px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#2f5e10]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#639b2d]" />
-                  Verified
-                </span>
               </div>
 
               <div className="mt-3.5 rounded-2xl bg-[#f5f4ef] px-3.5 py-3 font-mono text-[12px] leading-relaxed text-[#111110]">
@@ -328,18 +391,13 @@ export function Hero({ onOpenAuth }: HeroProps) {
                 transition={{ duration: 0.25 }}
                 className="card-glass rounded-[22px] p-4 md:rotate-2"
               >
-                <div className="flex items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#c9bef7] text-[#25194d] shadow-[0_6px_14px_-6px_rgba(91,62,201,0.4)]">
-                    <Sparkles className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-semibold tracking-[-0.01em] text-[#111110]">
-                      Context
-                    </div>
-                    <p className="mt-0.5 text-[11.5px] leading-snug text-[#5c5b55]">
-                      Reads your entire repo graph.
-                    </p>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-semibold tracking-[-0.01em] text-[#111110]">
+                    Context
                   </div>
+                  <p className="mt-0.5 text-[11.5px] leading-snug text-[#5c5b55]">
+                    Reads your entire repo graph.
+                  </p>
                 </div>
               </motion.div>
 
@@ -377,13 +435,14 @@ export function Hero({ onOpenAuth }: HeroProps) {
             </p>
             <div className="mt-3 flex items-center -space-x-2">
               {AVATARS.map((a) => (
-                <span
-                  key={a.initials}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#faf9f6] text-[9.5px] font-semibold"
-                  style={{ backgroundColor: a.bg, color: a.fg }}
-                >
-                  {a.initials}
-                </span>
+                <Image
+                  key={a.src}
+                  src={a.src}
+                  alt={a.name}
+                  width={28}
+                  height={28}
+                  className="h-7 w-7 rounded-full border-2 border-[#faf9f6] object-cover shadow-xs"
+                />
               ))}
               <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#faf9f6] bg-white text-[11px] font-medium text-[#111110] shadow-sm">
                 +

@@ -131,6 +131,32 @@ body {
   animation: spin-slow 24s linear infinite;
 }
 
+@keyframes thread-flow {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes thread-flow-reverse {
+  0% {
+    stroke-dashoffset: -100;
+  }
+  100% {
+    stroke-dashoffset: 100;
+  }
+}
+
+.animate-thread-flow {
+  animation: thread-flow 4.2s linear infinite;
+}
+
+.animate-thread-flow-reverse {
+  animation: thread-flow-reverse 4.8s linear infinite;
+}
+
 /* Refined light scrollbars for code panels */
 .patch-scroll::-webkit-scrollbar {
   width: 6px;
@@ -160,7 +186,9 @@ body {
     scroll-behavior: auto;
   }
 
-  .animate-spin-slow {
+  .animate-spin-slow,
+  .animate-thread-flow,
+  .animate-thread-flow-reverse {
     animation: none;
   }
 }
