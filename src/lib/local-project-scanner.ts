@@ -1,4 +1,45 @@
 import type { FileTreeNode } from "@/lib/project-types";
+import {
+  EXCLUDED_DIRECTORIES,
+  isExcludedDirectory,
+  isSensitiveFileName,
+} from "@/lib/projects/security";
+import {
+  KNOWN_CONFIG_FILES,
+  detectProjectMetadataFromTree,
+} from "@/lib/projects/detection";
+import {
+  createEmptyCapabilities,
+  type ProjectCapabilities,
+} from "@/lib/projects/types";
+
+export {
+  EXCLUDED_DIRECTORIES,
+  KNOWN_CONFIG_FILES,
+  isExcludedDirectory,
+  isSensitiveFileName,
+};
+
+/**
+ * Computes honest browser-side capabilities for a local folder selected in the
+ * browser. Never claims command execution, tests, code search, or git access.
+ */
+export function getLocalBrowserCapabilities(options: {
+  scanMode: "fs-access" | "webkitdirectory";
+  hasActiveHandle: boolean;
+}): ProjectCapabilities {
+  if (!options.hasActiveHandle) {
+    return createEmptyCapabilities();
+  }
+  const canWrite = options.scanMode === "fs-access";
+  return {
+    ...createEmptyCapabilities(),
+    readFiles: true,
+    writeFiles: canWrite,
+    createFiles: canWrite,
+    deleteFiles: canWrite,
+  };
+}
 
 export interface FileSystemHandleBase {
   kind: "file" | "directory";
@@ -73,147 +114,6 @@ export interface ScannedLocalProject {
 
 export const MAX_SCAN_ENTRIES = 1000;
 export const MAX_SCAN_DEPTH = 6;
-
-export const EXCLUDED_DIRECTORIES = new Set([
-  ".git",
-  "node_modules",
-  ".next",
-  "dist",
-  "build",
-  ".turbo",
-  ".vercel",
-  ".cache",
-  "out",
-  "coverage",
-  "__pycache__",
-  ".venv",
-  "venv",
-  "target",
-  ".idea",
-  ".parcel-cache",
-  ".svelte-kit",
-  ".nuxt",
-]);
-
-const SENSITIVE_FILE_ALLOWLIST = new Set([
-  ".env.example",
-  ".env.sample",
-  ".env.template",
-]);
-
-const PRIVATE_KEY_FILENAMES = new Set([
-  "id_rsa",
-  "id_dsa",
-  "id_ecdsa",
-  "id_ed25519",
-  "id_ecdsa_sk",
-  "id_ed25519_sk",
-]);
-
-const PRIVATE_KEY_EXTENSIONS = new Set([
-  "pem",
-  "key",
-  "p12",
-  "pfx",
-  "jks",
-  "keystore",
-]);
-
-export const KNOWN_CONFIG_FILES = new Set([
-  "package.json",
-  "tsconfig.json",
-  "jsconfig.json",
-  "next.config.js",
-  "next.config.ts",
-  "next.config.mjs",
-  "vite.config.ts",
-  "vite.config.js",
-  "vite.config.mjs",
-  "astro.config.mjs",
-  "astro.config.ts",
-  "nuxt.config.ts",
-  "svelte.config.js",
-  "tailwind.config.ts",
-  "tailwind.config.js",
-  "postcss.config.mjs",
-  "postcss.config.js",
-  "eslint.config.mjs",
-  "eslint.config.js",
-  "requirements.txt",
-  "pyproject.toml",
-  "Pipfile",
-  "setup.py",
-  "Cargo.toml",
-  "go.mod",
-  "pom.xml",
-  "build.gradle",
-  "build.gradle.kts",
-  "composer.json",
-  "Gemfile",
-  "Dockerfile",
-  "docker-compose.yml",
-  "docker-compose.yaml",
-  "prisma.config.ts",
-  "schema.prisma",
-  ".gitignore",
-  ".env.example",
-  "README.md",
-]);
-
-const EXTENSION_LANGUAGE_MAP: Record<string, string> = {
-  ts: "TypeScript",
-  tsx: "TypeScript",
-  mts: "TypeScript",
-  cts: "TypeScript",
-  js: "JavaScript",
-  jsx: "JavaScript",
-  mjs: "JavaScript",
-  cjs: "JavaScript",
-  py: "Python",
-  rs: "Rust",
-  go: "Go",
-  java: "Java",
-  kt: "Kotlin",
-  kts: "Kotlin",
-  php: "PHP",
-  rb: "Ruby",
-  cs: "C#",
-  cpp: "C++",
-  cc: "C++",
-  cxx: "C++",
-  c: "C",
-  h: "C",
-  hpp: "C++",
-  swift: "Swift",
-  dart: "Dart",
-  vue: "Vue",
-  svelte: "Svelte",
-  astro: "Astro",
-  html: "HTML",
-  css: "CSS",
-  scss: "SCSS",
-  sass: "Sass",
-  sql: "SQL",
-  prisma: "Prisma",
-  sh: "Shell",
-};
-
-export function isSensitiveFileName(fileName: string): boolean {
-  const lower = fileName.toLowerCase();
-  if (SENSITIVE_FILE_ALLOWLIST.has(lower)) return false;
-  if (lower === ".env" || lower.startsWith(".env.")) return true;
-  if (PRIVATE_KEY_FILENAMES.has(lower)) return true;
-  const dotIndex = lower.lastIndexOf(".");
-  if (dotIndex !== -1) {
-    const ext = lower.slice(dotIndex + 1);
-    if (PRIVATE_KEY_EXTENSIONS.has(ext)) return true;
-  }
-  return false;
-}
-
-export function isExcludedDirectory(dirName: string): boolean {
-  return EXCLUDED_DIRECTORIES.has(dirName);
-}
 
 function isInsideIframe(): boolean {
   try {
@@ -312,153 +212,29 @@ export function analyzeProjectStructure(
     scanMode: "fs-access" | "webkitdirectory";
   }
 ): ScannedLocalProject {
-  const rootFileNames = new Set<string>();
-  const allFileNames = new Set<string>();
-  const configFileSet = new Set<string>();
-  const languageCounts: Record<string, number> = {};
-
   let totalFiles = 0;
   let totalDirs = 0;
 
   for (const node of fileTree) {
     if (node.type === "dir") {
       totalDirs += 1;
-      continue;
-    }
-
-    totalFiles += 1;
-    allFileNames.add(node.name);
-    const isRoot = !node.path.includes("/");
-    if (isRoot) {
-      rootFileNames.add(node.name);
-    }
-
-    if (KNOWN_CONFIG_FILES.has(node.name) && (isRoot || node.name === "schema.prisma")) {
-      configFileSet.add(node.name);
-    }
-
-    const dotIndex = node.name.lastIndexOf(".");
-    if (dotIndex !== -1) {
-      const ext = node.name.slice(dotIndex + 1).toLowerCase();
-      const lang = EXTENSION_LANGUAGE_MAP[ext];
-      if (lang) {
-        languageCounts[lang] = (languageCounts[lang] ?? 0) + 1;
-      }
+    } else {
+      totalFiles += 1;
     }
   }
 
-  // Prefer root-level names, falling back to anywhere in the tree for monorepos/subfolders
-  const has = (fileName: string) =>
-    rootFileNames.has(fileName) || allFileNames.has(fileName);
-
-  let packageManager: string | null = null;
-  if (has("pnpm-lock.yaml")) packageManager = "pnpm";
-  else if (has("bun.lockb") || has("bun.lock")) packageManager = "bun";
-  else if (has("yarn.lock")) packageManager = "yarn";
-  else if (has("package-lock.json")) packageManager = "npm";
-  else if (has("uv.lock")) packageManager = "uv";
-  else if (has("poetry.lock")) packageManager = "poetry";
-  else if (has("Pipfile.lock") || has("Pipfile")) packageManager = "pipenv";
-  else if (has("pyproject.toml") || has("requirements.txt")) packageManager = "pip";
-  else if (has("Cargo.lock") || has("Cargo.toml")) packageManager = "cargo";
-  else if (has("go.sum") || has("go.mod")) packageManager = "go";
-  else if (has("pom.xml")) packageManager = "maven";
-  else if (has("build.gradle") || has("build.gradle.kts")) packageManager = "gradle";
-  else if (has("composer.lock") || has("composer.json")) packageManager = "composer";
-  else if (has("Gemfile.lock") || has("Gemfile")) packageManager = "bundler";
-
-  const frameworks: string[] = [];
-  if (
-    has("next.config.ts") ||
-    has("next.config.mjs") ||
-    has("next.config.js")
-  ) {
-    frameworks.push("Next.js");
-  }
-  if (
-    has("vite.config.ts") ||
-    has("vite.config.js") ||
-    has("vite.config.mjs")
-  ) {
-    frameworks.push("Vite");
-  }
-  if (has("astro.config.mjs") || has("astro.config.ts")) {
-    frameworks.push("Astro");
-  }
-  if (has("nuxt.config.ts")) {
-    frameworks.push("Nuxt");
-  }
-  if (has("svelte.config.js")) {
-    frameworks.push("SvelteKit");
-  }
-  if (has("manage.py")) {
-    frameworks.push("Django");
-  }
-  if (has("pom.xml")) {
-    frameworks.push("Java / Maven");
-  }
-  if (has("composer.json")) {
-    frameworks.push("PHP / Composer");
-  }
-  if (has("Cargo.toml")) {
-    frameworks.push("Rust / Cargo");
-  }
-  if (has("go.mod")) {
-    frameworks.push("Go Modules");
-  }
-  if (has("tailwind.config.ts") || has("tailwind.config.js")) {
-    frameworks.push("Tailwind CSS");
-  }
-  if (has("schema.prisma") || has("prisma.config.ts")) {
-    frameworks.push("Prisma");
-  }
-
-  const framework = frameworks[0] ?? null;
-
-  // Sort languages by file count descending
-  const sortedLanguages = Object.entries(languageCounts).sort(
-    (a, b) => b[1] - a[1]
-  );
-
-  let primaryLanguage: string | null = sortedLanguages[0]?.[0] ?? null;
-  if (!primaryLanguage) {
-    if (has("tsconfig.json")) primaryLanguage = "TypeScript";
-    else if (has("package.json")) primaryLanguage = "JavaScript";
-    else if (has("pyproject.toml") || has("requirements.txt"))
-      primaryLanguage = "Python";
-    else if (has("Cargo.toml")) primaryLanguage = "Rust";
-    else if (has("go.mod")) primaryLanguage = "Go";
-    else if (has("pom.xml")) primaryLanguage = "Java";
-    else if (has("composer.json")) primaryLanguage = "PHP";
-    else if (has("Gemfile")) primaryLanguage = "Ruby";
-  }
-
+  const detected = detectProjectMetadataFromTree(fileTree);
   const isEmpty = fileTree.length === 0 && options.skippedDirs.length === 0;
-
-  let projectType = "Local project";
-  if (isEmpty) {
-    projectType = "Empty folder";
-  } else if (framework && primaryLanguage && !framework.includes(primaryLanguage)) {
-    projectType = `${framework} (${primaryLanguage})`;
-  } else if (framework) {
-    projectType = framework;
-  } else if (primaryLanguage) {
-    projectType = `${primaryLanguage} project`;
-  } else if (has("package.json")) {
-    projectType = "Node.js project";
-  }
-
-  const configFiles = Array.from(configFileSet).sort();
 
   return {
     folderName,
-    projectType,
-    primaryLanguage,
-    languages: Object.fromEntries(sortedLanguages.slice(0, 12)),
-    framework,
-    frameworks,
-    packageManager,
-    configFiles,
+    projectType: isEmpty ? "Empty folder" : detected.projectType,
+    primaryLanguage: detected.primaryLanguage,
+    languages: detected.languages,
+    framework: detected.framework,
+    frameworks: detected.frameworks,
+    packageManager: detected.packageManager,
+    configFiles: detected.configFiles,
     fileTree,
     totalFiles,
     totalDirs,

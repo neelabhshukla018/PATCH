@@ -1,14 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { z } from "zod";
 import { requireOnboardedUser } from "@/lib/session";
-import { getUserProjectById } from "@/lib/projects";
+import { getProjectSession } from "@/lib/projects/project-service";
+import { ProjectSessionError } from "@/lib/projects/types";
 import { prisma } from "@/lib/prisma";
 import { ProjectWorkspaceShell } from "@/components/workspace/project-workspace-shell";
 import { ProjectWorkspaceSkeleton } from "@/components/skeletons";
-
-const uuidSchema = z.string().uuid();
 
 export const metadata: Metadata = {
   title: "Project Workspace — PATCH",
@@ -23,19 +21,20 @@ async function ProjectWorkspaceContent({ params }: ProjectPageProps) {
   const user = await requireOnboardedUser();
   const { projectId } = await params;
 
-  if (!uuidSchema.safeParse(projectId).success) {
-    notFound();
-  }
-
-  const project = await getUserProjectById(user.id, projectId);
-  if (!project) {
-    notFound();
+  let projectSession;
+  try {
+    projectSession = await getProjectSession(user.id, projectId);
+  } catch (error) {
+    if (error instanceof ProjectSessionError && error.status === 404) {
+      notFound();
+    }
+    throw error;
   }
 
   // Record last opened timestamp strictly scoped to this owner
   await prisma.project
     .updateMany({
-      where: { id: project.id, userId: user.id },
+      where: { id: projectSession.id, userId: user.id },
       data: { lastOpenedAt: new Date() },
     })
     .catch(() => {});
@@ -50,7 +49,8 @@ async function ProjectWorkspaceContent({ params }: ProjectPageProps) {
         primaryUseCase: user.primaryUseCase,
         emailVerified: user.emailVerified,
       }}
-      project={project}
+      project={projectSession.legacyProject}
+      session={projectSession}
     />
   );
 }

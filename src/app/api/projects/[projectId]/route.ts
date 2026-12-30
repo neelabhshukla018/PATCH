@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
-import { getUserProjectById, toProjectDTO } from "@/lib/projects";
-
-const uuidSchema = z.string().uuid();
+import {
+  deleteProjectSession,
+  getProjectSession,
+  updateProjectSession,
+} from "@/lib/projects/project-service";
+import { ProjectSessionError } from "@/lib/projects/types";
 
 const updateProjectSchema = z.object({
   name: z
@@ -19,6 +21,7 @@ const updateProjectSchema = z.object({
     .max(300, "Description must be 300 characters or fewer.")
     .nullable()
     .optional(),
+  selectedBranch: z.string().trim().min(1).max(200).optional(),
   touchLastOpened: z.boolean().optional(),
 });
 
@@ -37,17 +40,19 @@ export async function GET(_request: Request, context: RouteContext) {
     }
 
     const { projectId } = await context.params;
-    if (!uuidSchema.safeParse(projectId).success) {
-      return NextResponse.json({ error: "Project not found." }, { status: 404 });
-    }
+    const projectSession = await getProjectSession(session.user.id, projectId);
 
-    const project = await getUserProjectById(session.user.id, projectId);
-    if (!project) {
-      return NextResponse.json({ error: "Project not found." }, { status: 404 });
-    }
-
-    return NextResponse.json({ project });
+    return NextResponse.json({
+      project: projectSession.legacyProject,
+      session: projectSession,
+    });
   } catch (error) {
+    if (error instanceof ProjectSessionError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     console.error(
       "[projects] Failed to fetch project:",
       error instanceof Error ? error.message : "unknown error"
@@ -70,19 +75,6 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     const { projectId } = await context.params;
-    if (!uuidSchema.safeParse(projectId).success) {
-      return NextResponse.json({ error: "Project not found." }, { status: 404 });
-    }
-
-    const existing = await prisma.project.findFirst({
-      where: { id: projectId, userId: session.user.id },
-      select: { id: true },
-    });
-
-    if (!existing) {
-      return NextResponse.json({ error: "Project not found." }, { status: 404 });
-    }
-
     const body = await request.json().catch(() => null);
     const parsed = updateProjectSchema.safeParse(body);
     if (!parsed.success) {
@@ -93,19 +85,23 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const updated = await prisma.project.update({
-      where: { id: existing.id },
-      data: {
-        ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
-        ...(parsed.data.description !== undefined
-          ? { description: parsed.data.description }
-          : {}),
-        ...(parsed.data.touchLastOpened ? { lastOpenedAt: new Date() } : {}),
-      },
-    });
+    const updatedSession = await updateProjectSession(
+      session.user.id,
+      projectId,
+      parsed.data
+    );
 
-    return NextResponse.json({ project: toProjectDTO(updated) });
+    return NextResponse.json({
+      project: updatedSession.legacyProject,
+      session: updatedSession,
+    });
   } catch (error) {
+    if (error instanceof ProjectSessionError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     console.error(
       "[projects] Failed to update project:",
       error instanceof Error ? error.message : "unknown error"
@@ -128,20 +124,16 @@ export async function DELETE(_request: Request, context: RouteContext) {
     }
 
     const { projectId } = await context.params;
-    if (!uuidSchema.safeParse(projectId).success) {
-      return NextResponse.json({ error: "Project not found." }, { status: 404 });
-    }
-
-    const deleted = await prisma.project.deleteMany({
-      where: { id: projectId, userId: session.user.id },
-    });
-
-    if (deleted.count === 0) {
-      return NextResponse.json({ error: "Project not found." }, { status: 404 });
-    }
+    await deleteProjectSession(session.user.id, projectId);
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof ProjectSessionError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     console.error(
       "[projects] Failed to delete project:",
       error instanceof Error ? error.message : "unknown error"

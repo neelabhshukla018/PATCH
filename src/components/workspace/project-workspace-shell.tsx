@@ -51,10 +51,12 @@ import {
 } from "@/lib/local-project-scanner";
 import { getTemplateFileContent } from "@/lib/project-templates";
 import type { FileTreeNode, ProjectDTO } from "@/lib/project-types";
+import type { UnifiedProjectSession } from "@/lib/projects/types";
 
 interface ProjectWorkspaceShellProps {
   user: WorkspaceUserSummary;
   project: ProjectDTO;
+  session?: UnifiedProjectSession;
 }
 
 interface TreeItem {
@@ -140,8 +142,13 @@ function formatBytes(bytes: number): string {
 export function ProjectWorkspaceShell({
   user,
   project,
+  session,
 }: ProjectWorkspaceShellProps) {
-  const isEditable = project.source === "CREATED" || project.source === "LOCAL";
+  const virtualWritable = Boolean(session?.runtime.virtualStorage?.writeFiles);
+  const isEditable =
+    session !== undefined
+      ? virtualWritable || session.source === "local"
+      : project.source === "CREATED" || project.source === "LOCAL";
   const [entries, setEntries] = useState<FileTreeNode[]>(
     () => project.fileTree ?? []
   );

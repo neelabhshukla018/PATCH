@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession } from "@/lib/session";
-import { prisma } from "@/lib/prisma";
-import { listUserProjects, toProjectDTO } from "@/lib/projects";
-import { getProjectTemplate, getTemplateFileContent } from "@/lib/project-templates";
-import type { Prisma } from "@/generated/prisma/client";
+import {
+  createProjectSession,
+  listProjectSessions,
+} from "@/lib/projects/project-service";
+import {
+  ProjectSessionError,
+  type CreateProjectSessionInput,
+} from "@/lib/projects/types";
 
 const createProjectSchema = z.discriminatedUnion("source", [
   z.object({
-    source: z.literal("CREATED"),
+    source: z.literal("created"),
     name: z
       .string()
       .trim()
@@ -23,7 +27,7 @@ const createProjectSchema = z.discriminatedUnion("source", [
     template: z.enum(["empty", "nextjs", "react-vite", "nodejs", "python"]),
   }),
   z.object({
-    source: z.literal("LOCAL"),
+    source: z.literal("local"),
     name: z
       .string()
       .trim()
@@ -59,6 +63,16 @@ const createProjectSchema = z.discriminatedUnion("source", [
       )
       .max(1000)
       .optional(),
+    reuseExisting: z.boolean().optional(),
+  }),
+  z.object({
+    source: z.literal("github"),
+    installationDbId: z.string().uuid(),
+    repoId: z.number().int().positive(),
+    owner: z.string().trim().min(1).max(100),
+    repo: z.string().trim().min(1).max(120),
+    branch: z.string().trim().min(1).max(200).optional(),
+    reuseExisting: z.boolean().optional(),
   }),
 ]);
 
@@ -72,9 +86,16 @@ export async function GET() {
       );
     }
 
-    const projects = await listUserProjects(session.user.id);
-    return NextResponse.json({ projects });
+    const sessions = await listProjectSessions(session.user.id);
+    const projects = sessions.map((s) => s.legacyProject);
+    return NextResponse.json({ projects, sessions });
   } catch (error) {
+    if (error instanceof ProjectSessionError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     console.error(
       "[projects] Failed to list projects:",
       error instanceof Error ? error.message : "unknown error"
@@ -96,8 +117,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json().catch(() => null);
-    const parsed = createProjectSchema.safeParse(body);
+    const rawBody = (await request.json().catch(() => null)) as
+      | Record<string, unknown>
+      | null;
+    const normalizedBody =
+      rawBody && typeof rawBody.source === "string"
+        ? { ...rawBody, source: rawBody.source.toLowerCase() }
+        : rawBody;
+    const parsed = createProjectSchema.safeParse(normalizedBody);
 
     if (!parsed.success) {
       const firstIssue = parsed.error.issues[0];
@@ -108,92 +135,61 @@ export async function POST(request: Request) {
     }
 
     const data = parsed.data;
-    const now = new Date();
+    let input: CreateProjectSessionInput;
 
-    if (data.source === "CREATED") {
-      const templateDef = getProjectTemplate(data.template);
-      if (!templateDef) {
-        return NextResponse.json(
-          { error: "Selected template is not available." },
-          { status: 400 }
-        );
-      }
-
-      const project = await prisma.project.create({
-        data: {
-          userId: session.user.id,
-          name: data.name,
-          description: data.description,
-          source: "CREATED",
-          template: templateDef.id,
-          primaryLanguage: templateDef.primaryLanguage,
-          framework: templateDef.framework,
-          packageManager: templateDef.packageManager,
-          configFiles: templateDef.configFiles as unknown as Prisma.InputJsonValue,
-          fileTree: templateDef.fileTree as unknown as Prisma.InputJsonValue,
-          codebaseOverview: templateDef.overviewSummary,
-          lastOpenedAt: now,
-        },
-      });
-
-      // Seed starter file contents into project_files so every template works immediately
-      const seedFiles = templateDef.fileTree
-        .filter((node) => node.type === "file")
-        .map((node) => {
-          const content =
-            getTemplateFileContent(templateDef.id, node.path, data.name) ?? "";
-          return {
-            projectId: project.id,
-            path: node.path,
-            content,
-            size: Buffer.byteLength(content, "utf8"),
-          };
-        });
-
-      if (seedFiles.length > 0) {
-        await prisma.projectFile.createMany({
-          data: seedFiles,
-          skipDuplicates: true,
-        });
-      }
-
-      return NextResponse.json({ project: toProjectDTO(project) }, { status: 201 });
-    }
-
-    const stackSummary = [
-      data.framework,
-      data.primaryLanguage,
-      data.packageManager,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-
-    const overviewText = stackSummary
-      ? `${data.localFolderName} — ${stackSummary} project linked from your computer.`
-      : `${data.localFolderName} linked from your computer.`;
-
-    const project = await prisma.project.create({
-      data: {
-        userId: session.user.id,
+    if (data.source === "created") {
+      input = {
+        source: "created",
         name: data.name,
         description: data.description,
-        source: "LOCAL",
+        template: data.template,
+      };
+    } else if (data.source === "local") {
+      input = {
+        source: "local",
+        name: data.name,
+        description: data.description,
         localFolderName: data.localFolderName,
-        primaryLanguage: data.primaryLanguage ?? null,
-        languages: data.languages
-          ? (data.languages as unknown as Prisma.InputJsonValue)
-          : undefined,
-        framework: data.framework ?? null,
-        packageManager: data.packageManager ?? null,
-        configFiles: (data.configFiles ?? []) as unknown as Prisma.InputJsonValue,
-        fileTree: (data.fileTree ?? []) as unknown as Prisma.InputJsonValue,
-        codebaseOverview: overviewText,
-        lastOpenedAt: now,
-      },
-    });
+        primaryLanguage: data.primaryLanguage,
+        languages: data.languages,
+        framework: data.framework,
+        packageManager: data.packageManager,
+        configFiles: data.configFiles,
+        fileTree: data.fileTree,
+        reuseExisting: data.reuseExisting ?? true,
+      };
+    } else {
+      input = {
+        source: "github",
+        installationDbId: data.installationDbId,
+        repoId: data.repoId,
+        owner: data.owner,
+        repo: data.repo,
+        branch: data.branch,
+        reuseExisting: data.reuseExisting ?? false,
+      };
+    }
 
-    return NextResponse.json({ project: toProjectDTO(project) }, { status: 201 });
+    const result = await createProjectSession(session.user.id, input);
+    return NextResponse.json(
+      {
+        project: result.session.legacyProject,
+        session: result.session,
+        reused: result.reused,
+      },
+      { status: result.reused ? 200 : 201 }
+    );
   } catch (error) {
+    if (error instanceof ProjectSessionError) {
+      return NextResponse.json(
+        {
+          error: error.message,
+          code: error.code,
+          ...(error.details ?? {}),
+        },
+        { status: error.status }
+      );
+    }
     console.error(
       "[projects] Failed to create project:",
       error instanceof Error ? error.message : "unknown error"

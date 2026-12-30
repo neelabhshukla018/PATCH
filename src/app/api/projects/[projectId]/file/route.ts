@@ -4,6 +4,10 @@ import { getServerSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { GitHubApiError, getGitHubFileContent } from "@/lib/github-app";
 import { getTemplateFileContent } from "@/lib/project-templates";
+import {
+  isSensitivePath,
+  normalizeRelativePath,
+} from "@/lib/projects/security";
 import type { FileTreeNode } from "@/lib/project-types";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -24,24 +28,6 @@ const saveFileSchema = z.object({
 
 interface RouteContext {
   params: Promise<{ projectId: string }>;
-}
-
-function normalizeRelativePath(raw: string): string | null {
-  const normalized = raw
-    .replace(/\\/g, "/")
-    .replace(/^\/+|\/+$/g, "")
-    .replace(/\/+/g, "/")
-    .trim();
-
-  if (!normalized || normalized.length > 500) return null;
-
-  const segments = normalized.split("/");
-  for (const segment of segments) {
-    if (!segment || segment === "." || segment === "..") return null;
-    if (/[\x00-\x1f\x7f]/.test(segment)) return null;
-  }
-
-  return segments.join("/");
 }
 
 function getParentDirPaths(filePath: string): string[] {
@@ -167,6 +153,12 @@ export async function GET(request: Request, context: RouteContext) {
     const filePath = normalizeRelativePath(rawPath);
     if (!filePath) {
       return NextResponse.json({ error: "Invalid file path." }, { status: 400 });
+    }
+    if (isSensitivePath(filePath)) {
+      return NextResponse.json(
+        { error: "Reading sensitive files (.env, private keys, credentials) is blocked for security." },
+        { status: 403 }
+      );
     }
 
     if (project.source === "CREATED") {
@@ -296,6 +288,12 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json(
         { error: "Please enter a valid relative file or folder path." },
         { status: 400 }
+      );
+    }
+    if (isSensitivePath(targetPath)) {
+      return NextResponse.json(
+        { error: "Creating sensitive files (.env, private keys, credentials) is blocked for security." },
+        { status: 403 }
       );
     }
 
@@ -440,6 +438,12 @@ export async function PUT(request: Request, context: RouteContext) {
     if (!filePath) {
       return NextResponse.json({ error: "Invalid file path." }, { status: 400 });
     }
+    if (isSensitivePath(filePath)) {
+      return NextResponse.json(
+        { error: "Writing sensitive files (.env, private keys, credentials) is blocked for security." },
+        { status: 403 }
+      );
+    }
 
     const size = Buffer.byteLength(parsed.data.content, "utf8");
     if (size > MAX_FILE_BYTES) {
@@ -551,6 +555,12 @@ export async function DELETE(request: Request, context: RouteContext) {
 
     if (!targetPath) {
       return NextResponse.json({ error: "Invalid path." }, { status: 400 });
+    }
+    if (isSensitivePath(targetPath)) {
+      return NextResponse.json(
+        { error: "Deleting sensitive files (.env, private keys, credentials) is blocked for security." },
+        { status: 403 }
+      );
     }
 
     const project = await prisma.project.findFirst({

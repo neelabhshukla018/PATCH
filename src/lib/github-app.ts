@@ -1,6 +1,12 @@
 import "server-only";
 import crypto from "crypto";
 import type { FileTreeNode } from "@/lib/project-types";
+import {
+  KNOWN_CONFIG_FILES,
+  detectFrameworksFromFiles,
+  detectPackageManagerFromPaths,
+  detectProjectType as detectSharedProjectType,
+} from "@/lib/projects/detection";
 
 export const GITHUB_APP_REQUIRED_PERMISSIONS = [
   {
@@ -547,42 +553,14 @@ interface RawGitTreeResponse {
 }
 
 function detectPackageManager(paths: Set<string>): string | null {
-  if (paths.has("pnpm-lock.yaml")) return "pnpm";
-  if (paths.has("bun.lockb") || paths.has("bun.lock")) return "bun";
-  if (paths.has("yarn.lock")) return "yarn";
-  if (paths.has("package-lock.json")) return "npm";
-  if (paths.has("uv.lock")) return "uv";
-  if (paths.has("poetry.lock")) return "poetry";
-  if (paths.has("Pipfile.lock") || paths.has("Pipfile")) return "pipenv";
-  if (paths.has("requirements.txt") || paths.has("pyproject.toml")) return "pip";
-  if (paths.has("Cargo.lock") || paths.has("Cargo.toml")) return "cargo";
-  if (paths.has("go.sum") || paths.has("go.mod")) return "go";
-  return null;
+  return detectPackageManagerFromPaths(paths);
 }
 
 function detectFrameworkFromDeps(
   deps: Record<string, string>,
   paths: Set<string>
 ): string | null {
-  if (deps.next) return "Next.js";
-  if (deps.nuxt) return "Nuxt";
-  if (deps.astro) return "Astro";
-  if (deps["@sveltejs/kit"]) return "SvelteKit";
-  if (deps.svelte) return "Svelte";
-  if (deps["@remix-run/react"] || deps["react-router"]) return "Remix / React Router";
-  if (deps.vite && deps.react) return "React + Vite";
-  if (deps.react) return "React";
-  if (deps.vue) return "Vue";
-  if (deps["@angular/core"]) return "Angular";
-  if (deps.express) return "Express";
-  if (deps.fastify) return "Fastify";
-  if (deps.hono) return "Hono";
-  if (deps["@nestjs/core"]) return "NestJS";
-  if (paths.has("manage.py")) return "Django";
-  if (paths.has("pyproject.toml") || paths.has("requirements.txt")) return "Python";
-  if (paths.has("Cargo.toml")) return "Rust";
-  if (paths.has("go.mod")) return "Go";
-  return null;
+  return detectFrameworksFromFiles(paths, deps)[0] ?? null;
 }
 
 function detectProjectType(
@@ -590,42 +568,12 @@ function detectProjectType(
   paths: Set<string>,
   deps: Record<string, string>
 ): string {
-  if (paths.has("turbo.json") || paths.has("pnpm-workspace.yaml")) {
-    return "Monorepo";
-  }
-  if (
-    framework === "Next.js" ||
-    framework === "Nuxt" ||
-    framework === "SvelteKit" ||
-    framework === "Remix / React Router"
-  ) {
-    return "Full-stack Web App";
-  }
-  if (
-    framework === "React + Vite" ||
-    framework === "React" ||
-    framework === "Vue" ||
-    framework === "Astro" ||
-    framework === "Angular"
-  ) {
-    return "Frontend Web App";
-  }
-  if (
-    framework === "Express" ||
-    framework === "Fastify" ||
-    framework === "Hono" ||
-    framework === "NestJS" ||
-    framework === "Django"
-  ) {
-    return "Backend / API Service";
-  }
-  if (paths.has("pyproject.toml") || paths.has("requirements.txt")) {
-    return "Python Application";
-  }
-  if (paths.has("Cargo.toml")) return "Rust Crate";
-  if (paths.has("go.mod")) return "Go Module";
-  if (deps.typescript) return "TypeScript Project";
-  return "Software Repository";
+  return detectSharedProjectType({
+    framework,
+    primaryLanguage: null,
+    paths,
+    deps,
+  });
 }
 
 function hasSourceExtension(path: string): boolean {
@@ -685,7 +633,12 @@ export async function inspectGitHubRepository(params: {
 
     const allPaths = new Set(treeResponse.tree.map((entry) => entry.path));
     const configFiles = treeResponse.tree
-      .filter((entry) => entry.type === "blob" && IMPORTANT_CONFIG_FILES.has(entry.path))
+      .filter(
+        (entry) =>
+          entry.type === "blob" &&
+          (IMPORTANT_CONFIG_FILES.has(entry.path) ||
+            KNOWN_CONFIG_FILES.has(entry.path))
+      )
       .map((entry) => entry.path)
       .sort();
     const manifestFiles = treeResponse.tree
