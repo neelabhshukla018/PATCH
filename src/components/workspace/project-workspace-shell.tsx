@@ -35,6 +35,7 @@ import { CodebaseIntelligencePanel } from "@/components/workspace/codebase-intel
 import { AgentPanel } from "@/components/workspace/agent-panel";
 import { EditorContentSkeleton } from "@/components/skeletons";
 import { useAnimatedToast } from "@/components/ui/animated-toast";
+import { CloudShader } from "@/components/ui/cloud-shader";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
 import {
   createLocalProjectEntry,
@@ -1001,33 +1002,53 @@ export function ProjectWorkspaceShell({
   const codeLines = activeFile ? activeContent.split("\n") : [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#faf9f6] text-[#111110]">
+    <div className="relative flex min-h-screen flex-col bg-[#faf9f6] text-[#111110] lg:h-dvh lg:overflow-hidden">
+      {/* Blended Cloud Shader flowing from navbar through project header and melting behind workspace */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[360px] overflow-hidden"
+      >
+        <CloudShader
+          className="h-full min-h-0 w-full opacity-90"
+          speed={0.45}
+          count={6}
+          cloudColor="#f5f2eb"
+          skyTopColor="#6a9bcf"
+          skyBottomColor="#bfd9ef"
+        />
+        {/* Soft atmospheric veil for crisp typography */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_80%_at_50%_0%,rgba(250,249,246,0.12),rgba(250,249,246,0.42)_75%)]" />
+        {/* Seamless vertical dissolve mixing the shader into the warm canvas below */}
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#faf9f6]/35 via-55% to-[#faf9f6]" />
+      </div>
+
       <WorkspaceHeader
         user={user}
         backHref="/workspace"
         backLabel="All projects"
+        transparent
       />
 
-      {/* Project Identity Bar */}
-      <div className="border-b border-[#e8e6df] bg-white/80">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+      {/* Project Identity Bar — mixed seamlessly with shader & navbar */}
+      <div className="relative z-10 shrink-0 bg-transparent">
+        <div className="flex w-full flex-wrap items-center justify-between gap-4 px-5 pb-3 pt-1 sm:px-7 lg:px-9">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="truncate font-serif text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[28px]">
                 {project.name}
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e4e2da] bg-[#faf9f6] px-2.5 py-0.5 text-[11.5px] font-medium text-[#5c5b55]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#111110]/10 bg-white/65 px-2.5 py-0.5 text-[11.5px] font-medium text-[#3b3a36] backdrop-blur-sm">
                 {sourceIcon}
                 {sourceLabel}
               </span>
               {project.repoVisibility && (
-                <span className="rounded-full border border-[#e8e6df] bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#8b8980]">
+                <span className="rounded-full border border-[#111110]/10 bg-white/60 px-2 py-0.5 font-mono text-[10.5px] text-[#5c5b55] backdrop-blur-sm">
                   {project.repoVisibility}
                 </span>
               )}
             </div>
 
-            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11.5px] text-[#5c5b55]">
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11.5px] text-[#2f3330]/80">
               {project.repoOwner && project.repoName && (
                 <span>
                   {project.repoOwner}/{project.repoName}
@@ -1035,7 +1056,7 @@ export function ProjectWorkspaceShell({
               )}
               {project.selectedBranch && (
                 <span className="inline-flex items-center gap-1">
-                  <GitBranch className="h-3 w-3 text-[#8b8980]" />
+                  <GitBranch className="h-3 w-3 text-[#4a4f4b]" />
                   {project.selectedBranch}
                 </span>
               )}
@@ -1059,10 +1080,10 @@ export function ProjectWorkspaceShell({
                     ? `Synced to "${syncedFolderName}" — click to re-sync or pick another folder`
                     : "Write all project files to a folder on your computer"
                 }
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors disabled:opacity-60 ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium backdrop-blur-sm transition-colors disabled:opacity-60 ${
                   syncedFolderName
-                    ? "border-[#cce25c]/80 bg-[#edf5e4] text-[#3f6b18] hover:bg-[#e3efd5]"
-                    : "border-[#e4e2da] bg-white text-[#111110] hover:bg-[#f3f2ed]"
+                    ? "border-[#cce25c]/80 bg-[#edf5e4]/90 text-[#3f6b18] hover:bg-[#e3efd5]"
+                    : "border-[#111110]/12 bg-white/75 text-[#111110] hover:bg-white"
                 }`}
               >
                 {syncingLocal ? (
@@ -1088,7 +1109,7 @@ export function ProjectWorkspaceShell({
                 href={project.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#e4e2da] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#111110] transition-colors hover:bg-[#f3f2ed]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#111110]/12 bg-white/75 px-3.5 py-1.5 text-[12px] font-medium text-[#111110] backdrop-blur-sm transition-colors hover:bg-white"
               >
                 View on GitHub
                 <ExternalLink className="h-3 w-3 text-[#5c5b55]" />
@@ -1096,7 +1117,7 @@ export function ProjectWorkspaceShell({
             )}
             <Link
               href="/workspace"
-              className="rounded-full border border-[#e4e2da] bg-[#faf9f6] px-3.5 py-1.5 text-[12px] font-medium text-[#111110] transition-colors hover:bg-[#f3f2ed]"
+              className="rounded-full border border-[#111110]/12 bg-white/75 px-3.5 py-1.5 text-[12px] font-medium text-[#111110] backdrop-blur-sm transition-colors hover:bg-white"
             >
               Switch project
             </Link>
@@ -1104,12 +1125,12 @@ export function ProjectWorkspaceShell({
         </div>
       </div>
 
-      {/* 3-pane Workspace */}
-      <main className="mx-auto grid w-full max-w-[1800px] flex-1 gap-4 px-4 py-4 sm:px-6 lg:h-[calc(100vh-146px)] lg:grid-cols-[260px_minmax(0,1fr)_420px] xl:grid-cols-[270px_minmax(0,1fr)_480px] lg:px-8">
+      {/* 3-pane Workspace — fills remaining viewport height with internal scrolling */}
+      <main className="relative z-10 grid min-h-0 w-full flex-1 gap-4 px-5 pb-4 pt-1 sm:px-7 lg:grid-cols-[260px_minmax(0,1fr)_420px] xl:grid-cols-[270px_minmax(0,1fr)_460px] lg:overflow-hidden lg:px-9">
         {/* Pane 1: Collapsible File Explorer */}
         <section
           aria-label="File explorer"
-          className="flex min-h-[280px] flex-col overflow-hidden rounded-[20px] border border-[#e8e6df] bg-white"
+          className="flex min-h-[280px] flex-col overflow-hidden rounded-[20px] border border-[#e8e6df]/90 bg-white/95 shadow-[0_4px_24px_-10px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[#f0eee8] px-4 py-3">
             <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#111110]">
@@ -1252,7 +1273,7 @@ export function ProjectWorkspaceShell({
         {/* Pane 2: Tabbed Editor / Overview */}
         <section
           aria-label="Code viewer and overview"
-          className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[20px] border border-[#e8e6df] bg-white"
+          className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[20px] border border-[#e8e6df]/90 bg-white/95 shadow-[0_4px_24px_-10px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
         >
           {/* Tabs bar */}
           <div className="patch-scroll flex items-center gap-1 overflow-x-auto border-b border-[#f0eee8] bg-[#faf9f6]/60 px-2 py-1.5">

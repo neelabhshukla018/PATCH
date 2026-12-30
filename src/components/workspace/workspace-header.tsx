@@ -58,7 +58,11 @@ export function WorkspaceHeader({
           {backHref ? (
             <Link
               href={backHref}
-              className="hidden items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-medium text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110] sm:inline-flex"
+              className={
+                transparent
+                  ? "hidden items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-medium text-[#111110]/80 transition-colors hover:bg-white/40 hover:text-[#111110] sm:inline-flex"
+                  : "hidden items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-medium text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110] sm:inline-flex"
+              }
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               <span>{backLabel || "Back"}</span>

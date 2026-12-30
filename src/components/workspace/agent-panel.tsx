@@ -829,7 +829,7 @@ export function AgentPanel({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="relative flex min-h-[560px] flex-col overflow-hidden rounded-[20px] border border-[#e8e6df] bg-white lg:h-full"
+      className="relative flex min-h-[420px] flex-col overflow-hidden rounded-[20px] border border-[#e8e6df]/90 bg-white/95 shadow-[0_4px_24px_-10px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
     >
       {isDragging && (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-[#111110] bg-[#faf9f6]/92 p-6 text-center backdrop-blur-[1px]">
@@ -977,7 +977,7 @@ export function AgentPanel({
       {/* Messages area */}
       <div
         ref={scrollRef}
-        className="patch-scroll flex flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4"
+        className="patch-scroll flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4"
       >
         {loadingInit ? (
           <div className="space-y-3" aria-busy="true">
