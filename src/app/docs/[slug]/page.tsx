@@ -81,9 +81,6 @@ async function DocDetailContent({ params }: DocPageProps) {
           <FolderOpen className="h-3 w-3 text-[#5c5b55]" />
           {folder.title}
         </span>
-        <span className="rounded-full border border-[#e5e2d9] bg-[#f3f2ed] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#111110]">
-          V.1.0
-        </span>
         <span className="font-mono text-[11px] text-[#8b8980]">
           Updated {page.updated}
         </span>

@@ -281,7 +281,32 @@ body {
   background-color: #efede6;
 }
 
+/* Native CSS Scroll-Driven Animation for Docs "you-can-scroll" intro */
+@supports (animation-timeline: view()) {
+  .docs-scroll-word {
+    animation: docs-scroll-bright linear both;
+    animation-timeline: view();
+    animation-range: cover 20% cover 80%;
+  }
+
+  @keyframes docs-scroll-bright {
+    0%,
+    100% {
+      opacity: 0.16;
+    }
+    45%,
+    55% {
+      opacity: 1;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .docs-scroll-word {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
   html {
     scroll-behavior: auto;
   }

@@ -23,6 +23,7 @@ import { PATCH_EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { DocsSidebar } from "./docs-sidebar";
 import { DocsToc } from "./docs-toc";
+import { DocsScrollHero } from "./docs-scroll-hero";
 
 export function DocsLayoutShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -68,9 +69,6 @@ export function DocsLayoutShell({ children }: { children: ReactNode }) {
               >
                 Docs
               </Link>
-              <span className="hidden rounded-full border border-[#d8d5cb] bg-white px-2.5 py-0.5 font-mono text-[10.5px] font-semibold tracking-[0.04em] text-[#111110] sm:inline-flex">
-                V.1.0
-              </span>
             </div>
 
             {/* Center Quick Links */}
@@ -227,8 +225,14 @@ export function DocsLayoutShell({ children }: { children: ReactNode }) {
           )}
         </AnimatePresence>
 
+        {/* Show jh3yy "you-can-scroll" intro hero at the start of Docs */}
+        {currentPage.slug === DEFAULT_DOC_SLUG ? <DocsScrollHero /> : null}
+
         {/* Persistent 3-Column Documentation Layout */}
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <div
+          id="docs-reader"
+          className="mx-auto max-w-[1440px] scroll-mt-[104px] px-4 sm:px-6 lg:px-8"
+        >
           <div className="grid grid-cols-1 gap-8 py-8 lg:grid-cols-[276px_minmax(0,1fr)] xl:grid-cols-[276px_minmax(0,1fr)_220px] xl:gap-12">
             {/* Persistent Left Sidebar — keeps animated thread alive across page switches */}
             <div className="hidden lg:block">
