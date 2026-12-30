@@ -667,6 +667,23 @@ export type EnumCommandExecutionStatusWithAggregatesFilter<$PrismaModel = never>
   _max?: Prisma.NestedEnumCommandExecutionStatusFilter<$PrismaModel>
 }
 
+export type EnumPreviewServerStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.PreviewServerStatus | Prisma.EnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PreviewServerStatus[] | Prisma.ListEnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PreviewServerStatus[] | Prisma.ListEnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPreviewServerStatusFilter<$PrismaModel> | $Enums.PreviewServerStatus
+}
+
+export type EnumPreviewServerStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PreviewServerStatus | Prisma.EnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PreviewServerStatus[] | Prisma.ListEnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PreviewServerStatus[] | Prisma.ListEnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPreviewServerStatusWithAggregatesFilter<$PrismaModel> | $Enums.PreviewServerStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPreviewServerStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPreviewServerStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1273,6 +1290,23 @@ export type NestedEnumCommandExecutionStatusWithAggregatesFilter<$PrismaModel = 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumCommandExecutionStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumCommandExecutionStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumPreviewServerStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.PreviewServerStatus | Prisma.EnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PreviewServerStatus[] | Prisma.ListEnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PreviewServerStatus[] | Prisma.ListEnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPreviewServerStatusFilter<$PrismaModel> | $Enums.PreviewServerStatus
+}
+
+export type NestedEnumPreviewServerStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PreviewServerStatus | Prisma.EnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PreviewServerStatus[] | Prisma.ListEnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PreviewServerStatus[] | Prisma.ListEnumPreviewServerStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPreviewServerStatusWithAggregatesFilter<$PrismaModel> | $Enums.PreviewServerStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPreviewServerStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPreviewServerStatusFilter<$PrismaModel>
 }
 
 

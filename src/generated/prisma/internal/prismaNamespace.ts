@@ -412,7 +412,8 @@ export const ModelName = {
   AgentTask: 'AgentTask',
   AgentTaskPlanRevision: 'AgentTaskPlanRevision',
   FileOperationRecord: 'FileOperationRecord',
-  CommandExecution: 'CommandExecution'
+  CommandExecution: 'CommandExecution',
+  PreviewServer: 'PreviewServer'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -428,7 +429,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution"
+    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1616,6 +1617,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PreviewServer: {
+      payload: Prisma.$PreviewServerPayload<ExtArgs>
+      fields: Prisma.PreviewServerFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PreviewServerFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PreviewServerFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload>
+        }
+        findFirst: {
+          args: Prisma.PreviewServerFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PreviewServerFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload>
+        }
+        findMany: {
+          args: Prisma.PreviewServerFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload>[]
+        }
+        create: {
+          args: Prisma.PreviewServerCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload>
+        }
+        createMany: {
+          args: Prisma.PreviewServerCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PreviewServerCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload>[]
+        }
+        delete: {
+          args: Prisma.PreviewServerDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload>
+        }
+        update: {
+          args: Prisma.PreviewServerUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload>
+        }
+        deleteMany: {
+          args: Prisma.PreviewServerDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PreviewServerUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PreviewServerUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload>[]
+        }
+        upsert: {
+          args: Prisma.PreviewServerUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PreviewServerPayload>
+        }
+        aggregate: {
+          args: Prisma.PreviewServerAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePreviewServer>
+        }
+        groupBy: {
+          args: Prisma.PreviewServerGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PreviewServerGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PreviewServerCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PreviewServerCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1979,6 +2054,31 @@ export const CommandExecutionScalarFieldEnum = {
 export type CommandExecutionScalarFieldEnum = (typeof CommandExecutionScalarFieldEnum)[keyof typeof CommandExecutionScalarFieldEnum]
 
 
+export const PreviewServerScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  userId: 'userId',
+  runtime: 'runtime',
+  framework: 'framework',
+  pid: 'pid',
+  port: 'port',
+  host: 'host',
+  previewUrl: 'previewUrl',
+  command: 'command',
+  arguments: 'arguments',
+  status: 'status',
+  exitCode: 'exitCode',
+  lastError: 'lastError',
+  startedAt: 'startedAt',
+  lastActivityAt: 'lastActivityAt',
+  stoppedAt: 'stoppedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PreviewServerScalarFieldEnum = (typeof PreviewServerScalarFieldEnum)[keyof typeof PreviewServerScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2321,6 +2421,20 @@ export type ListEnumCommandExecutionStatusFieldRefInput<$PrismaModel> = FieldRef
 
 
 /**
+ * Reference to a field of type 'PreviewServerStatus'
+ */
+export type EnumPreviewServerStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PreviewServerStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'PreviewServerStatus[]'
+ */
+export type ListEnumPreviewServerStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PreviewServerStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -2500,6 +2614,7 @@ export type GlobalOmitConfig = {
   agentTaskPlanRevision?: Prisma.AgentTaskPlanRevisionOmit
   fileOperationRecord?: Prisma.FileOperationRecordOmit
   commandExecution?: Prisma.CommandExecutionOmit
+  previewServer?: Prisma.PreviewServerOmit
 }
 
 /* Types for Logging */

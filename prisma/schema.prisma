@@ -28,6 +28,7 @@ model User {
   agentTaskPlans      AgentTaskPlan[]
   fileOperations      FileOperationRecord[]
   commandExecutions   CommandExecution[]
+  previewServers      PreviewServer[]
 
   @@map("users")
 }
@@ -154,6 +155,7 @@ model Project {
   agentTaskPlans     AgentTaskPlan[]
   fileOperations     FileOperationRecord[]
   commandExecutions  CommandExecution[]
+  previewServer      PreviewServer?
 
   @@unique([userId, githubRepoId])
   @@index([userId, lastOpenedAt])
@@ -547,4 +549,42 @@ model CommandExecution {
   @@index([planId])
   @@index([taskId])
   @@map("command_executions")
+}
+
+enum PreviewServerStatus {
+  STARTING
+  RUNNING
+  STOPPING
+  STOPPED
+  FAILED
+  EXITED
+}
+
+model PreviewServer {
+  id             String              @id @default(uuid()) @db.Uuid
+  projectId      String              @unique @map("project_id") @db.Uuid
+  userId         String              @map("user_id") @db.Uuid
+  runtime        String
+  framework      String
+  pid            Int?
+  port           Int?
+  host           String              @default("127.0.0.1")
+  previewUrl     String?             @map("preview_url")
+  command        String
+  arguments      Json                @default("[]")
+  status         PreviewServerStatus @default(STOPPED)
+  exitCode       Int?                @map("exit_code")
+  lastError      String?             @map("last_error")
+  startedAt      DateTime?           @map("started_at") @db.Timestamptz
+  lastActivityAt DateTime?           @map("last_activity_at") @db.Timestamptz
+  stoppedAt      DateTime?           @map("stopped_at") @db.Timestamptz
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([status])
+  @@map("preview_servers")
 }

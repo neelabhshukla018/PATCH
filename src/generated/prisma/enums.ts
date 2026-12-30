@@ -173,3 +173,15 @@ export const CommandRiskLevel = {
 } as const
 
 export type CommandRiskLevel = (typeof CommandRiskLevel)[keyof typeof CommandRiskLevel]
+
+
+export const PreviewServerStatus = {
+  STARTING: 'STARTING',
+  RUNNING: 'RUNNING',
+  STOPPING: 'STOPPING',
+  STOPPED: 'STOPPED',
+  FAILED: 'FAILED',
+  EXITED: 'EXITED'
+} as const
+
+export type PreviewServerStatus = (typeof PreviewServerStatus)[keyof typeof PreviewServerStatus]

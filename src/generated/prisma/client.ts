@@ -121,3 +121,8 @@ export type FileOperationRecord = Prisma.FileOperationRecordModel
  * 
  */
 export type CommandExecution = Prisma.CommandExecutionModel
+/**
+ * Model PreviewServer
+ * 
+ */
+export type PreviewServer = Prisma.PreviewServerModel

@@ -66,7 +66,8 @@ export const ModelName = {
   AgentTask: 'AgentTask',
   AgentTaskPlanRevision: 'AgentTaskPlanRevision',
   FileOperationRecord: 'FileOperationRecord',
-  CommandExecution: 'CommandExecution'
+  CommandExecution: 'CommandExecution',
+  PreviewServer: 'PreviewServer'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -407,6 +408,31 @@ export const CommandExecutionScalarFieldEnum = {
 } as const
 
 export type CommandExecutionScalarFieldEnum = (typeof CommandExecutionScalarFieldEnum)[keyof typeof CommandExecutionScalarFieldEnum]
+
+
+export const PreviewServerScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  userId: 'userId',
+  runtime: 'runtime',
+  framework: 'framework',
+  pid: 'pid',
+  port: 'port',
+  host: 'host',
+  previewUrl: 'previewUrl',
+  command: 'command',
+  arguments: 'arguments',
+  status: 'status',
+  exitCode: 'exitCode',
+  lastError: 'lastError',
+  startedAt: 'startedAt',
+  lastActivityAt: 'lastActivityAt',
+  stoppedAt: 'stoppedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PreviewServerScalarFieldEnum = (typeof PreviewServerScalarFieldEnum)[keyof typeof PreviewServerScalarFieldEnum]
 
 
 export const SortOrder = {
