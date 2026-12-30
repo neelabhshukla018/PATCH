@@ -53,7 +53,7 @@ export function AnimatedButton(props: AnimatedButtonProps) {
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition-all duration-[750ms] ease-[cubic-bezier(0.19,1,0.22,1)] group-hover/anim-btn:h-[260px] group-hover/anim-btn:w-[260px] group-hover/anim-btn:opacity-100",
+          "pointer-events-none absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition-all duration-[750ms] ease-[cubic-bezier(0.19,1,0.22,1)] group-hover/anim-btn:h-[340px] group-hover/anim-btn:w-[340px] group-hover/anim-btn:opacity-100",
           isPrimary ? "bg-[#faf9f6]" : "bg-[#111110]"
         )}
       />

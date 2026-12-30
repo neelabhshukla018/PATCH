@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { HeroShowcaseAnimation } from "@/components/sections/hero-showcase-animation";
 import { CloudShader } from "@/components/ui/cloud-shader";
+import { AnimatedButton } from "@/components/ui/animated-button";
 import { MacTrafficLights } from "@/components/ui/mac-window-frame";
 import { PATCH_EASE } from "@/lib/motion";
 
@@ -292,25 +293,25 @@ export function Hero({ onOpenAuth }: HeroProps) {
             transition={{ duration: 0.55, delay: 0.18, ease: PATCH_EASE }}
             className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row"
           >
-            <button
-              type="button"
+            <AnimatedButton
+              variant="primary"
               onClick={() => onOpenAuth?.("start")}
-              className="group inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#111110] px-7 py-3.5 text-[14px] font-medium text-[#faf9f6] shadow-[0_14px_30px_-12px_rgba(17,17,16,0.5)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#242422] hover:shadow-[0_20px_38px_-12px_rgba(17,17,16,0.58)] active:translate-y-0 active:scale-[0.98] sm:w-auto"
+              className="w-full px-7 py-3.5 text-[14px] sm:w-auto"
             >
               Get Started
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5" />
-            </button>
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-out group-hover/anim-btn:translate-x-0.5" />
+            </AnimatedButton>
 
-            <button
-              type="button"
+            <AnimatedButton
+              variant="secondary"
               onClick={() => setReelOpen(true)}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#e4e2da] bg-white px-6 py-3.5 text-[14px] font-medium text-[#111110] pill-shadow transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#d3d0c6] hover:bg-[#f7f6f2] active:translate-y-0 active:scale-[0.98] sm:w-auto"
+              className="w-full px-6 py-3.5 text-[14px] sm:w-auto"
             >
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#111110] text-white">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#111110] text-white transition-colors duration-[500ms] group-hover/anim-btn:bg-[#faf9f6] group-hover/anim-btn:text-[#111110]">
                 <Play className="ml-0.5 h-2.5 w-2.5 fill-current" />
               </span>
               Watch demo
-            </button>
+            </AnimatedButton>
           </motion.div>
         </div>
 

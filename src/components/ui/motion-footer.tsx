@@ -81,8 +81,11 @@ const STYLES = `
   );
 }
 
-/* Glass Pill Theming */
+/* Glass Pill Theming with FlowButton expanding circular fill */
 .footer-glass-pill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background: linear-gradient(145deg, var(--pill-bg-1) 0%, var(--pill-bg-2) 100%);
   box-shadow:
     0 12px 28px -12px var(--pill-shadow),
@@ -92,34 +95,85 @@ const STYLES = `
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   transition:
-    background 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    color 0.25s ease;
+    border-color 0.5s cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 0.5s cubic-bezier(0.23, 1, 0.32, 1),
+    color 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.footer-glass-pill::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--cf-fg);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  transition:
+    transform 0.72s cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 0.45s ease;
 }
 
 .footer-glass-pill:hover {
-  background: linear-gradient(145deg, var(--pill-bg-1-hover) 0%, var(--pill-bg-2-hover) 100%);
-  border-color: var(--pill-border-hover);
-  box-shadow:
-    0 20px 38px -14px var(--pill-shadow-hover),
-    inset 0 1px 1px var(--pill-highlight-hover);
-  color: var(--cf-fg);
+  border-color: var(--cf-fg);
+  box-shadow: 0 20px 38px -14px var(--pill-shadow-hover);
+  color: var(--cf-bg);
+}
+
+.footer-glass-pill:hover::before {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(22);
+}
+
+.footer-glass-pill:hover svg {
+  color: var(--cf-bg);
 }
 
 .footer-primary-pill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background: var(--cf-fg);
   color: var(--cf-bg);
   border: 1px solid var(--cf-fg);
   box-shadow: 0 18px 36px -14px color-mix(in oklch, var(--cf-fg) 48%, transparent);
   transition:
-    background-color 0.25s ease,
-    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    color 0.45s cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 0.45s cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.footer-primary-pill::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--cf-bg);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  transition:
+    transform 0.72s cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 0.45s ease;
 }
 
 .footer-primary-pill:hover {
-  background: color-mix(in oklch, var(--cf-fg) 88%, #333330);
-  box-shadow: 0 22px 44px -14px color-mix(in oklch, var(--cf-fg) 56%, transparent);
+  color: var(--cf-fg);
+  border-color: var(--cf-fg);
+  box-shadow: 0 22px 44px -14px color-mix(in oklch, var(--cf-fg) 42%, transparent);
+}
+
+.footer-primary-pill:hover::before {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(24);
 }
 
 /* Giant Background Text Masking */

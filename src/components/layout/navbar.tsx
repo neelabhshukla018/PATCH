@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { PatchLogo } from "@/components/ui/patch-logo";
+import { AnimatedButton } from "@/components/ui/animated-button";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -88,14 +89,14 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
           >
             Sign In
           </button>
-          <button
-            type="button"
+          <AnimatedButton
+            variant="primary"
             onClick={() => onOpenAuth("start")}
-            className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#111110] px-5 py-2.5 text-[13px] font-medium text-[#faf9f6] shadow-[0_8px_20px_-8px_rgba(17,17,16,0.45)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#242422] hover:shadow-[0_14px_28px_-8px_rgba(17,17,16,0.52)] active:translate-y-0 active:scale-[0.98]"
+            className="px-5 py-2.5"
           >
             Sign Up
-            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </button>
+            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover/anim-btn:translate-x-0.5 group-hover/anim-btn:-translate-y-0.5" />
+          </AnimatedButton>
         </div>
 
         <button
@@ -133,27 +134,27 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                 </a>
               ))}
               <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#e8e6df] pt-4">
-                <button
-                  type="button"
+                <AnimatedButton
+                  variant="secondary"
                   onClick={() => {
                     setMobileOpen(false);
                     onOpenAuth("signin");
                   }}
-                  className="cursor-pointer rounded-full border border-[#e2e0d8] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#111110] transition-all duration-300 ease-out hover:bg-[#f3f2ed] active:scale-[0.98]"
+                  className="px-4 py-2.5 text-[13.5px]"
                 >
                   Sign In
-                </button>
-                <button
-                  type="button"
+                </AnimatedButton>
+                <AnimatedButton
+                  variant="primary"
                   onClick={() => {
                     setMobileOpen(false);
                     onOpenAuth("start");
                   }}
-                  className="group inline-flex cursor-pointer items-center justify-center gap-1 rounded-full bg-[#111110] px-4 py-2.5 text-[13.5px] font-medium text-[#faf9f6] transition-all duration-300 ease-out hover:bg-[#242422] active:scale-[0.98]"
+                  className="px-4 py-2.5 text-[13.5px]"
                 >
                   Sign Up
-                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </button>
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover/anim-btn:translate-x-0.5 group-hover/anim-btn:-translate-y-0.5" />
+                </AnimatedButton>
               </div>
             </div>
           </motion.div>
