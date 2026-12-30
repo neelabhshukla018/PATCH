@@ -86,14 +86,14 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
               scrolled ? "text-[#5c5b55]" : "text-[#111110]/85"
             )}
           >
-            Sign in
+            Sign In
           </button>
           <button
             type="button"
             onClick={() => onOpenAuth("start")}
             className="group inline-flex items-center gap-1.5 rounded-full bg-[#111110] px-5 py-2.5 text-[13px] font-medium text-[#faf9f6] shadow-[0_8px_20px_-8px_rgba(17,17,16,0.45)] transition-all duration-200 hover:bg-[#242422] hover:shadow-[0_12px_24px_-8px_rgba(17,17,16,0.5)]"
           >
-            Get Patch
+            Sign Up
             <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </button>
         </div>
@@ -141,7 +141,7 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                   }}
                   className="rounded-full border border-[#e2e0d8] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#111110] transition-colors hover:bg-[#f3f2ed]"
                 >
-                  Sign in
+                  Sign In
                 </button>
                 <button
                   type="button"
@@ -151,7 +151,7 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                   }}
                   className="inline-flex items-center justify-center gap-1 rounded-full bg-[#111110] px-4 py-2.5 text-[13.5px] font-medium text-[#faf9f6] transition-colors hover:bg-[#242422]"
                 >
-                  Get Patch
+                  Sign Up
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </button>
               </div>

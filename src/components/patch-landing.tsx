@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { MotionConfig } from "framer-motion";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -13,15 +13,12 @@ import { WorkflowSection } from "@/components/sections/workflow-section";
 import { SecuritySection } from "@/components/sections/security-section";
 import { TestimonialsSection } from "@/components/sections/testimonials-section";
 import { FinalCta } from "@/components/sections/final-cta";
-import { WaitlistModal } from "@/components/ui/waitlist-modal";
 
 export function PatchLanding() {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState<"start" | "signin">("start");
+  const router = useRouter();
 
   const openAuth = (mode: "start" | "signin") => {
-    setModalMode(mode);
-    setModalOpen(true);
+    router.push(mode === "signin" ? "/login" : "/signup");
   };
 
   return (
@@ -40,11 +37,6 @@ export function PatchLanding() {
           <FinalCta onOpenAuth={openAuth} />
         </main>
         <Footer onOpenAuth={openAuth} />
-        <WaitlistModal
-          open={modalOpen}
-          mode={modalMode}
-          onClose={() => setModalOpen(false)}
-        />
       </div>
     </MotionConfig>
   );
