@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   ChevronRight,
@@ -35,6 +35,19 @@ interface WorkspaceDocsShellProps {
 export function WorkspaceDocsShell({ user, children }: WorkspaceDocsShellProps) {
   const pathname = usePathname();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Always start docs at the very top, overriding html smooth scrolling
+  useLayoutEffect(() => {
+    if (window.location.hash) return;
+    const resetScroll = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    resetScroll();
+    const frameId = window.requestAnimationFrame(resetScroll);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [pathname]);
 
   const rawSlug = pathname?.startsWith(`${BASE_PATH}/`)
     ? pathname.slice(`${BASE_PATH}/`.length).split("/")[0]
