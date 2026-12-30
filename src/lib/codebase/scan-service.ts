@@ -14,6 +14,10 @@ import {
 import { getTemplateFileContent } from "@/lib/project-templates";
 import { getProjectAdapter } from "@/lib/projects/project-registry";
 import {
+  buildGitHubFileTreeFromSnapshot,
+  persistGitHubFileTreeSafely,
+} from "@/lib/projects/github-tree-sync";
+import {
   toUnifiedProjectSession,
   validateProjectOwnership,
 } from "@/lib/projects/project-service";
@@ -243,6 +247,10 @@ export async function startProjectScan(
     }));
     let readFileContent: ((path: string) => Promise<FileReadOutcome>) | undefined;
     let sourceRevision: string | null = null;
+    let pendingGitHubTreeSync: {
+      branch: string;
+      fileTree: ReturnType<typeof buildGitHubFileTreeFromSnapshot>["fileTree"];
+    } | null = null;
     const initialWarnings: string[] = [];
     const initialLimitations: string[] = [...metadata.runtime.limitations];
 
@@ -326,6 +334,11 @@ export async function startProjectScan(
 
       sourceRevision = treeSnapshot.commitSha;
       entries = treeSnapshot.entries;
+      const builtGitHubTree = buildGitHubFileTreeFromSnapshot(treeSnapshot);
+      pendingGitHubTreeSync = {
+        branch,
+        fileTree: builtGitHubTree.fileTree,
+      };
       if (treeSnapshot.truncated) {
         initialWarnings.push(
           "GitHub returned a truncated recursive tree for this large repository."
@@ -405,6 +418,14 @@ export async function startProjectScan(
           orderBy: { createdAt: "desc" },
         });
         if (latest) {
+          if (pendingGitHubTreeSync) {
+            await persistGitHubFileTreeSafely({
+              projectId: project.id,
+              userId,
+              branch: pendingGitHubTreeSync.branch,
+              fileTree: pendingGitHubTreeSync.fileTree,
+            }).catch(() => {});
+          }
           await prisma.projectScan.delete({ where: { id: scanRow.id } }).catch(() => {});
           return {
             scan: toScanRecordDetail(latest),
@@ -471,6 +492,15 @@ export async function startProjectScan(
         completedAt: new Date(),
       },
     });
+
+    if (pendingGitHubTreeSync) {
+      await persistGitHubFileTreeSafely({
+        projectId: project.id,
+        userId,
+        branch: pendingGitHubTreeSync.branch,
+        fileTree: pendingGitHubTreeSync.fileTree,
+      }).catch(() => {});
+    }
 
     return {
       scan: toScanRecordDetail(updated),

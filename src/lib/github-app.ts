@@ -23,7 +23,7 @@ export const GITHUB_APP_REQUIRED_PERMISSIONS = [
 
 const GITHUB_API_BASE = "https://api.github.com";
 const GITHUB_API_VERSION = "2022-11-28";
-const MAX_TREE_ENTRIES = 500;
+export const MAX_TREE_ENTRIES = 500;
 const MAX_PAGINATION_PAGES = 10;
 const TOKEN_REFRESH_BUFFER_MS = 2 * 60 * 1000;
 

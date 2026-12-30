@@ -20,6 +20,7 @@ import {
   History,
   Loader2,
   Plus,
+  RefreshCw,
   Save,
   ScanSearch,
   Search,
@@ -211,6 +212,8 @@ export function ProjectWorkspaceShell({
   };
   const [syncingLocal, setSyncingLocal] = useState(false);
   const [syncedFolderName, setSyncedFolderName] = useState<string | null>(null);
+  const [refreshingGitHub, setRefreshingGitHub] = useState(false);
+  const refreshingGitHubRef = useRef(false);
   const [creatingMode, setCreatingMode] = useState<"file" | "dir" | null>(null);
   const [creatingPath, setCreatingPath] = useState("");
   const [creatingBusy, setCreatingBusy] = useState(false);
@@ -1006,6 +1009,51 @@ export function ProjectWorkspaceShell({
     }
   };
 
+  const handleRefreshGitHubTree = async () => {
+    if (project.source !== "GITHUB" || refreshingGitHubRef.current) return;
+    refreshingGitHubRef.current = true;
+    setRefreshingGitHub(true);
+    setTreeError(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/sync`, {
+        method: "POST",
+        cache: "no-store",
+      });
+      const data = (await res.json().catch(() => null)) as {
+        fileTree?: FileTreeNode[];
+        branch?: string;
+        truncated?: boolean;
+        storedEntries?: number;
+        totalEntries?: number;
+        error?: string;
+      } | null;
+
+      if (!res.ok || !Array.isArray(data?.fileTree)) {
+        setTreeError(
+          data?.error || "Unable to refresh repository files from GitHub."
+        );
+        return;
+      }
+
+      setEntries(data.fileTree);
+      addToast({
+        title: data.truncated
+          ? "Repository files refreshed (truncated)"
+          : "Repository files refreshed",
+        message: data.truncated
+          ? `Showing ${data.storedEntries ?? data.fileTree.length} of ${data.totalEntries ?? data.fileTree.length}+ entries from ${data.branch || project.selectedBranch || "selected branch"}.`
+          : `Synced ${data.fileTree.length} entries from ${data.branch || project.selectedBranch || "selected branch"}.`,
+        type: data.truncated ? "info" : "success",
+        duration: 3000,
+      });
+    } catch {
+      setTreeError("Network error while refreshing repository files from GitHub.");
+    } finally {
+      refreshingGitHubRef.current = false;
+      setRefreshingGitHub(false);
+    }
+  };
+
   const handleCopyContent = async () => {
     if (!activeFile) return;
     try {
@@ -1325,6 +1373,27 @@ export function ProjectWorkspaceShell({
               Explorer
             </div>
             <div className="flex items-center gap-1">
+              {project.source === "GITHUB" && (
+                <button
+                  type="button"
+                  onClick={() => void handleRefreshGitHubTree()}
+                  disabled={refreshingGitHub}
+                  title={
+                    refreshingGitHub
+                      ? "Refreshing from GitHub..."
+                      : `Refresh file tree from ${project.selectedBranch || "selected branch"}`
+                  }
+                  aria-label="Refresh GitHub file tree"
+                  className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${refreshingGitHub ? "animate-spin" : ""}`}
+                  />
+                  <span className="sr-only sm:not-sr-only">
+                    {refreshingGitHub ? "Syncing..." : "Refresh"}
+                  </span>
+                </button>
+              )}
               {isEditable && (
                 <>
                   <button
