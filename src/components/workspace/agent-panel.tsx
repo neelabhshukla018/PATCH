@@ -851,7 +851,7 @@ export function AgentPanel({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="relative flex min-h-[420px] flex-col overflow-hidden rounded-[14px] border border-[#e6e4dc]/95 bg-white/97 shadow-[0_2px_16px_-8px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
+      className="relative flex min-h-[420px] flex-col overflow-hidden rounded-[14px] border border-white/75 bg-white/84 shadow-[0_8px_32px_-12px_rgba(17,17,16,0.16)] backdrop-blur-md lg:h-full lg:min-h-0"
     >
       {isDragging && (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-[#111110] bg-[#faf9f6]/92 p-6 text-center backdrop-blur-[1px]">

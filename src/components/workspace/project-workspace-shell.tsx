@@ -1005,23 +1005,22 @@ export function ProjectWorkspaceShell({
 
   return (
     <div className="relative flex min-h-screen flex-col bg-[#faf9f6] text-[#111110] lg:h-dvh lg:overflow-hidden">
-      {/* Blended Cloud Shader flowing from navbar through project header and melting behind workspace */}
+      {/* Full-viewport Cloud Shader visibly animating behind and through all three frosted cards */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[360px] overflow-hidden"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
         <CloudShader
-          className="h-full min-h-0 w-full opacity-90"
+          className="h-full min-h-0 w-full opacity-95"
           speed={0.45}
           count={6}
           cloudColor="#f5f2eb"
           skyTopColor="#6a9bcf"
-          skyBottomColor="#bfd9ef"
+          skyBottomColor="#c8ddef"
         />
-        {/* Soft atmospheric veil for crisp typography */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_80%_at_50%_0%,rgba(250,249,246,0.12),rgba(250,249,246,0.42)_75%)]" />
-        {/* Seamless vertical dissolve mixing the shader into the warm canvas below */}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#faf9f6]/35 via-55% to-[#faf9f6]" />
+        {/* Soft atmospheric veil so clouds shine behind cards & gaps without reducing readability */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_95%_85%_at_50%_0%,rgba(250,249,246,0.04),rgba(250,249,246,0.22)_82%)]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#faf9f6]/12 via-60% to-[#faf9f6]/30" />
       </div>
 
       <WorkspaceHeader
@@ -1167,7 +1166,7 @@ export function ProjectWorkspaceShell({
         {/* Pane 1: Collapsible File Explorer */}
         <section
           aria-label="File explorer"
-          className="flex min-h-[280px] flex-col overflow-hidden rounded-[14px] border border-[#e6e4dc]/95 bg-white/97 shadow-[0_2px_16px_-8px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
+          className="flex min-h-[280px] flex-col overflow-hidden rounded-[14px] border border-white/75 bg-white/84 shadow-[0_8px_32px_-12px_rgba(17,17,16,0.16)] backdrop-blur-md lg:h-full lg:min-h-0"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[#f0eee8] px-4 py-3">
             <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#111110]">
@@ -1309,7 +1308,7 @@ export function ProjectWorkspaceShell({
         {/* Pane 2: Tabbed Editor / Overview */}
         <section
           aria-label="Code viewer and overview"
-          className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[14px] border border-[#e6e4dc]/95 bg-white/97 shadow-[0_2px_16px_-8px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
+          className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[14px] border border-white/75 bg-white/84 shadow-[0_8px_32px_-12px_rgba(17,17,16,0.16)] backdrop-blur-md lg:h-full lg:min-h-0"
         >
           {/* Tabs bar */}
           <div className="patch-scroll flex items-center gap-1 overflow-x-auto border-b border-[#f0eee8] bg-[#faf9f6]/60 px-2 py-1.5">
@@ -1619,14 +1618,14 @@ export function ProjectWorkspaceShell({
               </div>
 
               {isEditable ? (
-                <div className="patch-scroll relative min-h-0 flex-1 overflow-auto bg-[#fcfcfa] font-mono text-[12.5px] leading-[22px]">
+                <div className="patch-scroll relative min-h-0 flex-1 overflow-auto bg-[#fcfcfa]/78 font-mono text-[12.5px] leading-[22px]">
                   <div
                     className="flex min-h-full min-w-full w-max items-stretch"
                     style={{ height: `${editorHeight}px` }}
                   >
                     <div
                       aria-hidden="true"
-                      className="sticky left-0 z-10 shrink-0 select-none border-r border-[#eceae2] bg-[#f7f6f1] py-4 pl-3 pr-3.5 text-right tabular-nums text-[#9c998f]"
+                      className="sticky left-0 z-10 shrink-0 select-none border-r border-[#eceae2]/80 bg-[#f7f6f1]/72 py-4 pl-3 pr-3.5 text-right tabular-nums text-[#8e8b81] backdrop-blur-sm"
                       style={{ minWidth: gutterMinWidth }}
                     >
                       {codeLines.map((_, index) => (
@@ -1672,14 +1671,14 @@ export function ProjectWorkspaceShell({
                   </div>
                 </div>
               ) : (
-                <div className="patch-scroll relative min-h-0 flex-1 overflow-auto bg-[#fcfcfa] font-mono text-[12.5px] leading-[22px]">
+                <div className="patch-scroll relative min-h-0 flex-1 overflow-auto bg-[#fcfcfa]/78 font-mono text-[12.5px] leading-[22px]">
                   <div
                     className="flex min-h-full min-w-full w-max items-stretch"
                     style={{ minHeight: `${editorHeight}px` }}
                   >
                     <div
                       aria-hidden="true"
-                      className="sticky left-0 z-10 shrink-0 select-none border-r border-[#eceae2] bg-[#f7f6f1] py-4 pl-3 pr-3.5 text-right tabular-nums text-[#9c998f]"
+                      className="sticky left-0 z-10 shrink-0 select-none border-r border-[#eceae2]/80 bg-[#f7f6f1]/72 py-4 pl-3 pr-3.5 text-right tabular-nums text-[#8e8b81] backdrop-blur-sm"
                       style={{ minWidth: gutterMinWidth }}
                     >
                       {codeLines.map((_, index) => (
