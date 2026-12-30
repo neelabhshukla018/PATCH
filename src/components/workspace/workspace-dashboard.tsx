@@ -13,6 +13,7 @@ import { LocalProjectPicker } from "@/components/workspace/local-project-picker"
 import { GitHubConnect } from "@/components/workspace/github-connect";
 import { Footer } from "@/components/layout/footer";
 import { AnimatedButton } from "@/components/ui/animated-button";
+import { useAnimatedToast } from "@/components/ui/animated-toast";
 import { CloudShader } from "@/components/ui/cloud-shader";
 import { MatrixRain } from "@/components/ui/matrix-rain";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
@@ -46,6 +47,7 @@ export function WorkspaceDashboard({
   githubCallbackStatus = null,
 }: WorkspaceDashboardProps) {
   const router = useRouter();
+  const { addToast } = useAnimatedToast();
   const [projects, setProjects] = useState<ProjectDTO[]>(initialProjects);
   const [loadingProjects, setLoadingProjects] = useState(false);
   const [projectsError, setProjectsError] = useState<string | null>(null);
@@ -75,18 +77,29 @@ export function WorkspaceDashboard({
       }
       setProjects(data?.projects ?? []);
     } catch (err) {
-      setProjectsError(
-        err instanceof Error ? err.message : "Unable to load projects."
-      );
+      const message =
+        err instanceof Error ? err.message : "Unable to load projects.";
+      setProjectsError(message);
+      addToast({
+        title: "Failed to load projects",
+        message,
+        type: "error",
+      });
     } finally {
       setLoadingProjects(false);
     }
-  }, []);
+  }, [addToast]);
 
   const handleProjectAdded = (project: ProjectDTO, navigate = true) => {
     setProjects((prev) => {
       const filtered = prev.filter((item) => item.id !== project.id);
       return [project, ...filtered];
+    });
+    addToast({
+      title: "Project ready",
+      message: `${project.name} has been added to your workspace.`,
+      type: "success",
+      duration: 3200,
     });
     if (navigate) {
       router.push(`/workspace/${project.id}`);
@@ -107,10 +120,21 @@ export function WorkspaceDashboard({
         throw new Error(data?.error || "Unable to remove project.");
       }
       setProjects((prev) => prev.filter((project) => project.id !== projectId));
+      addToast({
+        title: "Project removed",
+        message: "The project was removed from your workspace.",
+        type: "info",
+        duration: 3200,
+      });
     } catch (err) {
-      setProjectsError(
-        err instanceof Error ? err.message : "Unable to remove project."
-      );
+      const message =
+        err instanceof Error ? err.message : "Unable to remove project.";
+      setProjectsError(message);
+      addToast({
+        title: "Failed to remove project",
+        message,
+        type: "error",
+      });
     } finally {
       setDeletingId(null);
     }

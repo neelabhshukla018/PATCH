@@ -32,6 +32,7 @@ import {
 } from "@/components/workspace/file-icons";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import { EditorContentSkeleton } from "@/components/skeletons";
+import { useAnimatedToast } from "@/components/ui/animated-toast";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
 import {
   createLocalProjectEntry,
@@ -184,6 +185,7 @@ export function ProjectWorkspaceShell({
   } | null>(null);
   const [reconnecting, setReconnecting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const { addToast } = useAnimatedToast();
   const reconnectInputRef = useRef<HTMLInputElement | null>(null);
 
   const sourceLabel =
@@ -847,6 +849,12 @@ export function ProjectWorkspaceShell({
     try {
       await navigator.clipboard.writeText(activeContent);
       setCopied(true);
+      addToast({
+        title: "Copied file contents",
+        message: activeFile.path,
+        type: "success",
+        duration: 2500,
+      });
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
       // Ignore clipboard failures

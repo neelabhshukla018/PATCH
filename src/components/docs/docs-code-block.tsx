@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, Terminal } from "lucide-react";
 import { SyntaxCodeBlock } from "@/components/ui/syntax-code";
+import { useAnimatedToast } from "@/components/ui/animated-toast";
 import { cn } from "@/lib/utils";
 
 interface DocsCodeBlockProps {
@@ -24,11 +25,18 @@ export function DocsCodeBlock({
   className,
 }: DocsCodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const { addToast } = useAnimatedToast();
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
+      addToast({
+        title: "Copied to clipboard",
+        message: filename ? `Copied ${filename}` : `Copied ${language} snippet`,
+        type: "success",
+        duration: 2800,
+      });
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       // Fallback for restricted clipboard contexts
@@ -41,6 +49,12 @@ export function DocsCodeBlock({
       try {
         document.execCommand("copy");
         setCopied(true);
+        addToast({
+          title: "Copied to clipboard",
+          message: filename ? `Copied ${filename}` : `Copied ${language} snippet`,
+          type: "success",
+          duration: 2800,
+        });
         window.setTimeout(() => setCopied(false), 1800);
       } finally {
         document.body.removeChild(textarea);

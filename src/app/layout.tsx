@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Instrument_Serif, Inter } from "next/font/google";
+import { AnimatedToastProvider } from "@/components/ui/animated-toast";
 import "./globals.css";
 
 const inter = Inter({
@@ -46,7 +47,9 @@ export default function RootLayout({
       className={`${inter.variable} ${instrumentSerif.variable} ${geistMono.variable} scroll-smooth`}
     >
       <body className="min-h-screen bg-[#faf9f6] text-[#111110] font-sans antialiased overflow-x-hidden selection:bg-[#ddf272]/60 selection:text-[#111110]">
-        {children}
+        <AnimatedToastProvider position="bottom-right" maxToasts={4}>
+          {children}
+        </AnimatedToastProvider>
       </body>
     </html>
   );

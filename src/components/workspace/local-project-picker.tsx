@@ -19,6 +19,7 @@ import {
   ExplorerFolderIcon,
 } from "@/components/workspace/file-icons";
 import { LocalScanSkeleton } from "@/components/skeletons";
+import { useAnimatedToast } from "@/components/ui/animated-toast";
 import { PATCH_EASE } from "@/lib/motion";
 import {
   classifyDirectoryPickerError,
@@ -134,6 +135,7 @@ export function LocalProjectPicker({
 
   const [isBrave, setIsBrave] = useState(false);
   const [copiedFlag, setCopiedFlag] = useState(false);
+  const { addToast } = useAnimatedToast();
   const [picking, setPicking] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState<ScanProgress | null>(null);
@@ -335,6 +337,12 @@ export function LocalProjectPicker({
     try {
       await navigator.clipboard.writeText(BRAVE_FLAG_URL);
       setCopiedFlag(true);
+      addToast({
+        title: "Copied to clipboard",
+        message: "Paste the flag URL into Brave's address bar.",
+        type: "success",
+        duration: 2800,
+      });
       window.setTimeout(() => setCopiedFlag(false), 1800);
     } catch {
       // Ignore clipboard failures
