@@ -37,6 +37,7 @@ import {
   classifyDirectoryPickerError,
   type DirectoryPickerWindow,
 } from "@/lib/local-project-scanner";
+import { getTemplateFileContent } from "@/lib/project-templates";
 import type { FileTreeNode, ProjectDTO } from "@/lib/project-types";
 
 interface ProjectWorkspaceShellProps {
@@ -222,10 +223,32 @@ export function ProjectWorkspaceShell({
       return;
     }
 
-    if (project.source !== "GITHUB") {
-      setFileError(
-        "File preview is not yet available for template-created projects."
+    if (project.source === "CREATED") {
+      const content = getTemplateFileContent(
+        project.template,
+        filePath,
+        project.name
       );
+      if (content !== null) {
+        const size = new TextEncoder().encode(content).length;
+        setFileCache((prev) => ({
+          ...prev,
+          [filePath]: {
+            path: filePath,
+            content,
+            size,
+            isBinary: false,
+            truncated: false,
+          },
+        }));
+      } else {
+        setFileError(`No starter preview found for "${filePath}".`);
+      }
+      return;
+    }
+
+    if (project.source !== "GITHUB") {
+      setFileError("Unable to preview this file source.");
       return;
     }
 

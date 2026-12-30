@@ -119,3 +119,331 @@ export function getProjectTemplate(
 ): ProjectTemplateDefinition | undefined {
   return PROJECT_TEMPLATES.find((template) => template.id === id);
 }
+
+function toPackageSlug(projectName: string): string {
+  const slug = projectName
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "patch-project";
+}
+
+export function getTemplateFileContent(
+  templateId: string | null | undefined,
+  filePath: string,
+  projectName: string
+): string | null {
+  const slug = toPackageSlug(projectName);
+
+  const shared: Record<string, string> = {
+    ".gitignore": `node_modules
+.next
+dist
+build
+.env
+.env.*
+!.env.example
+.DS_Store
+`,
+    "README.md": `# ${projectName}
+
+Starter project created in **PATCH**.
+`,
+  };
+
+  const templates: Record<string, Record<string, string>> = {
+    empty: {
+      ".gitignore": shared[".gitignore"],
+      "README.md": shared["README.md"],
+    },
+    nextjs: {
+      "next.config.ts": `import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  /* config options here */
+};
+
+export default nextConfig;
+`,
+      "package.json": `{
+  "name": "${slug}",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
+`,
+      "tsconfig.json": `{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules"]
+}
+`,
+      "src/app/layout.tsx": `import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "${projectName}",
+  description: "Built with Next.js and PATCH.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+`,
+      "src/app/page.tsx": `export default function HomePage() {
+  return (
+    <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-6 py-16">
+      <h1 className="text-4xl font-semibold tracking-tight">${projectName}</h1>
+      <p className="mt-3 text-base text-neutral-600">
+        Your Next.js App Router starter is ready.
+      </p>
+    </main>
+  );
+}
+`,
+      "src/app/globals.css": `@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #ffffff;
+  color: #111110;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+`,
+      "README.md": `# ${projectName}
+
+Created with the **Next.js** starter in PATCH.
+
+## Scripts
+
+- \`npm run dev\` — Start development server
+- \`npm run build\` — Build for production
+- \`npm run lint\` — Run ESLint
+`,
+    },
+    "react-vite": {
+      "index.html": `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${projectName}</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+`,
+      "vite.config.ts": `import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+});
+`,
+      "package.json": `{
+  "name": "${slug}",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4",
+    "typescript": "^5",
+    "vite": "^6"
+  }
+}
+`,
+      "tsconfig.json": `{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true
+  },
+  "include": ["src"]
+}
+`,
+      "src/main.tsx": `import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import "./index.css";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
+`,
+      "src/App.tsx": `export function App() {
+  return (
+    <main>
+      <h1>${projectName}</h1>
+      <p>Your React + Vite starter is ready.</p>
+    </main>
+  );
+}
+`,
+      "src/index.css": `body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  background: #ffffff;
+  color: #111110;
+}
+`,
+      "README.md": `# ${projectName}
+
+Created with the **React + Vite** starter in PATCH.
+`,
+    },
+    nodejs: {
+      "package.json": `{
+  "name": "${slug}",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4",
+    "typescript": "^5"
+  }
+}
+`,
+      "tsconfig.json": `{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts"]
+}
+`,
+      "src/index.ts": `export function main(): void {
+  console.log("${projectName} is running.");
+}
+
+main();
+`,
+      ".gitignore": shared[".gitignore"],
+      "README.md": `# ${projectName}
+
+Created with the **Node.js** TypeScript starter in PATCH.
+`,
+    },
+    python: {
+      "pyproject.toml": `[project]
+name = "${slug}"
+version = "0.1.0"
+description = "${projectName} starter project"
+requires-python = ">=3.11"
+dependencies = []
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+`,
+      "src/app/__init__.py": `"""${projectName} package."""
+`,
+      "src/app/main.py": `def main() -> None:
+    print("${projectName} is running.")
+
+
+if __name__ == "__main__":
+    main()
+`,
+      ".gitignore": `__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+dist/
+`,
+      "README.md": `# ${projectName}
+
+Created with the **Python** starter in PATCH.
+`,
+    },
+  };
+
+  const selected = templateId ? templates[templateId] : undefined;
+  if (selected && filePath in selected) {
+    return selected[filePath];
+  }
+  return shared[filePath] ?? null;
+}
