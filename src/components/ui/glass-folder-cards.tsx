@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 export interface GlassFolderSheet {
   name: string;
   meta?: string;
+  icon?: React.ReactNode;
 }
 
 export interface GlassFolderProps {
@@ -200,8 +201,11 @@ export function GlassFolder({
                     className="absolute top-0 flex h-[68px] flex-col justify-start rounded-t-[13px] border border-[#111110]/10 px-3 pt-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-mono text-[10.5px] font-medium text-[#111110]/85">
-                        {sheet.name}
+                      <span className="flex min-w-0 items-center gap-1.5 font-mono text-[10.5px] font-medium text-[#111110]/85">
+                        {sheet.icon ? (
+                          <span className="shrink-0">{sheet.icon}</span>
+                        ) : null}
+                        <span className="truncate">{sheet.name}</span>
                       </span>
                       {sheet.meta ? (
                         <span className="shrink-0 font-mono text-[9.5px] text-[#5c5b55]">

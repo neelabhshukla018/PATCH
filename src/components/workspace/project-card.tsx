@@ -14,6 +14,10 @@ import {
   type GlassFolderSheet,
 } from "@/components/ui/glass-folder-cards";
 import { AnimatedButton } from "@/components/ui/animated-button";
+import {
+  ExplorerFileIcon,
+  LanguageIcon,
+} from "@/components/workspace/file-icons";
 import type { ProjectDTO, ProjectSourceType } from "@/lib/project-types";
 
 interface ProjectCardProps {
@@ -77,6 +81,7 @@ function buildFolderSheets(project: ProjectDTO): GlassFolderSheet[] {
     .slice(0, 3)
     .map((node) => ({
       name: node.name,
+      icon: <ExplorerFileIcon name={node.name} className="h-3.5 w-3.5 shrink-0" />,
       meta: node.size
         ? node.size < 1024
           ? `${node.size} B`
@@ -89,14 +94,30 @@ function buildFolderSheets(project: ProjectDTO): GlassFolderSheet[] {
   const fallback: GlassFolderSheet[] = [];
   if (project.configFiles?.length) {
     for (const file of project.configFiles.slice(0, 2)) {
-      fallback.push({ name: file, meta: "config" });
+      fallback.push({
+        name: file,
+        icon: <ExplorerFileIcon name={file} className="h-3.5 w-3.5 shrink-0" />,
+        meta: "config",
+      });
     }
   }
   if (fallback.length === 0) {
     fallback.push(
-      { name: "README.md", meta: "docs" },
-      { name: "package.json", meta: "config" },
-      { name: "src/app", meta: "dir" }
+      {
+        name: "README.md",
+        icon: <ExplorerFileIcon name="README.md" className="h-3.5 w-3.5 shrink-0" />,
+        meta: "docs",
+      },
+      {
+        name: "package.json",
+        icon: <ExplorerFileIcon name="package.json" className="h-3.5 w-3.5 shrink-0" />,
+        meta: "config",
+      },
+      {
+        name: "src/app",
+        icon: <ExplorerFileIcon name="page.tsx" className="h-3.5 w-3.5 shrink-0" />,
+        meta: "dir",
+      }
     );
   }
   return fallback.slice(0, 3);
@@ -109,9 +130,10 @@ export function ProjectCard({
   deleting,
 }: ProjectCardProps) {
   const sourceMeta = getSourceMeta(project.source);
-  const stackLabel = [project.framework, project.primaryLanguage]
-    .filter((item, idx, arr) => Boolean(item) && arr.indexOf(item) === idx)
-    .join(" · ");
+  const technologies = [project.framework, project.primaryLanguage].filter(
+    (item, idx, arr): item is string =>
+      Boolean(item) && arr.indexOf(item) === idx
+  );
   const activityDate = project.lastOpenedAt || project.updatedAt;
   const sheets = buildFolderSheets(project);
 
@@ -164,13 +186,16 @@ export function ProjectCard({
                 : "Initialized workspace project.")}
         </p>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] text-[#3f3e39]">
-          {stackLabel && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#111110] transition-transform duration-300 group-hover:scale-125" />
-              {stackLabel}
+        <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#3f3e39]">
+          {technologies.map((tech) => (
+            <span
+              key={tech}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#111110]/10 bg-white/65 px-2.5 py-0.5 font-medium text-[#111110]/90"
+            >
+              <LanguageIcon language={tech} className="h-3.5 w-3.5 shrink-0" />
+              {tech}
             </span>
-          )}
+          ))}
           {project.selectedBranch && (
             <span className="inline-flex items-center gap-1 text-[#5c5b55]">
               <GitBranch className="h-3 w-3" />

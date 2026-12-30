@@ -362,6 +362,45 @@ export function LanguageIcon({
     return <ExplorerFileIcon name={LANGUAGE_FILE_MAP[key]} className={className} />;
   }
 
+  if (key === "next.js" || key === "nextjs" || key === "next") {
+    return <ExplorerFileIcon name="next.config.ts" className={className} />;
+  }
+
+  if (key === "react" || key === "react.js" || key === "reactjs") {
+    return <ExplorerFileIcon name="Component.tsx" className={className} />;
+  }
+
+  if (key === "tailwind" || key === "tailwindcss" || key === "tailwind css") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <path
+          d="M8 3.6c-2 0-3.2 1-3.7 3 .7-1 1.6-1.3 2.7-1 .6.1 1 .6 1.5 1.1.8.8 1.7 1.7 3.5 1.7 2 0 3.2-1 3.7-3-.7 1-1.6 1.3-2.7 1-.6-.1-1-.6-1.5-1.1-.8-.8-1.7-1.7-3.5-1.7zM4.3 8.2c-2 0-3.2 1-3.7 3 .7-1 1.6-1.3 2.7-1 .6.1 1 .6 1.5 1.1.8.8 1.7 1.7 3.5 1.7 2 0 3.2-1 3.7-3-.7 1-1.6 1.3-2.7 1-.6-.1-1-.6-1.5-1.1-.8-.8-1.7-1.7-3.5-1.7z"
+          fill="#06b6d4"
+        />
+      </svg>
+    );
+  }
+
+  if (key === "vite" || key === "vitejs") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <path d="M14.2 3.1L8.4 13.5a.4.4 0 01-.7 0L1.8 3.1a.4.4 0 01.4-.6l5.8 1a.4.4 0 00.1 0l5.7-1a.4.4 0 01.4.6z" fill="#646cff" />
+        <path d="M10.7 1.8L6.5 2.6a.2.2 0 00-.2.2l-.3 4.3a.2.2 0 00.2.2l1.2-.3a.2.2 0 01.3.2l-.4 1.8a.2.2 0 00.3.2l.7-.2a.2.2 0 01.3.2l-.6 2.8c0 .2.2.3.3.1l3.1-6.2a.2.2 0 00-.2-.3l-1.2.2a.2.2 0 01-.2-.3l.8-2.7a.2.2 0 00-.2-.2z" fill="#ffd62e" />
+      </svg>
+    );
+  }
+
+  if (key === "node" || key === "node.js" || key === "nodejs" || key === "express") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <polygon points="8,1.2 13.9,4.6 13.9,11.4 8,14.8 2.1,11.4 2.1,4.6" fill="#539e43" />
+        <text x="8" y="10.4" textAnchor="middle" fontSize="6" fontWeight="700" fill="#fff" fontFamily="ui-sans-serif, system-ui, sans-serif">
+          JS
+        </text>
+      </svg>
+    );
+  }
+
   if (key === "html") {
     return (
       <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
