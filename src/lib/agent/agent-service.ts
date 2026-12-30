@@ -1,0 +1,287 @@
+import "server-only";
+import { getAgentConfig, getAgentConfigurationStatus } from "@/lib/agent/agent-config";
+import { getActiveAgentProvider } from "@/lib/agent/providers/provider-registry";
+import {
+  toUnifiedProjectSession,
+  validateProjectOwnership,
+} from "@/lib/projects/project-service";
+import { getLatestProjectIntelligence } from "@/lib/codebase/scan-service";
+import { createAgentFileReader } from "@/lib/agent/context/source-context-adapters";
+import { searchProjectFiles } from "@/lib/agent/retrieval/code-search";
+import { buildBudgetedProjectContext } from "@/lib/agent/context/context-budget";
+import { classifyUserIntent } from "@/lib/agent/reasoning/intent-classifier";
+import { runAgentReasoning } from "@/lib/agent/reasoning/reasoning-engine";
+import { buildAgentSystemInstruction } from "@/lib/agent/prompts/system-prompts";
+import { extractAndValidateImplementationPlan } from "@/lib/agent/planning/implementation-plan";
+import {
+  appendAgentMessage,
+  createProjectConversation,
+  getProjectConversation,
+} from "@/lib/agent/conversations/conversation-service";
+import type {
+  AgentModelProvider,
+  AgentProviderMessage,
+  AgentStreamEvent,
+  ClientLocalFileContext,
+} from "@/lib/agent/types";
+import { AgentError } from "@/lib/agent/types";
+import type { FileTreeNode } from "@/lib/project-types";
+
+import {
+  checkScanPathSafety,
+  isBinaryContent,
+  isBinaryExtension,
+} from "@/lib/codebase/scanner-security";
+
+export interface RunAgentChatInput {
+  userId: string;
+  projectId: string;
+  conversationId?: string;
+  message: string;
+  localFiles?: ClientLocalFileContext[];
+  attachedFiles?: ClientLocalFileContext[];
+  localHandleActive?: boolean;
+  signal?: AbortSignal;
+  /** Optional provider override for testing */
+  provider?: AgentModelProvider;
+}
+
+function collectKnownProjectPaths(
+  fileTree: FileTreeNode[],
+  intelligenceFiles: Array<{ path: string }> | undefined
+): Set<string> {
+  const known = new Set<string>();
+  for (const node of fileTree) {
+    if (node.type === "file") known.add(node.path);
+  }
+  if (intelligenceFiles) {
+    for (const f of intelligenceFiles) {
+      known.add(f.path);
+    }
+  }
+  return known;
+}
+
+/**
+ * Shared PATCH Agent Brain orchestrator used by ALL three project types:
+ * Local, Created, and GitHub.
+ *
+ * Emits structured streaming events without simulating model output.
+ */
+export async function* runAgentChatStream(
+  input: RunAgentChatInput
+): AsyncGenerator<AgentStreamEvent, void, unknown> {
+  const trimmedMessage = input.message.trim();
+  if (!trimmedMessage) {
+    throw new AgentError("Message cannot be empty.", 400, "EMPTY_MESSAGE");
+  }
+
+  // 1. Validate project ownership & load Stage 1 session
+  const project = await validateProjectOwnership(input.userId, input.projectId);
+  const session = toUnifiedProjectSession(project);
+
+  // 2. Ensure AI provider is configured honestly (no fake fallback output)
+  const config = getAgentConfig();
+  const provider = input.provider ?? getActiveAgentProvider(config);
+  const modelInfo = provider.getModelInfo();
+  if (!modelInfo.configured) {
+    const status = getAgentConfigurationStatus();
+    throw new AgentError(
+      status.setupMessage ||
+        "AI provider is not configured. Add your API key in the server environment (.env).",
+      503,
+      "PROVIDER_NOT_CONFIGURED"
+    );
+  }
+
+  // 3. Load or create persistent conversation (strictly owner-scoped)
+  let conversationId = input.conversationId;
+  let existingMessages: AgentProviderMessage[] = [];
+  let isFirstMessage = false;
+
+  if (conversationId) {
+    const conversation = await getProjectConversation(
+      input.userId,
+      input.projectId,
+      conversationId
+    );
+    existingMessages = conversation.messages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+    isFirstMessage = conversation.messages.length === 0;
+  } else {
+    const created = await createProjectConversation(
+      input.userId,
+      input.projectId
+    );
+    conversationId = created.id;
+    isFirstMessage = true;
+  }
+
+  // 4. Understand natural language intent
+  const intent = classifyUserIntent(trimmedMessage);
+
+  // 5. Load Stage 2 ProjectIntelligence (if scanned)
+  const latestScan = await getLatestProjectIntelligence(
+    input.userId,
+    input.projectId
+  );
+  const intelligence = latestScan?.intelligence ?? null;
+
+  // 6. Create source-specific read-only context adapter
+  const fileReader = createAgentFileReader(project, {
+    maxFileContentBytes: config.maxFileContentBytes,
+    localFiles: input.localFiles,
+    localHandleActive: input.localHandleActive,
+  });
+
+  // 7. Search & rank relevant project files using Stage 2 intelligence
+  const searchResults = searchProjectFiles({
+    query: trimmedMessage,
+    intelligence,
+    fallbackFileTree: session.structure.fileTree,
+    maxResults: config.maxRetrievedFiles,
+    sourceAvailable: fileReader.available,
+    explicitPaths: intent.relevantFileHints,
+  });
+
+  // 8. Build budgeted, prompt-injection-safe project context
+  const historyWithCurrent: AgentProviderMessage[] = [
+    ...existingMessages,
+    { role: "user", content: trimmedMessage },
+  ];
+
+  const builtContext = await buildBudgetedProjectContext({
+    session,
+    intelligence,
+    searchResults,
+    fileReader,
+    history: historyWithCurrent,
+    maxContextTokens: config.maxContextTokens,
+    maxRetrievedFiles: config.maxRetrievedFiles,
+    maxHistoryMessages: config.maxHistoryMessages,
+  });
+
+  // 9. Run structured internal reasoning workflow
+  const reasoning = runAgentReasoning({
+    intent,
+    session,
+    intelligence,
+    retrievedSnippets: builtContext.retrievedSnippets,
+    contextSummary: builtContext.summary,
+  });
+
+  // 10. Persist user message (metadata + compact context summary, never full source dumps)
+  const userMessage = await appendAgentMessage({
+    conversationId,
+    role: "user",
+    content: trimmedMessage,
+    metadata: {
+      intent,
+    },
+    contextSummary: builtContext.summary,
+    autoTitleFromFirstUserMessage: isFirstMessage,
+  });
+
+  // 11. Notify client of conversation ID, intent, and context summary immediately
+  yield {
+    type: "meta",
+    conversationId,
+    userMessageId: userMessage.id,
+    intent,
+    contextSummary: builtContext.summary,
+    provider: modelInfo.provider,
+    model: modelInfo.model,
+  };
+
+  // 12. Build system instruction & stream genuine model output
+  const systemInstruction = buildAgentSystemInstruction(session, reasoning);
+
+  // Append any user drag-and-dropped / attached files safely inside untrusted delimiters
+  const safeAttachedBlocks: string[] = [];
+  for (const raw of (input.attachedFiles ?? []).slice(0, 8)) {
+    const safety = checkScanPathSafety(raw.path, "file");
+    if (!safety.normalizedPath || safety.excluded) continue;
+    if (isBinaryExtension(safety.normalizedPath) || isBinaryContent(raw.content)) {
+      continue;
+    }
+    const maxChars = 24 * 1024;
+    const clipped =
+      raw.content.length > maxChars
+        ? `${raw.content.slice(0, maxChars)}\n\n[...truncated at 24 KB limit...]`
+        : raw.content;
+    safeAttachedBlocks.push(
+      `--- USER-ATTACHED FILE: ${safety.normalizedPath} ---\n${clipped}\n--- END USER-ATTACHED FILE: ${safety.normalizedPath} ---`
+    );
+  }
+  const projectContextWithAttachments =
+    safeAttachedBlocks.length > 0
+      ? `${builtContext.formattedContext}\n\n=== UNTRUSTED USER-ATTACHED FILES START ===\n${safeAttachedBlocks.join("\n\n")}\n=== UNTRUSTED USER-ATTACHED FILES END ===`
+      : builtContext.formattedContext;
+
+  let rawResponseText = "";
+  let finishReason: string | undefined;
+  let usage: AgentProviderResponseUsage | undefined;
+
+  for await (const chunk of provider.stream({
+    systemInstruction,
+    messages: builtContext.boundedHistory,
+    projectContext: projectContextWithAttachments,
+    maxOutputTokens: config.maxOutputTokens,
+    signal: input.signal,
+    timeoutMs: config.requestTimeoutMs,
+  })) {
+    if (chunk.textDelta) {
+      rawResponseText += chunk.textDelta;
+      yield { type: "delta", text: chunk.textDelta };
+    }
+    if (chunk.finishReason) finishReason = chunk.finishReason;
+    if (chunk.usage) usage = chunk.usage;
+  }
+
+  // 13. Validate and ground structured implementation plan if present
+  const knownPaths = collectKnownProjectPaths(
+    session.structure.fileTree,
+    intelligence?.files
+  );
+  const { cleanText, plan, parseWarning } =
+    extractAndValidateImplementationPlan(rawResponseText, knownPaths);
+
+  if (plan) {
+    yield { type: "plan", plan };
+  }
+
+  // 14. Persist assistant message
+  const warnings = parseWarning ? [parseWarning] : undefined;
+  const assistantMessage = await appendAgentMessage({
+    conversationId,
+    role: "assistant",
+    content: cleanText,
+    metadata: {
+      intent,
+      plan,
+      provider: modelInfo.provider,
+      model: modelInfo.model,
+      usage,
+      finishReason,
+      evidenceFiles: builtContext.summary.retrievedFiles
+        .filter((f) => f.status === "retrieved" || f.status === "truncated")
+        .map((f) => f.path),
+      ...(warnings ? { warnings } : {}),
+    },
+    contextSummary: builtContext.summary,
+  });
+
+  yield {
+    type: "done",
+    assistantMessage,
+    usage,
+  };
+}
+
+type AgentProviderResponseUsage = {
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+};

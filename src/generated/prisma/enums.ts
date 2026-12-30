@@ -37,3 +37,12 @@ export const ProjectScanCompleteness = {
 } as const
 
 export type ProjectScanCompleteness = (typeof ProjectScanCompleteness)[keyof typeof ProjectScanCompleteness]
+
+
+export const AgentMessageRole = {
+  SYSTEM: 'SYSTEM',
+  USER: 'USER',
+  ASSISTANT: 'ASSISTANT'
+} as const
+
+export type AgentMessageRole = (typeof AgentMessageRole)[keyof typeof AgentMessageRole]

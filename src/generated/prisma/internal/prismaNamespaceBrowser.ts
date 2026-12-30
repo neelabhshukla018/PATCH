@@ -59,7 +59,9 @@ export const ModelName = {
   GitHubInstallation: 'GitHubInstallation',
   Project: 'Project',
   ProjectFile: 'ProjectFile',
-  ProjectScan: 'ProjectScan'
+  ProjectScan: 'ProjectScan',
+  AgentConversation: 'AgentConversation',
+  AgentMessage: 'AgentMessage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -232,6 +234,31 @@ export const ProjectScanScalarFieldEnum = {
 } as const
 
 export type ProjectScanScalarFieldEnum = (typeof ProjectScanScalarFieldEnum)[keyof typeof ProjectScanScalarFieldEnum]
+
+
+export const AgentConversationScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  title: 'title',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentConversationScalarFieldEnum = (typeof AgentConversationScalarFieldEnum)[keyof typeof AgentConversationScalarFieldEnum]
+
+
+export const AgentMessageScalarFieldEnum = {
+  id: 'id',
+  conversationId: 'conversationId',
+  role: 'role',
+  content: 'content',
+  metadata: 'metadata',
+  contextSummary: 'contextSummary',
+  createdAt: 'createdAt'
+} as const
+
+export type AgentMessageScalarFieldEnum = (typeof AgentMessageScalarFieldEnum)[keyof typeof AgentMessageScalarFieldEnum]
 
 
 export const SortOrder = {

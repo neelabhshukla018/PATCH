@@ -52,7 +52,13 @@ function createPrismaClient(pool: Pool): PrismaClient {
 const pgPool = globalForPrisma.pgPool ?? createPgPool();
 
 const hasCurrentModels = (client: PrismaClient | undefined): client is PrismaClient =>
-  Boolean(client && "project" in client && "gitHubInstallation" in client);
+  Boolean(
+    client &&
+      "project" in client &&
+      "gitHubInstallation" in client &&
+      "projectScan" in client &&
+      "agentConversation" in client
+  );
 
 export const prisma = hasCurrentModels(globalForPrisma.prisma)
   ? globalForPrisma.prisma

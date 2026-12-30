@@ -21,7 +21,6 @@ import {
   Save,
   ScanSearch,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -33,6 +32,7 @@ import {
 } from "@/components/workspace/file-icons";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import { CodebaseIntelligencePanel } from "@/components/workspace/codebase-intelligence-panel";
+import { AgentPanel } from "@/components/workspace/agent-panel";
 import { EditorContentSkeleton } from "@/components/skeletons";
 import { useAnimatedToast } from "@/components/ui/animated-toast";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
@@ -950,7 +950,14 @@ export function ProjectWorkspaceShell({
       return (
         <div
           key={node.path}
-          className={`group flex items-center rounded-lg transition-colors ${
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.setData("application/x-patch-file", node.path);
+            e.dataTransfer.setData("text/plain", node.path);
+            e.dataTransfer.effectAllowed = "copy";
+          }}
+          title={`Click to open or drag "${node.path}" into PATCH Agent`}
+          className={`group flex cursor-grab items-center rounded-lg transition-colors active:cursor-grabbing ${
             isActive ? "bg-[#111110] text-[#faf9f6]" : "hover:bg-[#f3f2ed]"
           }`}
         >
@@ -1098,7 +1105,7 @@ export function ProjectWorkspaceShell({
       </div>
 
       {/* 3-pane Workspace */}
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 gap-4 px-4 py-4 sm:px-6 lg:h-[calc(100vh-146px)] lg:grid-cols-[270px_minmax(0,1fr)_300px] lg:px-8">
+      <main className="mx-auto grid w-full max-w-[1800px] flex-1 gap-4 px-4 py-4 sm:px-6 lg:h-[calc(100vh-146px)] lg:grid-cols-[260px_minmax(0,1fr)_420px] xl:grid-cols-[270px_minmax(0,1fr)_480px] lg:px-8">
         {/* Pane 1: Collapsible File Explorer */}
         <section
           aria-label="File explorer"
@@ -1611,36 +1618,87 @@ export function ProjectWorkspaceShell({
         </section>
 
         {/* Pane 3: AI Agent Panel */}
-        <section
-          aria-label="AI coding agent panel"
-          className="flex flex-col overflow-hidden rounded-[20px] border border-[#e8e6df] bg-white"
-        >
-          <div className="flex items-center justify-between border-b border-[#f0eee8] px-4 py-3">
-            <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#111110]">
-              <Sparkles className="h-3.5 w-3.5 text-[#5c5b55]" />
-              PATCH Agent
-            </div>
-            <span className="rounded-full bg-[#ddf272]/60 px-2 py-0.5 font-mono text-[10px] font-medium text-[#2b3407]">
-              Coming next
-            </span>
-          </div>
+        <AgentPanel
+          project={project}
+          entries={entries}
+          onOpenFile={(filePath) => void handleOpenFile(filePath)}
+          onResolveWorkspaceFile={async (filePath) => {
+            const cached = fileCache[filePath];
+            if (cached) {
+              if (cached.isBinary) {
+                return { ok: false, error: `${filePath} is a binary file.` };
+              }
+              return {
+                ok: true,
+                file: {
+                  path: cached.path,
+                  content: cached.content.slice(0, 24 * 1024),
+                  truncated: cached.truncated || cached.content.length > 24 * 1024,
+                  size: cached.size,
+                },
+              };
+            }
 
-          <div className="flex flex-1 flex-col justify-between gap-4 p-5">
-            <div className="space-y-3">
-              <p className="text-[13.5px] font-medium text-[#111110]">
-                Context-aware coding partner
-              </p>
-              <p className="text-[13px] leading-relaxed text-[#5c5b55]">
-                The AI coding agent panel will mount here with repository graph
-                awareness, task planning, and verified patch diffs.
-              </p>
-            </div>
+            if (project.source === "LOCAL") {
+              const res = await readLocalProjectFile(project.id, filePath);
+              if (res.status === "ok") {
+                if (res.file.isBinary) {
+                  return { ok: false, error: `${filePath} is a binary file.` };
+                }
+                return {
+                  ok: true,
+                  file: {
+                    path: res.file.path,
+                    content: res.file.content.slice(0, 24 * 1024),
+                    truncated:
+                      res.file.truncated || res.file.content.length > 24 * 1024,
+                    size: res.file.size,
+                  },
+                };
+              }
+              if (res.status === "needs_reconnect") {
+                return {
+                  ok: false,
+                  error: `Reconnect your local folder to attach ${filePath}.`,
+                };
+              }
+              return { ok: false, error: res.error };
+            }
 
-            <div className="rounded-2xl border border-[#e8e6df] bg-[#faf9f6] p-3.5 font-mono text-[11.5px] text-[#8b8980]">
-              Read-only viewer active. Agent editing is the next milestone.
-            </div>
-          </div>
-        </section>
+            try {
+              const params = new URLSearchParams({ path: filePath });
+              const res = await fetch(
+                `/api/projects/${project.id}/file?${params.toString()}`,
+                { cache: "no-store" }
+              );
+              const data = (await res.json().catch(() => null)) as {
+                file?: LoadedFile;
+                error?: string;
+              } | null;
+              if (!res.ok || !data?.file) {
+                return {
+                  ok: false,
+                  error: data?.error || `Unable to read ${filePath}.`,
+                };
+              }
+              if (data.file.isBinary) {
+                return { ok: false, error: `${filePath} is a binary file.` };
+              }
+              return {
+                ok: true,
+                file: {
+                  path: data.file.path,
+                  content: data.file.content.slice(0, 24 * 1024),
+                  truncated:
+                    data.file.truncated || data.file.content.length > 24 * 1024,
+                  size: data.file.size,
+                },
+              };
+            } catch {
+              return { ok: false, error: `Network error reading ${filePath}.` };
+            }
+          }}
+        />
       </main>
     </div>
   );

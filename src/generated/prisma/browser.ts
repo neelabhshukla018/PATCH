@@ -62,3 +62,13 @@ export type ProjectFile = Prisma.ProjectFileModel
  * 
  */
 export type ProjectScan = Prisma.ProjectScanModel
+/**
+ * Model AgentConversation
+ * 
+ */
+export type AgentConversation = Prisma.AgentConversationModel
+/**
+ * Model AgentMessage
+ * 
+ */
+export type AgentMessage = Prisma.AgentMessageModel
