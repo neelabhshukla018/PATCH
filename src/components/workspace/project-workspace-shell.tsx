@@ -34,11 +34,13 @@ import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-m
 import {
   createLocalProjectEntry,
   deleteLocalProjectEntry,
+  hasActiveLocalHandle,
   readLocalProjectFile,
   requestSavedLocalHandlePermission,
   setLocalProjectFiles,
   setLocalProjectHandle,
   writeLocalProjectFile,
+  writeProjectSnapshotToFolder,
 } from "@/lib/local-file-store";
 import {
   classifyDirectoryPickerError,
@@ -163,6 +165,8 @@ export function ProjectWorkspaceShell({
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savingPath, setSavingPath] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [syncingLocal, setSyncingLocal] = useState(false);
+  const [syncedFolderName, setSyncedFolderName] = useState<string | null>(null);
   const [creatingMode, setCreatingMode] = useState<"file" | "dir" | null>(null);
   const [creatingPath, setCreatingPath] = useState("");
   const [creatingBusy, setCreatingBusy] = useState(false);
@@ -574,6 +578,11 @@ export function ProjectWorkspaceShell({
         setFileError(null);
       }
 
+      // Mirror new entry to linked local folder if user synced this project
+      if (hasActiveLocalHandle(project.id)) {
+        void createLocalProjectEntry(project.id, data.createdPath, creatingMode);
+      }
+
       setCreatingMode(null);
       setCreatingPath("");
     } catch {
@@ -653,6 +662,12 @@ export function ProjectWorkspaceShell({
       if (data.fileTree) {
         setEntries(data.fileTree);
       }
+
+      // Mirror save to linked local folder if user synced this project
+      if (hasActiveLocalHandle(project.id)) {
+        void writeLocalProjectFile(project.id, filePath, nextContent);
+      }
+
       setSavedNotice(filePath);
       window.setTimeout(() => {
         setSavedNotice((curr) => (curr === filePath ? null : curr));
@@ -737,6 +752,11 @@ export function ProjectWorkspaceShell({
 
       setEntries(data.fileTree);
 
+      // Mirror delete to linked local folder if user synced this project
+      if (hasActiveLocalHandle(project.id)) {
+        void deleteLocalProjectEntry(project.id, targetPath, type);
+      }
+
       setOpenTabs((prev) => {
         const next = prev.filter((p) => !matchesDeleted(p));
         if (activeTab !== "__overview__" && matchesDeleted(activeTab)) {
@@ -764,6 +784,59 @@ export function ProjectWorkspaceShell({
       setTreeError("Network error while deleting entry.");
     } finally {
       setDeletingPath(null);
+    }
+  };
+
+  const handleSyncToLocalFolder = async () => {
+    setFileError(null);
+    const win = window as unknown as DirectoryPickerWindow;
+    if (
+      !window.isSecureContext ||
+      typeof win.showDirectoryPicker !== "function"
+    ) {
+      setFileError(
+        "Saving directly to a local folder requires the File System Access API (Chrome, Edge, Arc, or Brave with brave://flags/#file-system-access-api enabled)."
+      );
+      return;
+    }
+
+    let dirHandle;
+    try {
+      dirHandle = await win.showDirectoryPicker({ mode: "readwrite" });
+    } catch (err) {
+      const message = classifyDirectoryPickerError(err);
+      if (message) setFileError(message);
+      return;
+    }
+
+    setSyncingLocal(true);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/file?all=true`, {
+        cache: "no-store",
+      });
+      const data = (await res.json().catch(() => null)) as {
+        dirs?: string[];
+        files?: { path: string; content: string }[];
+        error?: string;
+      } | null;
+
+      if (!res.ok || !data?.files) {
+        setFileError(data?.error || "Unable to fetch project files for sync.");
+        return;
+      }
+
+      const result = await writeProjectSnapshotToFolder(
+        project.id,
+        dirHandle,
+        data.dirs ?? [],
+        data.files
+      );
+      setSyncedFolderName(result.folderName);
+    } catch (err) {
+      const message = classifyDirectoryPickerError(err);
+      if (message) setFileError(message);
+    } finally {
+      setSyncingLocal(false);
     }
   };
 
@@ -950,6 +1023,40 @@ export function ProjectWorkspaceShell({
           </div>
 
           <div className="flex items-center gap-2">
+            {project.source === "CREATED" && (
+              <button
+                type="button"
+                onClick={() => void handleSyncToLocalFolder()}
+                disabled={syncingLocal}
+                title={
+                  syncedFolderName
+                    ? `Synced to "${syncedFolderName}" — click to re-sync or pick another folder`
+                    : "Write all project files to a folder on your computer"
+                }
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors disabled:opacity-60 ${
+                  syncedFolderName
+                    ? "border-[#cce25c]/80 bg-[#edf5e4] text-[#3f6b18] hover:bg-[#e3efd5]"
+                    : "border-[#e4e2da] bg-white text-[#111110] hover:bg-[#f3f2ed]"
+                }`}
+              >
+                {syncingLocal ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Syncing...
+                  </>
+                ) : syncedFolderName ? (
+                  <>
+                    <Check className="h-3 w-3" />
+                    Synced to {syncedFolderName}
+                  </>
+                ) : (
+                  <>
+                    <FolderOpen className="h-3 w-3 text-[#5c5b55]" />
+                    Save to local folder
+                  </>
+                )}
+              </button>
+            )}
             {project.repoUrl && (
               <a
                 href={project.repoUrl}

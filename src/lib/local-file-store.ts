@@ -214,6 +214,57 @@ export function hasActiveLocalSource(projectId: string): boolean {
   return memoryStore.has(projectId);
 }
 
+export function hasActiveLocalHandle(projectId: string): boolean {
+  const source = memoryStore.get(projectId);
+  return source?.kind === "handle";
+}
+
+export async function writeProjectSnapshotToFolder(
+  projectId: string,
+  rootHandle: FileSystemDirectoryHandleLike,
+  dirs: string[],
+  files: { path: string; content: string }[]
+): Promise<{ writtenCount: number; folderName: string }> {
+  const dirHandle = rootHandle as FileSystemDirectoryHandleWithRead;
+
+  for (const dirPath of dirs) {
+    const normalized = normalizeLocalPath(dirPath);
+    if (!normalized) continue;
+    let current = dirHandle;
+    for (const seg of normalized.split("/")) {
+      current = await current.getDirectoryHandle(seg, { create: true });
+    }
+  }
+
+  let writtenCount = 0;
+  for (const file of files) {
+    const normalized = normalizeLocalPath(file.path);
+    if (!normalized) continue;
+    const parts = normalized.split("/");
+    const fileName = parts[parts.length - 1];
+    if (isSensitiveFileName(fileName)) continue;
+
+    let current = dirHandle;
+    for (let i = 0; i < parts.length - 1; i++) {
+      current = await current.getDirectoryHandle(parts[i], { create: true });
+    }
+
+    const fileHandle = await current.getFileHandle(fileName, { create: true });
+    if (!fileHandle.createWritable) {
+      throw new Error(
+        "Your browser does not support writing files via createWritable()."
+      );
+    }
+    const writable = await fileHandle.createWritable();
+    await writable.write(file.content);
+    await writable.close();
+    writtenCount += 1;
+  }
+
+  setLocalProjectHandle(projectId, rootHandle);
+  return { writtenCount, folderName: rootHandle.name };
+}
+
 export async function checkSavedLocalHandle(
   projectId: string
 ): Promise<{ exists: boolean; folderName?: string; granted: boolean }> {

@@ -113,11 +113,7 @@ export async function GET(request: Request, context: RouteContext) {
     }
 
     const url = new URL(request.url);
-    const rawPath = url.searchParams.get("path")?.trim() ?? "";
-    const filePath = normalizeRelativePath(rawPath);
-    if (!filePath) {
-      return NextResponse.json({ error: "Invalid file path." }, { status: 400 });
-    }
+    const fetchAll = url.searchParams.get("all") === "true";
 
     const project = await prisma.project.findFirst({
       where: {
@@ -131,6 +127,46 @@ export async function GET(request: Request, context: RouteContext) {
 
     if (!project) {
       return NextResponse.json({ error: "Project not found." }, { status: 404 });
+    }
+
+    if (fetchAll && project.source === "CREATED") {
+      const tree = Array.isArray(project.fileTree)
+        ? (project.fileTree as unknown as FileTreeNode[])
+        : [];
+
+      const storedFiles = await prisma.projectFile.findMany({
+        where: { projectId: project.id },
+        select: { path: true, content: true, size: true },
+      });
+      const storedMap = new Map(storedFiles.map((f) => [f.path, f]));
+
+      const dirs = tree.filter((n) => n.type === "dir").map((n) => n.path);
+      const files: { path: string; content: string; size: number }[] = [];
+
+      for (const node of tree) {
+        if (node.type !== "file") continue;
+        const stored = storedMap.get(node.path);
+        if (stored) {
+          files.push(stored);
+        } else {
+          const fallback =
+            getTemplateFileContent(project.template, node.path, project.name) ??
+            "";
+          files.push({
+            path: node.path,
+            content: fallback,
+            size: Buffer.byteLength(fallback, "utf8"),
+          });
+        }
+      }
+
+      return NextResponse.json({ dirs, files });
+    }
+
+    const rawPath = url.searchParams.get("path")?.trim() ?? "";
+    const filePath = normalizeRelativePath(rawPath);
+    if (!filePath) {
+      return NextResponse.json({ error: "Invalid file path." }, { status: 400 });
     }
 
     if (project.source === "CREATED") {
