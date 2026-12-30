@@ -41,9 +41,13 @@ const createProjectSchema = z.discriminatedUnion("source", [
       .min(1, "Folder name is required.")
       .max(255),
     primaryLanguage: z.string().trim().max(60).optional().nullable(),
+    languages: z
+      .record(z.string().trim().max(60), z.number().int().nonnegative())
+      .optional()
+      .nullable(),
     framework: z.string().trim().max(60).optional().nullable(),
     packageManager: z.string().trim().max(40).optional().nullable(),
-    configFiles: z.array(z.string().trim().max(120)).max(50).optional(),
+    configFiles: z.array(z.string().trim().max(120)).max(100).optional(),
     fileTree: z
       .array(
         z.object({
@@ -53,7 +57,7 @@ const createProjectSchema = z.discriminatedUnion("source", [
           size: z.number().int().nonnegative().optional(),
         })
       )
-      .max(200)
+      .max(1000)
       .optional(),
   }),
 ]);
@@ -136,18 +140,19 @@ export async function POST(request: Request) {
     }
 
     const overviewParts = [
-      `Registered local folder "${data.localFolderName}" via browser File System Access API.`,
-      "Access is read-only and scoped to your explicit browser folder selection; continuous sync requires the future PATCH local agent.",
+      `Registered local folder "${data.localFolderName}" in read-only mode.`,
+      "Access is scoped to your explicit browser folder selection; continuous syncing and editing require the future PATCH local agent.",
+      "Sensitive files (.env, private keys) and build/dependency folders (.git, node_modules, .next, dist, build) are excluded from analysis.",
     ];
     if (data.primaryLanguage) {
-      overviewParts.push(`Detected language: ${data.primaryLanguage}.`);
+      overviewParts.push(`Primary language: ${data.primaryLanguage}.`);
     }
     if (data.framework) {
       overviewParts.push(`Detected framework: ${data.framework}.`);
     }
     if (data.configFiles && data.configFiles.length > 0) {
       overviewParts.push(
-        `Top-level config files: ${data.configFiles.slice(0, 6).join(", ")}.`
+        `Detected config files: ${data.configFiles.slice(0, 8).join(", ")}.`
       );
     }
 
@@ -159,6 +164,9 @@ export async function POST(request: Request) {
         source: "LOCAL",
         localFolderName: data.localFolderName,
         primaryLanguage: data.primaryLanguage ?? null,
+        languages: data.languages
+          ? (data.languages as unknown as Prisma.InputJsonValue)
+          : undefined,
         framework: data.framework ?? null,
         packageManager: data.packageManager ?? null,
         configFiles: (data.configFiles ?? []) as unknown as Prisma.InputJsonValue,

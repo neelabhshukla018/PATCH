@@ -1,0 +1,431 @@
+"use client";
+
+import {
+  isSensitiveFileName,
+  type FileSystemDirectoryHandleLike,
+} from "@/lib/local-project-scanner";
+
+export interface LocalFileResult {
+  path: string;
+  content: string;
+  size: number;
+  isBinary: boolean;
+  truncated: boolean;
+}
+
+export type LocalFileReadResponse =
+  | { status: "ok"; file: LocalFileResult }
+  | {
+      status: "needs_reconnect";
+      hasSavedHandle: boolean;
+      folderName?: string;
+    }
+  | { status: "error"; error: string };
+
+interface FileSystemDirectoryHandleWithRead extends FileSystemDirectoryHandleLike {
+  getDirectoryHandle(
+    name: string
+  ): Promise<FileSystemDirectoryHandleWithRead>;
+  getFileHandle(name: string): Promise<{
+    getFile(): Promise<File>;
+  }>;
+  requestPermission?: (descriptor?: {
+    mode?: "read" | "readwrite";
+  }) => Promise<PermissionState>;
+}
+
+type LocalProjectSource =
+  | {
+      kind: "handle";
+      handle: FileSystemDirectoryHandleWithRead;
+      folderName: string;
+    }
+  | {
+      kind: "files";
+      files: Map<string, File>;
+      folderName: string;
+    };
+
+const MAX_PREVIEW_BYTES = 512 * 1024;
+const IDB_NAME = "patch-local-handles";
+const IDB_STORE = "handles";
+const IDB_VERSION = 1;
+
+const BINARY_EXTENSIONS = new Set([
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "webp",
+  "ico",
+  "bmp",
+  "tiff",
+  "avif",
+  "pdf",
+  "zip",
+  "tar",
+  "gz",
+  "bz2",
+  "7z",
+  "rar",
+  "woff",
+  "woff2",
+  "ttf",
+  "otf",
+  "eot",
+  "mp3",
+  "wav",
+  "ogg",
+  "mp4",
+  "mov",
+  "webm",
+  "avi",
+  "exe",
+  "dll",
+  "so",
+  "dylib",
+  "wasm",
+  "bin",
+  "db",
+  "sqlite",
+  "sqlite3",
+]);
+
+const memoryStore = new Map<string, LocalProjectSource>();
+
+function openHandleDb(): Promise<IDBDatabase | null> {
+  if (typeof window === "undefined" || typeof indexedDB === "undefined") {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    try {
+      const request = indexedDB.open(IDB_NAME, IDB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function persistHandle(
+  projectId: string,
+  handle: FileSystemDirectoryHandleWithRead
+): Promise<void> {
+  const db = await openHandleDb();
+  if (!db) return;
+  try {
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(handle, projectId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {
+    // IndexedDB persistence is optional; ignore failures
+  } finally {
+    db.close();
+  }
+}
+
+async function loadPersistedHandle(
+  projectId: string
+): Promise<FileSystemDirectoryHandleWithRead | null> {
+  const db = await openHandleDb();
+  if (!db) return null;
+  try {
+    return await new Promise<FileSystemDirectoryHandleWithRead | null>(
+      (resolve) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(projectId);
+        req.onsuccess = () =>
+          resolve((req.result as FileSystemDirectoryHandleWithRead) ?? null);
+        req.onerror = () => resolve(null);
+      }
+    );
+  } catch {
+    return null;
+  } finally {
+    db.close();
+  }
+}
+
+export function setLocalProjectHandle(
+  projectId: string,
+  handle: FileSystemDirectoryHandleLike
+): void {
+  const readHandle = handle as FileSystemDirectoryHandleWithRead;
+  memoryStore.set(projectId, {
+    kind: "handle",
+    handle: readHandle,
+    folderName: handle.name,
+  });
+  void persistHandle(projectId, readHandle);
+}
+
+export function setLocalProjectFiles(
+  projectId: string,
+  files: FileList,
+  folderName: string
+): void {
+  const fileMap = new Map<string, File>();
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const rawRel = file.webkitRelativePath || file.name;
+    const segments = rawRel.split("/").filter(Boolean);
+    const innerPath =
+      segments.length > 1 ? segments.slice(1).join("/") : file.name;
+    if (!innerPath) continue;
+    const name = segments[segments.length - 1] || file.name;
+    if (isSensitiveFileName(name)) continue;
+    fileMap.set(innerPath, file);
+  }
+
+  memoryStore.set(projectId, {
+    kind: "files",
+    files: fileMap,
+    folderName,
+  });
+}
+
+export function hasActiveLocalSource(projectId: string): boolean {
+  return memoryStore.has(projectId);
+}
+
+export async function checkSavedLocalHandle(
+  projectId: string
+): Promise<{ exists: boolean; folderName?: string; granted: boolean }> {
+  const inMemory = memoryStore.get(projectId);
+  if (inMemory) {
+    if (inMemory.kind === "files") {
+      return { exists: true, folderName: inMemory.folderName, granted: true };
+    }
+    try {
+      const state = inMemory.handle.queryPermission
+        ? await inMemory.handle.queryPermission({ mode: "read" })
+        : "granted";
+      return {
+        exists: true,
+        folderName: inMemory.folderName,
+        granted: state === "granted",
+      };
+    } catch {
+      return { exists: true, folderName: inMemory.folderName, granted: false };
+    }
+  }
+
+  const persisted = await loadPersistedHandle(projectId);
+  if (!persisted) return { exists: false, granted: false };
+
+  try {
+    const state = persisted.queryPermission
+      ? await persisted.queryPermission({ mode: "read" })
+      : "prompt";
+    if (state === "granted") {
+      memoryStore.set(projectId, {
+        kind: "handle",
+        handle: persisted,
+        folderName: persisted.name,
+      });
+    }
+    return {
+      exists: true,
+      folderName: persisted.name,
+      granted: state === "granted",
+    };
+  } catch {
+    return { exists: true, folderName: persisted.name, granted: false };
+  }
+}
+
+export async function requestSavedLocalHandlePermission(
+  projectId: string
+): Promise<"granted" | "denied" | "missing"> {
+  const inMemory = memoryStore.get(projectId);
+  const handle =
+    inMemory?.kind === "handle"
+      ? inMemory.handle
+      : await loadPersistedHandle(projectId);
+
+  if (!handle) return "missing";
+
+  if (!handle.requestPermission) {
+    memoryStore.set(projectId, {
+      kind: "handle",
+      handle,
+      folderName: handle.name,
+    });
+    return "granted";
+  }
+
+  try {
+    const state = await handle.requestPermission({ mode: "read" });
+    if (state === "granted") {
+      memoryStore.set(projectId, {
+        kind: "handle",
+        handle,
+        folderName: handle.name,
+      });
+      return "granted";
+    }
+    return "denied";
+  } catch {
+    return "denied";
+  }
+}
+
+async function readFileObject(
+  path: string,
+  file: File
+): Promise<LocalFileResult> {
+  if (file.size > MAX_PREVIEW_BYTES) {
+    return {
+      path,
+      content: "",
+      size: file.size,
+      isBinary: false,
+      truncated: true,
+    };
+  }
+
+  const fileName = path.split("/").pop() || path;
+  const dotIdx = fileName.lastIndexOf(".");
+  const ext = dotIdx !== -1 ? fileName.slice(dotIdx + 1).toLowerCase() : "";
+  if (BINARY_EXTENSIONS.has(ext)) {
+    return {
+      path,
+      content: "",
+      size: file.size,
+      isBinary: true,
+      truncated: false,
+    };
+  }
+
+  const slice = file.slice(0, 8192);
+  const bytes = new Uint8Array(await slice.arrayBuffer());
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] === 0) {
+      return {
+        path,
+        content: "",
+        size: file.size,
+        isBinary: true,
+        truncated: false,
+      };
+    }
+  }
+
+  const content = await file.text();
+  return {
+    path,
+    content,
+    size: file.size,
+    isBinary: false,
+    truncated: false,
+  };
+}
+
+export async function readLocalProjectFile(
+  projectId: string,
+  filePath: string
+): Promise<LocalFileReadResponse> {
+  const fileName = filePath.split("/").pop() || filePath;
+  if (isSensitiveFileName(fileName)) {
+    return {
+      status: "error",
+      error: "Reading sensitive files (.env, private keys) is blocked for security.",
+    };
+  }
+
+  let source = memoryStore.get(projectId);
+
+  if (!source) {
+    const persisted = await loadPersistedHandle(projectId);
+    if (!persisted) {
+      return { status: "needs_reconnect", hasSavedHandle: false };
+    }
+
+    try {
+      const permission = persisted.queryPermission
+        ? await persisted.queryPermission({ mode: "read" })
+        : "prompt";
+      if (permission !== "granted") {
+        return {
+          status: "needs_reconnect",
+          hasSavedHandle: true,
+          folderName: persisted.name,
+        };
+      }
+      source = {
+        kind: "handle",
+        handle: persisted,
+        folderName: persisted.name,
+      };
+      memoryStore.set(projectId, source);
+    } catch {
+      return {
+        status: "needs_reconnect",
+        hasSavedHandle: true,
+        folderName: persisted.name,
+      };
+    }
+  }
+
+  if (source.kind === "files") {
+    const file = source.files.get(filePath);
+    if (!file) {
+      return {
+        status: "error",
+        error: `Could not locate "${filePath}" in the selected folder.`,
+      };
+    }
+    try {
+      const result = await readFileObject(filePath, file);
+      return { status: "ok", file: result };
+    } catch {
+      return {
+        status: "error",
+        error: `Unable to read "${filePath}".`,
+      };
+    }
+  }
+
+  try {
+    const parts = filePath.split("/").filter(Boolean);
+    let currentDir = source.handle;
+    for (let i = 0; i < parts.length - 1; i++) {
+      currentDir = await currentDir.getDirectoryHandle(parts[i]);
+    }
+    const fileHandle = await currentDir.getFileHandle(parts[parts.length - 1]);
+    const file = await fileHandle.getFile();
+    const result = await readFileObject(filePath, file);
+    return { status: "ok", file: result };
+  } catch (err) {
+    if (
+      err instanceof DOMException &&
+      (err.name === "NotAllowedError" || err.name === "SecurityError")
+    ) {
+      return {
+        status: "needs_reconnect",
+        hasSavedHandle: true,
+        folderName: source.folderName,
+      };
+    }
+    if (err instanceof DOMException && err.name === "NotFoundError") {
+      return {
+        status: "error",
+        error: `"${filePath}" was moved, deleted, or is no longer accessible.`,
+      };
+    }
+    return {
+      status: "error",
+      error: `Unable to read "${filePath}" from your local folder.`,
+    };
+  }
+}

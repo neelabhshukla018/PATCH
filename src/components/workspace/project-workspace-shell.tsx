@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -11,6 +11,7 @@ import {
   Copy,
   ExternalLink,
   Folder,
+  FolderOpen,
   FolderTree,
   GitBranch,
   Loader2,
@@ -26,6 +27,16 @@ import {
 } from "@/components/workspace/file-icons";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
+import {
+  readLocalProjectFile,
+  requestSavedLocalHandlePermission,
+  setLocalProjectFiles,
+  setLocalProjectHandle,
+} from "@/lib/local-file-store";
+import {
+  classifyDirectoryPickerError,
+  type DirectoryPickerWindow,
+} from "@/lib/local-project-scanner";
 import type { FileTreeNode, ProjectDTO } from "@/lib/project-types";
 
 interface ProjectWorkspaceShellProps {
@@ -140,7 +151,14 @@ export function ProjectWorkspaceShell({
   const [fileCache, setFileCache] = useState<Record<string, LoadedFile>>({});
   const [loadingPath, setLoadingPath] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [localReconnect, setLocalReconnect] = useState<{
+    needed: boolean;
+    hasSavedHandle: boolean;
+    folderName?: string;
+  } | null>(null);
+  const [reconnecting, setReconnecting] = useState(false);
   const [copied, setCopied] = useState(false);
+  const reconnectInputRef = useRef<HTMLInputElement | null>(null);
 
   const sourceLabel =
     project.source === "GITHUB"
@@ -167,18 +185,46 @@ export function ProjectWorkspaceShell({
     });
   };
 
+  const loadLocalFile = async (filePath: string) => {
+    setLoadingPath(filePath);
+    setFileError(null);
+    setLocalReconnect(null);
+    try {
+      const result = await readLocalProjectFile(project.id, filePath);
+      if (result.status === "ok") {
+        setFileCache((prev) => ({ ...prev, [filePath]: result.file }));
+      } else if (result.status === "needs_reconnect") {
+        setLocalReconnect({
+          needed: true,
+          hasSavedHandle: result.hasSavedHandle,
+          folderName: result.folderName,
+        });
+      } else {
+        setFileError(result.error);
+      }
+    } finally {
+      setLoadingPath(null);
+    }
+  };
+
   const handleOpenFile = async (filePath: string) => {
     setActiveTab(filePath);
     setFileError(null);
+    setLocalReconnect(null);
     setOpenTabs((prev) => (prev.includes(filePath) ? prev : [...prev, filePath]));
 
     if (fileCache[filePath]) {
       return;
     }
 
+    if (project.source === "LOCAL") {
+      await loadLocalFile(filePath);
+      return;
+    }
+
     if (project.source !== "GITHUB") {
       setFileError(
-        "Live file reading is currently available for GitHub-imported projects."
+        "File preview is not yet available for template-created projects."
       );
       return;
     }
@@ -208,12 +254,74 @@ export function ProjectWorkspaceShell({
     }
   };
 
+  const handleReconnectLocalFolder = async () => {
+    setFileError(null);
+    if (localReconnect?.hasSavedHandle) {
+      setReconnecting(true);
+      const permission = await requestSavedLocalHandlePermission(project.id);
+      setReconnecting(false);
+      if (permission === "granted") {
+        setLocalReconnect(null);
+        if (activeTab !== "__overview__") {
+          await loadLocalFile(activeTab);
+        }
+        return;
+      }
+      if (permission === "denied") {
+        setFileError(
+          "Read permission was denied. Click Reconnect folder to choose the folder again."
+        );
+        setLocalReconnect({ needed: true, hasSavedHandle: false });
+        return;
+      }
+    }
+
+    const win = window as unknown as DirectoryPickerWindow;
+    if (
+      window.isSecureContext &&
+      typeof win.showDirectoryPicker === "function"
+    ) {
+      try {
+        const handle = await win.showDirectoryPicker({ mode: "read" });
+        setLocalProjectHandle(project.id, handle);
+        setLocalReconnect(null);
+        if (activeTab !== "__overview__") {
+          await loadLocalFile(activeTab);
+        }
+      } catch (err) {
+        const message = classifyDirectoryPickerError(err);
+        if (message) setFileError(message);
+      }
+      return;
+    }
+
+    reconnectInputRef.current?.click();
+  };
+
+  const handleReconnectInputChange = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    const firstRel = files[0].webkitRelativePath || files[0].name;
+    const folderName = firstRel.split("/")[0] || project.localFolderName || project.name;
+    setLocalProjectFiles(project.id, files, folderName);
+    event.target.value = "";
+    setLocalReconnect(null);
+
+    if (activeTab !== "__overview__") {
+      await loadLocalFile(activeTab);
+    }
+  };
+
   const handleCloseTab = (filePath: string) => {
     setOpenTabs((prev) => {
       const next = prev.filter((p) => p !== filePath);
       if (activeTab === filePath) {
         setActiveTab(next.length > 0 ? next[next.length - 1] : "__overview__");
         setFileError(null);
+        setLocalReconnect(null);
       }
       return next;
     });
@@ -443,6 +551,7 @@ export function ProjectWorkspaceShell({
               onClick={() => {
                 setActiveTab("__overview__");
                 setFileError(null);
+                setLocalReconnect(null);
               }}
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
                 activeTab === "__overview__"
@@ -471,6 +580,7 @@ export function ProjectWorkspaceShell({
                     onClick={() => {
                       setActiveTab(tabPath);
                       setFileError(null);
+                      setLocalReconnect(null);
                     }}
                     className="inline-flex max-w-[160px] items-center gap-1.5 truncate"
                     title={tabPath}
@@ -550,6 +660,55 @@ export function ProjectWorkspaceShell({
             <div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-[#5c5b55]">
               <Loader2 className="h-5 w-5 animate-spin" />
               <span className="font-mono text-xs">Loading {activeTab}...</span>
+            </div>
+          ) : localReconnect?.needed ? (
+            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+              <input
+                ref={reconnectInputRef}
+                type="file"
+                multiple
+                webkitdirectory=""
+                onChange={(e) => void handleReconnectInputChange(e)}
+                className="sr-only"
+                aria-hidden="true"
+                tabIndex={-1}
+              />
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#f3f2ed] text-[#111110]">
+                <FolderOpen className="h-5 w-5" />
+              </div>
+              <h2 className="mt-4 text-[15px] font-semibold tracking-[-0.01em] text-[#111110]">
+                Reconnect local folder to read files
+              </h2>
+              <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-[#5c5b55]">
+                {localReconnect.hasSavedHandle
+                  ? `Grant read-only browser access to "${localReconnect.folderName || project.localFolderName || project.name}" to view ${activeTab}.`
+                  : `Select "${project.localFolderName || project.name}" to read ${activeTab} directly in your browser. Files are never uploaded.`}
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleReconnectLocalFolder()}
+                disabled={reconnecting}
+                className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#111110] px-5 py-2.5 text-[13px] font-medium text-[#faf9f6] transition-colors hover:bg-[#262624] disabled:opacity-60"
+              >
+                {reconnecting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Connecting...
+                  </>
+                ) : (
+                  <>
+                    <FolderOpen className="h-3.5 w-3.5" />
+                    {localReconnect.hasSavedHandle
+                      ? "Allow read access"
+                      : "Reconnect folder"}
+                  </>
+                )}
+              </button>
+              {fileError && (
+                <p className="mt-3 max-w-md text-[12px] text-[#8f2d27]">
+                  {fileError}
+                </p>
+              )}
             </div>
           ) : fileError ? (
             <div className="m-6 flex items-start gap-2.5 rounded-2xl border border-[#f2d0cd] bg-[#fbeceb] p-4 text-[13px] text-[#8f2d27]">
