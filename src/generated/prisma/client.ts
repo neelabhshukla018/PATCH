@@ -111,3 +111,8 @@ export type AgentTask = Prisma.AgentTaskModel
  * 
  */
 export type AgentTaskPlanRevision = Prisma.AgentTaskPlanRevisionModel
+/**
+ * Model FileOperationRecord
+ * 
+ */
+export type FileOperationRecord = Prisma.FileOperationRecordModel

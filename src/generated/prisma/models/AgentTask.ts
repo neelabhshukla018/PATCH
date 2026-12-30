@@ -313,6 +313,7 @@ export type AgentTaskWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"AgentTask"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"AgentTask"> | Date | string
   plan?: Prisma.XOR<Prisma.AgentTaskPlanScalarRelationFilter, Prisma.AgentTaskPlanWhereInput>
+  fileOperations?: Prisma.FileOperationRecordListRelationFilter
 }
 
 export type AgentTaskOrderByWithRelationInput = {
@@ -336,6 +337,7 @@ export type AgentTaskOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   plan?: Prisma.AgentTaskPlanOrderByWithRelationInput
+  fileOperations?: Prisma.FileOperationRecordOrderByRelationAggregateInput
 }
 
 export type AgentTaskWhereUniqueInput = Prisma.AtLeast<{
@@ -363,6 +365,7 @@ export type AgentTaskWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"AgentTask"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"AgentTask"> | Date | string
   plan?: Prisma.XOR<Prisma.AgentTaskPlanScalarRelationFilter, Prisma.AgentTaskPlanWhereInput>
+  fileOperations?: Prisma.FileOperationRecordListRelationFilter
 }, "id" | "planId_taskKey">
 
 export type AgentTaskOrderByWithAggregationInput = {
@@ -437,6 +440,7 @@ export type AgentTaskCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   plan: Prisma.AgentTaskPlanCreateNestedOneWithoutTasksInput
+  fileOperations?: Prisma.FileOperationRecordCreateNestedManyWithoutTaskInput
 }
 
 export type AgentTaskUncheckedCreateInput = {
@@ -459,6 +463,7 @@ export type AgentTaskUncheckedCreateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  fileOperations?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutTaskInput
 }
 
 export type AgentTaskUpdateInput = {
@@ -481,6 +486,7 @@ export type AgentTaskUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   plan?: Prisma.AgentTaskPlanUpdateOneRequiredWithoutTasksNestedInput
+  fileOperations?: Prisma.FileOperationRecordUpdateManyWithoutTaskNestedInput
 }
 
 export type AgentTaskUncheckedUpdateInput = {
@@ -503,6 +509,7 @@ export type AgentTaskUncheckedUpdateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  fileOperations?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutTaskNestedInput
 }
 
 export type AgentTaskCreateManyInput = {
@@ -651,6 +658,11 @@ export type AgentTaskSumOrderByAggregateInput = {
   executionOrder?: Prisma.SortOrder
 }
 
+export type AgentTaskNullableScalarRelationFilter = {
+  is?: Prisma.AgentTaskWhereInput | null
+  isNot?: Prisma.AgentTaskWhereInput | null
+}
+
 export type AgentTaskCreateNestedManyWithoutPlanInput = {
   create?: Prisma.XOR<Prisma.AgentTaskCreateWithoutPlanInput, Prisma.AgentTaskUncheckedCreateWithoutPlanInput> | Prisma.AgentTaskCreateWithoutPlanInput[] | Prisma.AgentTaskUncheckedCreateWithoutPlanInput[]
   connectOrCreate?: Prisma.AgentTaskCreateOrConnectWithoutPlanInput | Prisma.AgentTaskCreateOrConnectWithoutPlanInput[]
@@ -709,6 +721,22 @@ export type EnumAgentTaskRiskLevelFieldUpdateOperationsInput = {
   set?: $Enums.AgentTaskRiskLevel
 }
 
+export type AgentTaskCreateNestedOneWithoutFileOperationsInput = {
+  create?: Prisma.XOR<Prisma.AgentTaskCreateWithoutFileOperationsInput, Prisma.AgentTaskUncheckedCreateWithoutFileOperationsInput>
+  connectOrCreate?: Prisma.AgentTaskCreateOrConnectWithoutFileOperationsInput
+  connect?: Prisma.AgentTaskWhereUniqueInput
+}
+
+export type AgentTaskUpdateOneWithoutFileOperationsNestedInput = {
+  create?: Prisma.XOR<Prisma.AgentTaskCreateWithoutFileOperationsInput, Prisma.AgentTaskUncheckedCreateWithoutFileOperationsInput>
+  connectOrCreate?: Prisma.AgentTaskCreateOrConnectWithoutFileOperationsInput
+  upsert?: Prisma.AgentTaskUpsertWithoutFileOperationsInput
+  disconnect?: Prisma.AgentTaskWhereInput | boolean
+  delete?: Prisma.AgentTaskWhereInput | boolean
+  connect?: Prisma.AgentTaskWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AgentTaskUpdateToOneWithWhereWithoutFileOperationsInput, Prisma.AgentTaskUpdateWithoutFileOperationsInput>, Prisma.AgentTaskUncheckedUpdateWithoutFileOperationsInput>
+}
+
 export type AgentTaskCreateWithoutPlanInput = {
   id?: string
   taskKey: string
@@ -728,6 +756,7 @@ export type AgentTaskCreateWithoutPlanInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  fileOperations?: Prisma.FileOperationRecordCreateNestedManyWithoutTaskInput
 }
 
 export type AgentTaskUncheckedCreateWithoutPlanInput = {
@@ -749,6 +778,7 @@ export type AgentTaskUncheckedCreateWithoutPlanInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
+  fileOperations?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutTaskInput
 }
 
 export type AgentTaskCreateOrConnectWithoutPlanInput = {
@@ -802,6 +832,110 @@ export type AgentTaskScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"AgentTask"> | Date | string
 }
 
+export type AgentTaskCreateWithoutFileOperationsInput = {
+  id?: string
+  taskKey: string
+  title: string
+  description: string
+  category?: $Enums.AgentTaskCategory
+  priority?: $Enums.AgentTaskPriority
+  complexity?: $Enums.AgentTaskComplexity
+  status?: $Enums.AgentTaskStatus
+  dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  fileReferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  expectedOutcome?: string
+  acceptanceCriteria?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  verification?: string
+  riskLevel?: $Enums.AgentTaskRiskLevel
+  executionOrder?: number
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  plan: Prisma.AgentTaskPlanCreateNestedOneWithoutTasksInput
+}
+
+export type AgentTaskUncheckedCreateWithoutFileOperationsInput = {
+  id?: string
+  planId: string
+  taskKey: string
+  title: string
+  description: string
+  category?: $Enums.AgentTaskCategory
+  priority?: $Enums.AgentTaskPriority
+  complexity?: $Enums.AgentTaskComplexity
+  status?: $Enums.AgentTaskStatus
+  dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  fileReferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  expectedOutcome?: string
+  acceptanceCriteria?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  verification?: string
+  riskLevel?: $Enums.AgentTaskRiskLevel
+  executionOrder?: number
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type AgentTaskCreateOrConnectWithoutFileOperationsInput = {
+  where: Prisma.AgentTaskWhereUniqueInput
+  create: Prisma.XOR<Prisma.AgentTaskCreateWithoutFileOperationsInput, Prisma.AgentTaskUncheckedCreateWithoutFileOperationsInput>
+}
+
+export type AgentTaskUpsertWithoutFileOperationsInput = {
+  update: Prisma.XOR<Prisma.AgentTaskUpdateWithoutFileOperationsInput, Prisma.AgentTaskUncheckedUpdateWithoutFileOperationsInput>
+  create: Prisma.XOR<Prisma.AgentTaskCreateWithoutFileOperationsInput, Prisma.AgentTaskUncheckedCreateWithoutFileOperationsInput>
+  where?: Prisma.AgentTaskWhereInput
+}
+
+export type AgentTaskUpdateToOneWithWhereWithoutFileOperationsInput = {
+  where?: Prisma.AgentTaskWhereInput
+  data: Prisma.XOR<Prisma.AgentTaskUpdateWithoutFileOperationsInput, Prisma.AgentTaskUncheckedUpdateWithoutFileOperationsInput>
+}
+
+export type AgentTaskUpdateWithoutFileOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  taskKey?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumAgentTaskCategoryFieldUpdateOperationsInput | $Enums.AgentTaskCategory
+  priority?: Prisma.EnumAgentTaskPriorityFieldUpdateOperationsInput | $Enums.AgentTaskPriority
+  complexity?: Prisma.EnumAgentTaskComplexityFieldUpdateOperationsInput | $Enums.AgentTaskComplexity
+  status?: Prisma.EnumAgentTaskStatusFieldUpdateOperationsInput | $Enums.AgentTaskStatus
+  dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  fileReferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  expectedOutcome?: Prisma.StringFieldUpdateOperationsInput | string
+  acceptanceCriteria?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  verification?: Prisma.StringFieldUpdateOperationsInput | string
+  riskLevel?: Prisma.EnumAgentTaskRiskLevelFieldUpdateOperationsInput | $Enums.AgentTaskRiskLevel
+  executionOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  plan?: Prisma.AgentTaskPlanUpdateOneRequiredWithoutTasksNestedInput
+}
+
+export type AgentTaskUncheckedUpdateWithoutFileOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  taskKey?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumAgentTaskCategoryFieldUpdateOperationsInput | $Enums.AgentTaskCategory
+  priority?: Prisma.EnumAgentTaskPriorityFieldUpdateOperationsInput | $Enums.AgentTaskPriority
+  complexity?: Prisma.EnumAgentTaskComplexityFieldUpdateOperationsInput | $Enums.AgentTaskComplexity
+  status?: Prisma.EnumAgentTaskStatusFieldUpdateOperationsInput | $Enums.AgentTaskStatus
+  dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  fileReferences?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  expectedOutcome?: Prisma.StringFieldUpdateOperationsInput | string
+  acceptanceCriteria?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  verification?: Prisma.StringFieldUpdateOperationsInput | string
+  riskLevel?: Prisma.EnumAgentTaskRiskLevelFieldUpdateOperationsInput | $Enums.AgentTaskRiskLevel
+  executionOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type AgentTaskCreateManyPlanInput = {
   id?: string
   taskKey: string
@@ -842,6 +976,7 @@ export type AgentTaskUpdateWithoutPlanInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  fileOperations?: Prisma.FileOperationRecordUpdateManyWithoutTaskNestedInput
 }
 
 export type AgentTaskUncheckedUpdateWithoutPlanInput = {
@@ -863,6 +998,7 @@ export type AgentTaskUncheckedUpdateWithoutPlanInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  fileOperations?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutTaskNestedInput
 }
 
 export type AgentTaskUncheckedUpdateManyWithoutPlanInput = {
@@ -887,6 +1023,35 @@ export type AgentTaskUncheckedUpdateManyWithoutPlanInput = {
 }
 
 
+/**
+ * Count Type AgentTaskCountOutputType
+ */
+
+export type AgentTaskCountOutputType = {
+  fileOperations: number
+}
+
+export type AgentTaskCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  fileOperations?: boolean | AgentTaskCountOutputTypeCountFileOperationsArgs
+}
+
+/**
+ * AgentTaskCountOutputType without action
+ */
+export type AgentTaskCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentTaskCountOutputType
+   */
+  select?: Prisma.AgentTaskCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * AgentTaskCountOutputType without action
+ */
+export type AgentTaskCountOutputTypeCountFileOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FileOperationRecordWhereInput
+}
+
 
 export type AgentTaskSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -909,6 +1074,8 @@ export type AgentTaskSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   createdAt?: boolean
   updatedAt?: boolean
   plan?: boolean | Prisma.AgentTaskPlanDefaultArgs<ExtArgs>
+  fileOperations?: boolean | Prisma.AgentTask$fileOperationsArgs<ExtArgs>
+  _count?: boolean | Prisma.AgentTaskCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["agentTask"]>
 
 export type AgentTaskSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -982,6 +1149,8 @@ export type AgentTaskSelectScalar = {
 export type AgentTaskOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "planId" | "taskKey" | "title" | "description" | "category" | "priority" | "complexity" | "status" | "dependencies" | "fileReferences" | "expectedOutcome" | "acceptanceCriteria" | "verification" | "riskLevel" | "executionOrder" | "metadata" | "createdAt" | "updatedAt", ExtArgs["result"]["agentTask"]>
 export type AgentTaskInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   plan?: boolean | Prisma.AgentTaskPlanDefaultArgs<ExtArgs>
+  fileOperations?: boolean | Prisma.AgentTask$fileOperationsArgs<ExtArgs>
+  _count?: boolean | Prisma.AgentTaskCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AgentTaskIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   plan?: boolean | Prisma.AgentTaskPlanDefaultArgs<ExtArgs>
@@ -994,6 +1163,7 @@ export type $AgentTaskPayload<ExtArgs extends runtime.Types.Extensions.InternalA
   name: "AgentTask"
   objects: {
     plan: Prisma.$AgentTaskPlanPayload<ExtArgs>
+    fileOperations: Prisma.$FileOperationRecordPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1410,6 +1580,7 @@ readonly fields: AgentTaskFieldRefs;
 export interface Prisma__AgentTaskClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   plan<T extends Prisma.AgentTaskPlanDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentTaskPlanDefaultArgs<ExtArgs>>): Prisma.Prisma__AgentTaskPlanClient<runtime.Types.Result.GetResult<Prisma.$AgentTaskPlanPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  fileOperations<T extends Prisma.AgentTask$fileOperationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentTask$fileOperationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FileOperationRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1856,6 +2027,30 @@ export type AgentTaskDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Limit how many AgentTasks to delete.
    */
   limit?: number
+}
+
+/**
+ * AgentTask.fileOperations
+ */
+export type AgentTask$fileOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FileOperationRecord
+   */
+  select?: Prisma.FileOperationRecordSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FileOperationRecord
+   */
+  omit?: Prisma.FileOperationRecordOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FileOperationRecordInclude<ExtArgs> | null
+  where?: Prisma.FileOperationRecordWhereInput
+  orderBy?: Prisma.FileOperationRecordOrderByWithRelationInput | Prisma.FileOperationRecordOrderByWithRelationInput[]
+  cursor?: Prisma.FileOperationRecordWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FileOperationRecordScalarFieldEnum | Prisma.FileOperationRecordScalarFieldEnum[]
 }
 
 /**

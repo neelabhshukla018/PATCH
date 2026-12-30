@@ -26,6 +26,7 @@ model User {
   projectScans        ProjectScan[]
   agentConversations  AgentConversation[]
   agentTaskPlans      AgentTaskPlan[]
+  fileOperations      FileOperationRecord[]
 
   @@map("users")
 }
@@ -150,6 +151,7 @@ model Project {
   scans              ProjectScan[]
   agentConversations AgentConversation[]
   agentTaskPlans     AgentTaskPlan[]
+  fileOperations     FileOperationRecord[]
 
   @@unique([userId, githubRepoId])
   @@index([userId, lastOpenedAt])
@@ -346,8 +348,9 @@ model AgentTaskPlan {
   conversation AgentConversation?      @relation(fields: [conversationId], references: [id], onDelete: SetNull)
   parentPlan   AgentTaskPlan?          @relation("PlanLineage", fields: [parentPlanId], references: [id], onDelete: SetNull)
   derivedPlans AgentTaskPlan[]         @relation("PlanLineage")
-  tasks        AgentTask[]
-  revisions    AgentTaskPlanRevision[]
+  tasks          AgentTask[]
+  revisions      AgentTaskPlanRevision[]
+  fileOperations FileOperationRecord[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, status])
@@ -377,7 +380,8 @@ model AgentTask {
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz
 
-  plan AgentTaskPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  plan           AgentTaskPlan         @relation(fields: [planId], references: [id], onDelete: Cascade)
+  fileOperations FileOperationRecord[]
 
   @@unique([planId, taskKey])
   @@index([planId, executionOrder])
@@ -401,4 +405,72 @@ model AgentTaskPlanRevision {
   @@index([planId, version])
   @@index([planId, createdAt])
   @@map("agent_task_plan_revisions")
+}
+
+enum FileOperationType {
+  CREATE_FILE
+  EDIT_FILE
+  DELETE_FILE
+  RENAME_FILE
+  CREATE_DIRECTORY
+  RENAME_DIRECTORY
+  ROLLBACK
+}
+
+enum FileOperationStatus {
+  APPLIED
+  FAILED
+  CONFLICT
+  REJECTED
+  ROLLED_BACK
+}
+
+model FileOperationRecord {
+  id                  String              @id @default(uuid()) @db.Uuid
+  projectId           String              @map("project_id") @db.Uuid
+  userId              String              @map("user_id") @db.Uuid
+  source              ProjectSource
+  planId              String?             @map("plan_id") @db.Uuid
+  taskId              String?             @map("task_id") @db.Uuid
+  operation           FileOperationType
+  status              FileOperationStatus @default(APPLIED)
+  path                String
+  newPath             String?             @map("new_path")
+  summary             String?
+  previousFingerprint String?             @map("previous_fingerprint")
+  newFingerprint      String?             @map("new_fingerprint")
+  previousSize        Int?                @map("previous_size")
+  newSize             Int?                @map("new_size")
+  /**
+   * Recoverable backup content for database-backed CREATED projects only
+   * (within size limits and never for sensitive files). Null for LOCAL and
+   * oversized entries so local files are never permanently uploaded to Neon.
+   */
+  previousContent     String?             @map("previous_content")
+  newContent          String?             @map("new_content")
+  backupTruncated     Boolean             @default(false) @map("backup_truncated")
+  canRollback         Boolean             @default(false) @map("can_rollback")
+  diffStats           Json?               @map("diff_stats")
+  revertsOperationId  String?             @map("reverts_operation_id") @db.Uuid
+  rolledBackAt        DateTime?           @map("rolled_back_at") @db.Timestamptz
+  rolledBackById      String?             @map("rolled_back_by_id") @db.Uuid
+  errorCode           String?             @map("error_code")
+  errorMessage        String?             @map("error_message")
+  metadata            Json?
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  project          Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan             AgentTaskPlan?       @relation(fields: [planId], references: [id], onDelete: SetNull)
+  task             AgentTask?           @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  revertsOperation FileOperationRecord? @relation("OperationRollback", fields: [revertsOperationId], references: [id], onDelete: SetNull)
+  rollbackEntries  FileOperationRecord[] @relation("OperationRollback")
+
+  @@index([projectId, createdAt])
+  @@index([userId, projectId, createdAt])
+  @@index([projectId, path])
+  @@index([planId])
+  @@index([taskId])
+  @@index([revertsOperationId])
+  @@map("file_operation_records")
 }

@@ -125,3 +125,27 @@ export const AgentPlanAuditActor = {
 } as const
 
 export type AgentPlanAuditActor = (typeof AgentPlanAuditActor)[keyof typeof AgentPlanAuditActor]
+
+
+export const FileOperationType = {
+  CREATE_FILE: 'CREATE_FILE',
+  EDIT_FILE: 'EDIT_FILE',
+  DELETE_FILE: 'DELETE_FILE',
+  RENAME_FILE: 'RENAME_FILE',
+  CREATE_DIRECTORY: 'CREATE_DIRECTORY',
+  RENAME_DIRECTORY: 'RENAME_DIRECTORY',
+  ROLLBACK: 'ROLLBACK'
+} as const
+
+export type FileOperationType = (typeof FileOperationType)[keyof typeof FileOperationType]
+
+
+export const FileOperationStatus = {
+  APPLIED: 'APPLIED',
+  FAILED: 'FAILED',
+  CONFLICT: 'CONFLICT',
+  REJECTED: 'REJECTED',
+  ROLLED_BACK: 'ROLLED_BACK'
+} as const
+
+export type FileOperationStatus = (typeof FileOperationStatus)[keyof typeof FileOperationStatus]

@@ -410,7 +410,8 @@ export const ModelName = {
   AgentMessage: 'AgentMessage',
   AgentTaskPlan: 'AgentTaskPlan',
   AgentTask: 'AgentTask',
-  AgentTaskPlanRevision: 'AgentTaskPlanRevision'
+  AgentTaskPlanRevision: 'AgentTaskPlanRevision',
+  FileOperationRecord: 'FileOperationRecord'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -426,7 +427,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision"
+    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1466,6 +1467,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    FileOperationRecord: {
+      payload: Prisma.$FileOperationRecordPayload<ExtArgs>
+      fields: Prisma.FileOperationRecordFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FileOperationRecordFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FileOperationRecordFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload>
+        }
+        findFirst: {
+          args: Prisma.FileOperationRecordFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FileOperationRecordFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload>
+        }
+        findMany: {
+          args: Prisma.FileOperationRecordFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload>[]
+        }
+        create: {
+          args: Prisma.FileOperationRecordCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload>
+        }
+        createMany: {
+          args: Prisma.FileOperationRecordCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FileOperationRecordCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload>[]
+        }
+        delete: {
+          args: Prisma.FileOperationRecordDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload>
+        }
+        update: {
+          args: Prisma.FileOperationRecordUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload>
+        }
+        deleteMany: {
+          args: Prisma.FileOperationRecordDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FileOperationRecordUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FileOperationRecordUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload>[]
+        }
+        upsert: {
+          args: Prisma.FileOperationRecordUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FileOperationRecordPayload>
+        }
+        aggregate: {
+          args: Prisma.FileOperationRecordAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFileOperationRecord>
+        }
+        groupBy: {
+          args: Prisma.FileOperationRecordGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FileOperationRecordGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FileOperationRecordCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FileOperationRecordCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1756,6 +1831,39 @@ export const AgentTaskPlanRevisionScalarFieldEnum = {
 export type AgentTaskPlanRevisionScalarFieldEnum = (typeof AgentTaskPlanRevisionScalarFieldEnum)[keyof typeof AgentTaskPlanRevisionScalarFieldEnum]
 
 
+export const FileOperationRecordScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  userId: 'userId',
+  source: 'source',
+  planId: 'planId',
+  taskId: 'taskId',
+  operation: 'operation',
+  status: 'status',
+  path: 'path',
+  newPath: 'newPath',
+  summary: 'summary',
+  previousFingerprint: 'previousFingerprint',
+  newFingerprint: 'newFingerprint',
+  previousSize: 'previousSize',
+  newSize: 'newSize',
+  previousContent: 'previousContent',
+  newContent: 'newContent',
+  backupTruncated: 'backupTruncated',
+  canRollback: 'canRollback',
+  diffStats: 'diffStats',
+  revertsOperationId: 'revertsOperationId',
+  rolledBackAt: 'rolledBackAt',
+  rolledBackById: 'rolledBackById',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  metadata: 'metadata',
+  createdAt: 'createdAt'
+} as const
+
+export type FileOperationRecordScalarFieldEnum = (typeof FileOperationRecordScalarFieldEnum)[keyof typeof FileOperationRecordScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2042,6 +2150,34 @@ export type ListEnumAgentPlanAuditActorFieldRefInput<$PrismaModel> = FieldRefInp
 
 
 /**
+ * Reference to a field of type 'FileOperationType'
+ */
+export type EnumFileOperationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FileOperationType'>
+    
+
+
+/**
+ * Reference to a field of type 'FileOperationType[]'
+ */
+export type ListEnumFileOperationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FileOperationType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'FileOperationStatus'
+ */
+export type EnumFileOperationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FileOperationStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'FileOperationStatus[]'
+ */
+export type ListEnumFileOperationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FileOperationStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -2219,6 +2355,7 @@ export type GlobalOmitConfig = {
   agentTaskPlan?: Prisma.AgentTaskPlanOmit
   agentTask?: Prisma.AgentTaskOmit
   agentTaskPlanRevision?: Prisma.AgentTaskPlanRevisionOmit
+  fileOperationRecord?: Prisma.FileOperationRecordOmit
 }
 
 /* Types for Logging */

@@ -64,7 +64,8 @@ export const ModelName = {
   AgentMessage: 'AgentMessage',
   AgentTaskPlan: 'AgentTaskPlan',
   AgentTask: 'AgentTask',
-  AgentTaskPlanRevision: 'AgentTaskPlanRevision'
+  AgentTaskPlanRevision: 'AgentTaskPlanRevision',
+  FileOperationRecord: 'FileOperationRecord'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -332,6 +333,39 @@ export const AgentTaskPlanRevisionScalarFieldEnum = {
 } as const
 
 export type AgentTaskPlanRevisionScalarFieldEnum = (typeof AgentTaskPlanRevisionScalarFieldEnum)[keyof typeof AgentTaskPlanRevisionScalarFieldEnum]
+
+
+export const FileOperationRecordScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  userId: 'userId',
+  source: 'source',
+  planId: 'planId',
+  taskId: 'taskId',
+  operation: 'operation',
+  status: 'status',
+  path: 'path',
+  newPath: 'newPath',
+  summary: 'summary',
+  previousFingerprint: 'previousFingerprint',
+  newFingerprint: 'newFingerprint',
+  previousSize: 'previousSize',
+  newSize: 'newSize',
+  previousContent: 'previousContent',
+  newContent: 'newContent',
+  backupTruncated: 'backupTruncated',
+  canRollback: 'canRollback',
+  diffStats: 'diffStats',
+  revertsOperationId: 'revertsOperationId',
+  rolledBackAt: 'rolledBackAt',
+  rolledBackById: 'rolledBackById',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  metadata: 'metadata',
+  createdAt: 'createdAt'
+} as const
+
+export type FileOperationRecordScalarFieldEnum = (typeof FileOperationRecordScalarFieldEnum)[keyof typeof FileOperationRecordScalarFieldEnum]
 
 
 export const SortOrder = {

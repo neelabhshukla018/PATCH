@@ -572,6 +572,67 @@ export type EnumAgentPlanAuditActorWithAggregatesFilter<$PrismaModel = never> = 
   _max?: Prisma.NestedEnumAgentPlanAuditActorFilter<$PrismaModel>
 }
 
+export type EnumFileOperationTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.FileOperationType | Prisma.EnumFileOperationTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.FileOperationType[] | Prisma.ListEnumFileOperationTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FileOperationType[] | Prisma.ListEnumFileOperationTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFileOperationTypeFilter<$PrismaModel> | $Enums.FileOperationType
+}
+
+export type EnumFileOperationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FileOperationStatus | Prisma.EnumFileOperationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FileOperationStatus[] | Prisma.ListEnumFileOperationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FileOperationStatus[] | Prisma.ListEnumFileOperationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFileOperationStatusFilter<$PrismaModel> | $Enums.FileOperationStatus
+}
+
+export type IntNullableFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
+  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedIntNullableFilter<$PrismaModel> | number | null
+}
+
+export type EnumFileOperationTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FileOperationType | Prisma.EnumFileOperationTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.FileOperationType[] | Prisma.ListEnumFileOperationTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FileOperationType[] | Prisma.ListEnumFileOperationTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFileOperationTypeWithAggregatesFilter<$PrismaModel> | $Enums.FileOperationType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFileOperationTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFileOperationTypeFilter<$PrismaModel>
+}
+
+export type EnumFileOperationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FileOperationStatus | Prisma.EnumFileOperationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FileOperationStatus[] | Prisma.ListEnumFileOperationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FileOperationStatus[] | Prisma.ListEnumFileOperationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFileOperationStatusWithAggregatesFilter<$PrismaModel> | $Enums.FileOperationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFileOperationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFileOperationStatusFilter<$PrismaModel>
+}
+
+export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
+  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _avg?: Prisma.NestedFloatNullableFilter<$PrismaModel>
+  _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1094,6 +1155,56 @@ export type NestedEnumAgentPlanAuditActorWithAggregatesFilter<$PrismaModel = nev
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumAgentPlanAuditActorFilter<$PrismaModel>
   _max?: Prisma.NestedEnumAgentPlanAuditActorFilter<$PrismaModel>
+}
+
+export type NestedEnumFileOperationTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.FileOperationType | Prisma.EnumFileOperationTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.FileOperationType[] | Prisma.ListEnumFileOperationTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FileOperationType[] | Prisma.ListEnumFileOperationTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFileOperationTypeFilter<$PrismaModel> | $Enums.FileOperationType
+}
+
+export type NestedEnumFileOperationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FileOperationStatus | Prisma.EnumFileOperationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FileOperationStatus[] | Prisma.ListEnumFileOperationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FileOperationStatus[] | Prisma.ListEnumFileOperationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFileOperationStatusFilter<$PrismaModel> | $Enums.FileOperationStatus
+}
+
+export type NestedEnumFileOperationTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FileOperationType | Prisma.EnumFileOperationTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.FileOperationType[] | Prisma.ListEnumFileOperationTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FileOperationType[] | Prisma.ListEnumFileOperationTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFileOperationTypeWithAggregatesFilter<$PrismaModel> | $Enums.FileOperationType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFileOperationTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFileOperationTypeFilter<$PrismaModel>
+}
+
+export type NestedEnumFileOperationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FileOperationStatus | Prisma.EnumFileOperationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FileOperationStatus[] | Prisma.ListEnumFileOperationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FileOperationStatus[] | Prisma.ListEnumFileOperationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFileOperationStatusWithAggregatesFilter<$PrismaModel> | $Enums.FileOperationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFileOperationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFileOperationStatusFilter<$PrismaModel>
+}
+
+export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
+  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
+  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _avg?: Prisma.NestedFloatNullableFilter<$PrismaModel>
+  _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
 }
 
 

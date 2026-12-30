@@ -10,12 +10,14 @@ import {
   Code2,
   Copy,
   ExternalLink,
+  FileDiff,
   FilePlus,
   Folder,
   FolderOpen,
   FolderPlus,
   FolderTree,
   GitBranch,
+  History,
   Loader2,
   Plus,
   Save,
@@ -34,6 +36,13 @@ import {
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import { CodebaseIntelligencePanel } from "@/components/workspace/codebase-intelligence-panel";
 import { AgentPanel } from "@/components/workspace/agent-panel";
+import { FileDiffViewer } from "@/components/workspace/file-diff-viewer";
+import { FileHistoryPanel } from "@/components/workspace/file-history-panel";
+import { generateFileDiff } from "@/lib/agent/tools/diff/diff-generator";
+import type { FileDiffResult } from "@/lib/agent/tools/diff/diff-types";
+import { computeContentFingerprint } from "@/lib/agent/tools/security/file-security";
+import { LocalFileOperationAdapter } from "@/lib/agent/tools/adapters/local-file-operations";
+import type { OperationActivityEvent } from "@/lib/agent/tools/types/file-operation-types";
 import { EditorContentSkeleton } from "@/components/skeletons";
 import { useAnimatedToast } from "@/components/ui/animated-toast";
 import { CloudShader } from "@/components/ui/cloud-shader";
@@ -179,6 +188,27 @@ export function ProjectWorkspaceShell({
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savingPath, setSavingPath] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [fileFingerprints, setFileFingerprints] = useState<Record<string, string | null>>({});
+  const [pendingDiff, setPendingDiff] = useState<{
+    filePath: string;
+    proposedContent: string;
+    diff: FileDiffResult;
+  } | null>(null);
+  const [activityEvents, setActivityEvents] = useState<OperationActivityEvent[]>([]);
+  const [historyRefreshToken, setHistoryRefreshToken] = useState(0);
+
+  const pushActivity = (event: Omit<OperationActivityEvent, "id" | "timestamp">) => {
+    setActivityEvents((prev) =>
+      [
+        {
+          ...event,
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          timestamp: new Date().toISOString(),
+        },
+        ...prev,
+      ].slice(0, 50)
+    );
+  };
   const [syncingLocal, setSyncingLocal] = useState(false);
   const [syncedFolderName, setSyncedFolderName] = useState<string | null>(null);
   const [creatingMode, setCreatingMode] = useState<"file" | "dir" | null>(null);
@@ -607,73 +637,180 @@ export function ProjectWorkspaceShell({
     }
   };
 
+  const handlePreviewDiff = (filePath: string) => {
+    const original = fileCache[filePath]?.content ?? "";
+    const proposed = drafts[filePath] !== undefined ? drafts[filePath] : original;
+    const diff = generateFileDiff({
+      path: filePath,
+      operation: "edit_file",
+      originalContent: original,
+      proposedContent: proposed,
+    });
+    setPendingDiff({ filePath, proposedContent: proposed, diff });
+  };
+
   const handleSaveFile = async (filePath: string) => {
     if (!isEditable || savingPath === filePath) return;
+    const originalContent = fileCache[filePath]?.content ?? "";
     const nextContent =
-      drafts[filePath] !== undefined
-        ? drafts[filePath]
-        : fileCache[filePath]?.content ?? "";
+      drafts[filePath] !== undefined ? drafts[filePath] : originalContent;
 
     setSavingPath(filePath);
     setFileError(null);
+    pushActivity({
+      operation: "edit_file",
+      path: filePath,
+      status: "pending",
+      message: `Saving "${filePath}"...`,
+    });
+
     try {
       if (project.source === "LOCAL") {
-        const result = await writeLocalProjectFile(
-          project.id,
-          filePath,
-          nextContent
-        );
-        if (result.status === "needs_reconnect") {
-          setLocalReconnect({
-            needed: true,
-            hasSavedHandle: result.hasSavedHandle,
-            folderName: result.folderName,
+        const localAdapter = new LocalFileOperationAdapter(project.id);
+        const expectedFp =
+          fileFingerprints[filePath] ??
+          (originalContent ? await computeContentFingerprint(originalContent) : null);
+
+        const result = await localAdapter.editFile(filePath, nextContent, {
+          expectedFingerprint: expectedFp,
+        });
+
+        if (!result.success) {
+          if (result.error?.code === "SOURCE_DISCONNECTED") {
+            setLocalReconnect({
+              needed: true,
+              hasSavedHandle: true,
+              folderName: project.localFolderName || project.name,
+            });
+          } else {
+            setFileError(result.error?.message || "Unable to save local file.");
+          }
+          pushActivity({
+            operation: "edit_file",
+            path: filePath,
+            status: result.error?.code === "VERSION_CONFLICT" ? "conflict" : "error",
+            message: result.error?.message || `Failed to save "${filePath}".`,
           });
           return;
         }
-        if (result.status !== "ok") {
-          setFileError(result.error);
-          return;
-        }
 
-        setFileCache((prev) => ({ ...prev, [filePath]: result.data }));
+        const savedData = result.data!;
+        setFileCache((prev) => ({
+          ...prev,
+          [filePath]: {
+            path: savedData.path,
+            content: savedData.content,
+            size: savedData.size,
+            isBinary: false,
+            truncated: false,
+          },
+        }));
+        setFileFingerprints((prev) => ({
+          ...prev,
+          [filePath]: result.currentVersion ?? null,
+        }));
         setDrafts((prev) => {
           const copy = { ...prev };
           delete copy[filePath];
           return copy;
         });
+        setPendingDiff((curr) => (curr?.filePath === filePath ? null : curr));
         setSavedNotice(filePath);
+        pushActivity({
+          operation: "edit_file",
+          path: filePath,
+          status: "success",
+          message: `Saved & verified "${filePath}" on local disk.`,
+        });
+
+        // Metadata-only audit log (never sends local file content to Neon)
+        const diffStats = generateFileDiff({
+          path: filePath,
+          operation: "edit_file",
+          originalContent,
+          proposedContent: nextContent,
+        }).stats;
+        void fetch(`/api/projects/${project.id}/files/history`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            operation: "edit_file",
+            status: "applied",
+            path: filePath,
+            summary: `Edited "${filePath}" via local browser handle (verified).`,
+            previousFingerprint: result.previousVersion ?? null,
+            newFingerprint: result.currentVersion ?? null,
+            previousSize: new TextEncoder().encode(originalContent).length,
+            newSize: savedData.size,
+            diffStats,
+          }),
+        }).then(() => setHistoryRefreshToken((n) => n + 1)).catch(() => {});
+
         window.setTimeout(() => {
           setSavedNotice((curr) => (curr === filePath ? null : curr));
         }, 1800);
         return;
       }
 
-      const res = await fetch(`/api/projects/${project.id}/file`, {
-        method: "PUT",
+      const expectedFp =
+        fileFingerprints[filePath] ??
+        (fileCache[filePath] ? await computeContentFingerprint(originalContent) : null);
+
+      const res = await fetch(`/api/projects/${project.id}/files/edit`, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           path: filePath,
           content: nextContent,
+          expectedFingerprint: expectedFp,
+          confirmMutation: true,
         }),
       });
       const data = (await res.json().catch(() => null)) as {
-        file?: LoadedFile;
+        success?: boolean;
+        data?: LoadedFile & { fingerprint?: string | null };
+        currentVersion?: string | null;
         fileTree?: FileTreeNode[];
-        error?: string;
+        operationId?: string;
+        error?: string | { code?: string; message?: string };
       } | null;
 
-      if (!res.ok || !data?.file) {
-        setFileError(data?.error || "Unable to save file.");
+      if (!res.ok || !data?.success || !data?.data) {
+        const errCode = typeof data?.error === "object" ? data.error?.code : undefined;
+        const errMsg =
+          typeof data?.error === "string"
+            ? data.error
+            : data?.error?.message || "Unable to save file.";
+        setFileError(errMsg);
+        pushActivity({
+          operation: "edit_file",
+          path: filePath,
+          status: errCode === "VERSION_CONFLICT" ? "conflict" : "error",
+          message: errMsg,
+        });
         return;
       }
 
-      setFileCache((prev) => ({ ...prev, [filePath]: data.file as LoadedFile }));
+      setFileCache((prev) => ({
+        ...prev,
+        [filePath]: {
+          path: data.data!.path,
+          content: data.data!.content,
+          size: data.data!.size,
+          isBinary: data.data!.isBinary,
+          truncated: data.data!.truncated,
+        },
+      }));
+      setFileFingerprints((prev) => ({
+        ...prev,
+        [filePath]: data.currentVersion ?? data.data?.fingerprint ?? null,
+      }));
       setDrafts((prev) => {
         const copy = { ...prev };
         delete copy[filePath];
         return copy;
       });
+      setPendingDiff((curr) => (curr?.filePath === filePath ? null : curr));
       if (data.fileTree) {
         setEntries(data.fileTree);
       }
@@ -684,11 +821,25 @@ export function ProjectWorkspaceShell({
       }
 
       setSavedNotice(filePath);
+      setHistoryRefreshToken((n) => n + 1);
+      pushActivity({
+        operation: "edit_file",
+        path: filePath,
+        status: "success",
+        operationId: data.operationId,
+        message: `Saved "${filePath}" to database-backed virtual storage.`,
+      });
       window.setTimeout(() => {
         setSavedNotice((curr) => (curr === filePath ? null : curr));
       }, 1800);
     } catch {
       setFileError("Network error while saving file.");
+      pushActivity({
+        operation: "edit_file",
+        path: filePath,
+        status: "error",
+        message: `Network error while saving "${filePath}".`,
+      });
     } finally {
       setSavingPath(null);
     }
@@ -1344,6 +1495,22 @@ export function ProjectWorkspaceShell({
               Intelligence
             </button>
 
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("__history__");
+                setFileError(null);
+                setLocalReconnect(null);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__history__"
+                ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
+                : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
+                }`}
+            >
+              <History className="h-3.5 w-3.5" />
+              History
+            </button>
+
             {openTabs.map((tabPath) => {
               const name = tabPath.split("/").pop() || tabPath;
               const isActive = activeTab === tabPath;
@@ -1394,6 +1561,43 @@ export function ProjectWorkspaceShell({
               project={project}
               entries={entries}
               onOpenFile={(filePath) => void handleOpenFile(filePath)}
+            />
+          ) : activeTab === "__history__" ? (
+            <FileHistoryPanel
+              projectId={project.id}
+              projectSource={project.source}
+              activityEvents={activityEvents}
+              refreshToken={historyRefreshToken}
+              onRollbackSuccess={(nextTree, affectedPath) => {
+                if (nextTree) setEntries(nextTree);
+                if (affectedPath) {
+                  setFileCache((prev) => {
+                    const copy = { ...prev };
+                    delete copy[affectedPath];
+                    return copy;
+                  });
+                  setFileFingerprints((prev) => {
+                    const copy = { ...prev };
+                    delete copy[affectedPath];
+                    return copy;
+                  });
+                }
+                setHistoryRefreshToken((n) => n + 1);
+                pushActivity({
+                  operation: "revert_change",
+                  path: affectedPath || "/",
+                  status: "rolled_back",
+                  message: `Rolled back change on "${affectedPath || "project"}".`,
+                });
+                addToast({
+                  title: "Change reverted",
+                  message: affectedPath
+                    ? `Rolled back "${affectedPath}" and verified.`
+                    : "Change reverted and verified.",
+                  type: "success",
+                  duration: 3000,
+                });
+              }}
             />
           ) : activeTab === "__overview__" ? (
             <div className="patch-scroll flex flex-1 flex-col gap-6 overflow-y-auto p-6">
@@ -1583,19 +1787,30 @@ export function ProjectWorkspaceShell({
                     {formatBytes(new TextEncoder().encode(activeContent).length)}
                   </span>
                   {isEditable && (
-                    <button
-                      type="button"
-                      onClick={() => void handleSaveFile(activeFile.path)}
-                      disabled={savingPath === activeFile.path || !isDirty}
-                      className="inline-flex items-center gap-1 rounded-md bg-[#111110] px-2.5 py-0.5 text-[10.5px] font-medium text-[#faf9f6] transition-colors hover:bg-[#2a2a28] disabled:opacity-40"
-                    >
-                      {savingPath === activeFile.path ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Save className="h-3 w-3" />
-                      )}
-                      Save
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handlePreviewDiff(activeFile.path)}
+                        disabled={!isDirty}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#e8e6df] bg-[#faf9f6] px-2 py-0.5 text-[10.5px] font-medium text-[#111110] transition-colors hover:bg-[#f3f2ed] disabled:opacity-40"
+                      >
+                        <FileDiff className="h-3 w-3" />
+                        Diff
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveFile(activeFile.path)}
+                        disabled={savingPath === activeFile.path || !isDirty}
+                        className="inline-flex items-center gap-1 rounded-md bg-[#111110] px-2.5 py-0.5 text-[10.5px] font-medium text-[#faf9f6] transition-colors hover:bg-[#2a2a28] disabled:opacity-40"
+                      >
+                        {savingPath === activeFile.path ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Save className="h-3 w-3" />
+                        )}
+                        Save
+                      </button>
+                    </>
                   )}
                   <button
                     type="button"
@@ -1617,7 +1832,24 @@ export function ProjectWorkspaceShell({
                 </div>
               </div>
 
-              {isEditable ? (
+              {pendingDiff && pendingDiff.filePath === activeFile.path ? (
+                <div className="patch-scroll min-h-0 flex-1 overflow-auto bg-[#faf9f6] p-4">
+                  <FileDiffViewer
+                    diff={pendingDiff.diff}
+                    title="Review Pending Edit"
+                    reason="Inspect exact line-level changes before applying. Version fingerprint will be verified on save."
+                    storageLabel={
+                      project.source === "LOCAL"
+                        ? "Local Browser Handle"
+                        : "Database Virtual Store"
+                    }
+                    applying={savingPath === activeFile.path}
+                    error={fileError}
+                    onCancel={() => setPendingDiff(null)}
+                    onApply={() => void handleSaveFile(activeFile.path)}
+                  />
+                </div>
+              ) : isEditable ? (
                 <div className="patch-scroll relative min-h-0 flex-1 overflow-auto bg-[#fcfcfa]/78 font-mono text-[12.5px] leading-[22px]">
                   <div
                     className="flex min-h-full min-w-full w-max items-stretch"
