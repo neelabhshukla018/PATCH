@@ -10,14 +10,18 @@ import {
   Code2,
   Copy,
   ExternalLink,
+  FilePlus,
   Folder,
   FolderOpen,
+  FolderPlus,
   FolderTree,
   GitBranch,
   Loader2,
   Plus,
+  Save,
   Search,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import { GitHubIcon } from "@/components/auth/auth-icons";
@@ -129,7 +133,10 @@ export function ProjectWorkspaceShell({
   user,
   project,
 }: ProjectWorkspaceShellProps) {
-  const entries = useMemo(() => project.fileTree ?? [], [project.fileTree]);
+  const isEditable = project.source === "CREATED";
+  const [entries, setEntries] = useState<FileTreeNode[]>(
+    () => project.fileTree ?? []
+  );
   const configFiles = project.configFiles ?? [];
   const languageEntries = project.languages
     ? Object.entries(project.languages).sort((a, b) => b[1] - a[1])
@@ -139,7 +146,7 @@ export function ProjectWorkspaceShell({
   const [treeFilter, setTreeFilter] = useState("");
   const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => {
     const initial = new Set<string>();
-    for (const item of nestedTree) {
+    for (const item of buildNestedTree(project.fileTree ?? [])) {
       if (item.type === "dir" && (item.name === "src" || item.name === "app")) {
         initial.add(item.path);
       }
@@ -150,6 +157,15 @@ export function ProjectWorkspaceShell({
   const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("__overview__");
   const [fileCache, setFileCache] = useState<Record<string, LoadedFile>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [savingPath, setSavingPath] = useState<string | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [creatingMode, setCreatingMode] = useState<"file" | "dir" | null>(null);
+  const [creatingPath, setCreatingPath] = useState("");
+  const [creatingBusy, setCreatingBusy] = useState(false);
+  const [treeError, setTreeError] = useState<string | null>(null);
+  const [deletingPath, setDeletingPath] = useState<string | null>(null);
+  const createInputRef = useRef<HTMLInputElement | null>(null);
   const [loadingPath, setLoadingPath] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [localReconnect, setLocalReconnect] = useState<{
@@ -224,25 +240,68 @@ export function ProjectWorkspaceShell({
     }
 
     if (project.source === "CREATED") {
-      const content = getTemplateFileContent(
-        project.template,
-        filePath,
-        project.name
-      );
-      if (content !== null) {
-        const size = new TextEncoder().encode(content).length;
-        setFileCache((prev) => ({
-          ...prev,
-          [filePath]: {
-            path: filePath,
-            content,
-            size,
-            isBinary: false,
-            truncated: false,
-          },
-        }));
-      } else {
-        setFileError(`No starter preview found for "${filePath}".`);
+      setLoadingPath(filePath);
+      try {
+        const params = new URLSearchParams({ path: filePath });
+        const res = await fetch(
+          `/api/projects/${project.id}/file?${params.toString()}`,
+          { cache: "no-store" }
+        );
+        const data = (await res.json().catch(() => null)) as {
+          file?: LoadedFile;
+          error?: string;
+        } | null;
+
+        if (res.ok && data?.file) {
+          setFileCache((prev) => ({
+            ...prev,
+            [filePath]: data.file as LoadedFile,
+          }));
+          return;
+        }
+
+        // Graceful fallback to starter content if API fails
+        const fallback = getTemplateFileContent(
+          project.template,
+          filePath,
+          project.name
+        );
+        if (fallback !== null) {
+          setFileCache((prev) => ({
+            ...prev,
+            [filePath]: {
+              path: filePath,
+              content: fallback,
+              size: new TextEncoder().encode(fallback).length,
+              isBinary: false,
+              truncated: false,
+            },
+          }));
+        } else {
+          setFileError(data?.error || `Unable to open "${filePath}".`);
+        }
+      } catch {
+        const fallback = getTemplateFileContent(
+          project.template,
+          filePath,
+          project.name
+        );
+        if (fallback !== null) {
+          setFileCache((prev) => ({
+            ...prev,
+            [filePath]: {
+              path: filePath,
+              content: fallback,
+              size: new TextEncoder().encode(fallback).length,
+              isBinary: false,
+              truncated: false,
+            },
+          }));
+        } else {
+          setFileError("Network error while loading file.");
+        }
+      } finally {
+        setLoadingPath(null);
       }
       return;
     }
@@ -353,10 +412,213 @@ export function ProjectWorkspaceShell({
   const activeFile =
     activeTab !== "__overview__" ? fileCache[activeTab] ?? null : null;
 
-  const handleCopyContent = async () => {
-    if (!activeFile?.content) return;
+  const activeContent =
+    activeFile !== null
+      ? drafts[activeFile.path] !== undefined
+        ? drafts[activeFile.path]
+        : activeFile.content
+      : "";
+
+  const isDirty =
+    isEditable &&
+    activeFile !== null &&
+    drafts[activeFile.path] !== undefined &&
+    drafts[activeFile.path] !== activeFile.content;
+
+  const startCreate = (mode: "file" | "dir", prefix = "") => {
+    setCreatingMode(mode);
+    setCreatingPath(prefix ? `${prefix}/` : "");
+    setTreeError(null);
+    window.setTimeout(() => {
+      createInputRef.current?.focus();
+    }, 0);
+  };
+
+  const cancelCreate = () => {
+    setCreatingMode(null);
+    setCreatingPath("");
+    setTreeError(null);
+  };
+
+  const submitCreate = async () => {
+    if (!creatingMode || creatingBusy) return;
+    const raw = creatingPath.trim();
+    if (!raw) {
+      cancelCreate();
+      return;
+    }
+
+    setCreatingBusy(true);
+    setTreeError(null);
     try {
-      await navigator.clipboard.writeText(activeFile.content);
+      const res = await fetch(`/api/projects/${project.id}/file`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: creatingMode,
+          path: raw,
+          content: creatingMode === "file" ? "" : undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        createdPath?: string;
+        fileTree?: FileTreeNode[];
+        file?: LoadedFile;
+        error?: string;
+      } | null;
+
+      if (!res.ok || !data?.createdPath || !data.fileTree) {
+        setTreeError(data?.error || "Unable to create entry.");
+        return;
+      }
+
+      setEntries(data.fileTree);
+
+      // Expand any parent directories along the created path
+      const parts = data.createdPath.split("/");
+      setExpandedDirs((prev) => {
+        const next = new Set(prev);
+        for (let i = 1; i < parts.length; i++) {
+          next.add(parts.slice(0, i).join("/"));
+        }
+        if (creatingMode === "dir") {
+          next.add(data.createdPath as string);
+        }
+        return next;
+      });
+
+      if (creatingMode === "file" && data.file) {
+        const createdPath = data.createdPath;
+        setFileCache((prev) => ({
+          ...prev,
+          [createdPath]: data.file as LoadedFile,
+        }));
+        setOpenTabs((prev) =>
+          prev.includes(createdPath) ? prev : [...prev, createdPath]
+        );
+        setActiveTab(createdPath);
+        setFileError(null);
+      }
+
+      setCreatingMode(null);
+      setCreatingPath("");
+    } catch {
+      setTreeError("Network error while creating entry.");
+    } finally {
+      setCreatingBusy(false);
+    }
+  };
+
+  const handleSaveFile = async (filePath: string) => {
+    if (!isEditable || savingPath === filePath) return;
+    const nextContent =
+      drafts[filePath] !== undefined
+        ? drafts[filePath]
+        : fileCache[filePath]?.content ?? "";
+
+    setSavingPath(filePath);
+    setFileError(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/file`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          path: filePath,
+          content: nextContent,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        file?: LoadedFile;
+        fileTree?: FileTreeNode[];
+        error?: string;
+      } | null;
+
+      if (!res.ok || !data?.file) {
+        setFileError(data?.error || "Unable to save file.");
+        return;
+      }
+
+      setFileCache((prev) => ({ ...prev, [filePath]: data.file as LoadedFile }));
+      setDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[filePath];
+        return copy;
+      });
+      if (data.fileTree) {
+        setEntries(data.fileTree);
+      }
+      setSavedNotice(filePath);
+      window.setTimeout(() => {
+        setSavedNotice((curr) => (curr === filePath ? null : curr));
+      }, 1800);
+    } catch {
+      setFileError("Network error while saving file.");
+    } finally {
+      setSavingPath(null);
+    }
+  };
+
+  const handleDeleteEntry = async (
+    targetPath: string,
+    type: "file" | "dir"
+  ) => {
+    if (!isEditable || deletingPath) return;
+    setDeletingPath(targetPath);
+    setTreeError(null);
+    try {
+      const params = new URLSearchParams({ path: targetPath, type });
+      const res = await fetch(
+        `/api/projects/${project.id}/file?${params.toString()}`,
+        { method: "DELETE" }
+      );
+      const data = (await res.json().catch(() => null)) as {
+        fileTree?: FileTreeNode[];
+        error?: string;
+      } | null;
+
+      if (!res.ok || !data?.fileTree) {
+        setTreeError(data?.error || "Unable to delete entry.");
+        return;
+      }
+
+      setEntries(data.fileTree);
+      const matchesDeleted = (p: string) =>
+        p === targetPath || (type === "dir" && p.startsWith(`${targetPath}/`));
+
+      setOpenTabs((prev) => {
+        const next = prev.filter((p) => !matchesDeleted(p));
+        if (activeTab !== "__overview__" && matchesDeleted(activeTab)) {
+          setActiveTab(next.length > 0 ? next[next.length - 1] : "__overview__");
+        }
+        return next;
+      });
+
+      setFileCache((prev) => {
+        const copy = { ...prev };
+        for (const key of Object.keys(copy)) {
+          if (matchesDeleted(key)) delete copy[key];
+        }
+        return copy;
+      });
+
+      setDrafts((prev) => {
+        const copy = { ...prev };
+        for (const key of Object.keys(copy)) {
+          if (matchesDeleted(key)) delete copy[key];
+        }
+        return copy;
+      });
+    } catch {
+      setTreeError("Network error while deleting entry.");
+    } finally {
+      setDeletingPath(null);
+    }
+  };
+
+  const handleCopyContent = async () => {
+    if (!activeFile) return;
+    try {
+      await navigator.clipboard.writeText(activeContent);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
@@ -380,20 +642,54 @@ export function ProjectWorkspaceShell({
         const isExpanded = expandedDirs.has(node.path);
         return (
           <div key={node.path}>
-            <button
-              type="button"
-              onClick={() => toggleDir(node.path)}
-              style={{ paddingLeft }}
-              className="flex w-full items-center gap-1.5 rounded-lg py-1 pr-2 text-left font-mono text-[11.5px] text-[#3b3a36] transition-colors hover:bg-[#f3f2ed]"
-            >
-              {isExpanded ? (
-                <ChevronDown className="h-3 w-3 shrink-0 text-[#8b8980]" />
-              ) : (
-                <ChevronRight className="h-3 w-3 shrink-0 text-[#8b8980]" />
+            <div className="group flex items-center rounded-lg hover:bg-[#f3f2ed]">
+              <button
+                type="button"
+                onClick={() => toggleDir(node.path)}
+                style={{ paddingLeft }}
+                className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-1 text-left font-mono text-[11.5px] text-[#3b3a36]"
+              >
+                {isExpanded ? (
+                  <ChevronDown className="h-3 w-3 shrink-0 text-[#8b8980]" />
+                ) : (
+                  <ChevronRight className="h-3 w-3 shrink-0 text-[#8b8980]" />
+                )}
+                <ExplorerFolderIcon name={node.name} open={isExpanded} />
+                <span className="truncate">{node.name}</span>
+              </button>
+              {isEditable && (
+                <div className="mr-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                  <button
+                    type="button"
+                    onClick={() => startCreate("file", node.path)}
+                    title={`New file in ${node.path}`}
+                    aria-label={`New file in ${node.name}`}
+                    className="rounded p-1 text-[#8b8980] hover:bg-white hover:text-[#111110]"
+                  >
+                    <FilePlus className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startCreate("dir", node.path)}
+                    title={`New folder in ${node.path}`}
+                    aria-label={`New folder in ${node.name}`}
+                    className="rounded p-1 text-[#8b8980] hover:bg-white hover:text-[#111110]"
+                  >
+                    <FolderPlus className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteEntry(node.path, "dir")}
+                    disabled={deletingPath === node.path}
+                    title={`Delete ${node.path}`}
+                    aria-label={`Delete folder ${node.name}`}
+                    className="rounded p-1 text-[#8b8980] hover:bg-[#fbeceb] hover:text-[#8f2d27] disabled:opacity-40"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
               )}
-              <ExplorerFolderIcon name={node.name} open={isExpanded} />
-              <span className="truncate">{node.name}</span>
-            </button>
+            </div>
             {isExpanded && node.children.length > 0 && (
               <div>{renderTreeNodes(node.children, depth + 1)}</div>
             )}
@@ -402,25 +698,56 @@ export function ProjectWorkspaceShell({
       }
 
       const isActive = activeTab === node.path;
+      const nodeDirty =
+        isEditable &&
+        drafts[node.path] !== undefined &&
+        drafts[node.path] !== fileCache[node.path]?.content;
+
       return (
-        <button
+        <div
           key={node.path}
-          type="button"
-          onClick={() => void handleOpenFile(node.path)}
-          style={{ paddingLeft: paddingLeft + 16 }}
-          className={`flex w-full items-center gap-1.5 rounded-lg py-1 pr-2 text-left font-mono text-[11.5px] transition-colors ${
-            isActive
-              ? "bg-[#111110] text-[#faf9f6]"
-              : "text-[#3b3a36] hover:bg-[#f3f2ed]"
+          className={`group flex items-center rounded-lg transition-colors ${
+            isActive ? "bg-[#111110] text-[#faf9f6]" : "hover:bg-[#f3f2ed]"
           }`}
         >
-          <ExplorerFileIcon name={node.name} />
-          <span className="truncate">{node.name}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => void handleOpenFile(node.path)}
+            style={{ paddingLeft: paddingLeft + 16 }}
+            className={`flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-1 text-left font-mono text-[11.5px] ${
+              isActive ? "text-[#faf9f6]" : "text-[#3b3a36]"
+            }`}
+          >
+            <ExplorerFileIcon name={node.name} />
+            <span className="truncate">{node.name}</span>
+            {nodeDirty && (
+              <span
+                className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[#d99b1e]"
+                title="Unsaved changes"
+              />
+            )}
+          </button>
+          {isEditable && (
+            <button
+              type="button"
+              onClick={() => void handleDeleteEntry(node.path, "file")}
+              disabled={deletingPath === node.path}
+              title={`Delete ${node.path}`}
+              aria-label={`Delete ${node.name}`}
+              className={`mr-1 shrink-0 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-40 ${
+                isActive
+                  ? "text-[#b5b2a8] hover:bg-white/15 hover:text-white"
+                  : "text-[#8b8980] hover:bg-[#fbeceb] hover:text-[#8f2d27]"
+              }`}
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          )}
+        </div>
       );
     });
 
-  const codeLines = activeFile ? activeFile.content.split("\n") : [];
+  const codeLines = activeFile ? activeContent.split("\n") : [];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#faf9f6] text-[#111110]">
@@ -499,15 +826,90 @@ export function ProjectWorkspaceShell({
           aria-label="File explorer"
           className="flex min-h-[280px] flex-col overflow-hidden rounded-[20px] border border-[#e8e6df] bg-white"
         >
-          <div className="flex items-center justify-between border-b border-[#f0eee8] px-4 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[#f0eee8] px-4 py-3">
             <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#111110]">
               <FolderTree className="h-3.5 w-3.5 text-[#5c5b55]" />
               Explorer
             </div>
-            <span className="font-mono text-[10.5px] text-[#8b8980]">
-              {entries.length} {entries.length === 1 ? "entry" : "entries"}
-            </span>
+            <div className="flex items-center gap-1">
+              {isEditable && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => startCreate("file")}
+                    title="New file"
+                    aria-label="New file"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110]"
+                  >
+                    <FilePlus className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startCreate("dir")}
+                    title="New folder"
+                    aria-label="New folder"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110]"
+                  >
+                    <FolderPlus className="h-3.5 w-3.5" />
+                  </button>
+                </>
+              )}
+              <span className="ml-1 font-mono text-[10.5px] text-[#8b8980]">
+                {entries.length}
+              </span>
+            </div>
           </div>
+
+          {creatingMode && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitCreate();
+              }}
+              className="border-b border-[#f0eee8] bg-[#faf9f6] p-2.5"
+            >
+              <div className="flex items-center gap-1.5">
+                {creatingMode === "dir" ? (
+                  <FolderPlus className="h-3.5 w-3.5 shrink-0 text-[#5c5b55]" />
+                ) : (
+                  <FilePlus className="h-3.5 w-3.5 shrink-0 text-[#5c5b55]" />
+                )}
+                <input
+                  ref={createInputRef}
+                  type="text"
+                  value={creatingPath}
+                  onChange={(e) => setCreatingPath(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") cancelCreate();
+                  }}
+                  disabled={creatingBusy}
+                  placeholder={
+                    creatingMode === "dir"
+                      ? "src/utils"
+                      : "src/components/Button.tsx"
+                  }
+                  className="min-w-0 flex-1 rounded-md border border-[#111110]/30 bg-white px-2 py-1 font-mono text-[11.5px] text-[#111110] placeholder:text-[#8b8980] focus:border-[#111110] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={cancelCreate}
+                  aria-label="Cancel"
+                  className="rounded p-1 text-[#8b8980] hover:bg-[#f3f2ed] hover:text-[#111110]"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <p className="mt-1 font-mono text-[10px] text-[#8b8980]">
+                Press Enter to create {creatingMode === "dir" ? "folder" : "file"} · Esc to cancel
+              </p>
+            </form>
+          )}
+
+          {treeError && (
+            <div className="border-b border-[#f2d0cd] bg-[#fbeceb] px-3 py-2 text-[11.5px] text-[#8f2d27]">
+              {treeError}
+            </div>
+          )}
 
           {entries.length > 0 && (
             <div className="border-b border-[#f0eee8] p-2.5">
@@ -610,6 +1012,14 @@ export function ProjectWorkspaceShell({
                   >
                     <ExplorerFileIcon name={name} className="h-3 w-3 shrink-0" />
                     <span className="truncate">{name}</span>
+                    {isEditable &&
+                      drafts[tabPath] !== undefined &&
+                      drafts[tabPath] !== fileCache[tabPath]?.content && (
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#d99b1e]"
+                          title="Unsaved changes"
+                        />
+                      )}
                   </button>
                   <button
                     type="button"
@@ -759,10 +1169,39 @@ export function ProjectWorkspaceShell({
           ) : activeFile ? (
             <div className="flex min-h-0 flex-1 flex-col">
               <div className="flex items-center justify-between gap-2 border-b border-[#f0eee8] px-4 py-2 font-mono text-[11px] text-[#8b8980]">
-                <span className="truncate">{activeFile.path}</span>
-                <div className="flex shrink-0 items-center gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate">{activeFile.path}</span>
+                  {isDirty && (
+                    <span className="shrink-0 rounded-full bg-[#fcf2dc] px-2 py-0.5 text-[10px] font-medium text-[#8a5d00]">
+                      Unsaved
+                    </span>
+                  )}
+                  {savedNotice === activeFile.path && !isDirty && (
+                    <span className="shrink-0 rounded-full bg-[#edf5e4] px-2 py-0.5 text-[10px] font-medium text-[#3f6b18]">
+                      Saved
+                    </span>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-2.5">
                   <span>{codeLines.length} lines</span>
-                  <span>{formatBytes(activeFile.size)}</span>
+                  <span>
+                    {formatBytes(new TextEncoder().encode(activeContent).length)}
+                  </span>
+                  {isEditable && (
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveFile(activeFile.path)}
+                      disabled={savingPath === activeFile.path || !isDirty}
+                      className="inline-flex items-center gap-1 rounded-md bg-[#111110] px-2.5 py-0.5 text-[10.5px] font-medium text-[#faf9f6] transition-colors hover:bg-[#2a2a28] disabled:opacity-40"
+                    >
+                      {savingPath === activeFile.path ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Save className="h-3 w-3" />
+                      )}
+                      Save
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => void handleCopyContent()}
@@ -783,22 +1222,55 @@ export function ProjectWorkspaceShell({
                 </div>
               </div>
 
-              <div className="patch-scroll flex-1 overflow-auto bg-[#faf9f6]/55 p-4 font-mono text-[12px] leading-[1.65]">
-                <table className="w-full border-collapse">
-                  <tbody>
-                    {codeLines.map((line, index) => (
-                      <tr key={index} className="align-top">
-                        <td className="select-none pr-4 text-right text-[#a7a49a]">
-                          {index + 1}
-                        </td>
-                        <td className="whitespace-pre text-[#1b1a18]">
-                          {line || " "}
-                        </td>
-                      </tr>
+              {isEditable ? (
+                <div className="patch-scroll flex min-h-0 flex-1 overflow-auto bg-[#faf9f6]/55 font-mono text-[12px] leading-[1.65]">
+                  <div
+                    aria-hidden="true"
+                    className="select-none py-4 pl-4 pr-3 text-right text-[#a7a49a]"
+                  >
+                    {codeLines.map((_, index) => (
+                      <div key={index}>{index + 1}</div>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </div>
+                  <textarea
+                    value={activeContent}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDrafts((prev) => ({
+                        ...prev,
+                        [activeFile.path]: val,
+                      }));
+                    }}
+                    onKeyDown={(e) => {
+                      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+                        e.preventDefault();
+                        void handleSaveFile(activeFile.path);
+                      }
+                    }}
+                    spellCheck={false}
+                    aria-label={`Edit ${activeFile.path}`}
+                    className="min-h-full flex-1 resize-none bg-transparent py-4 pr-4 font-mono text-[12px] leading-[1.65] text-[#1b1a18] focus:outline-none"
+                    style={{ tabSize: 2 }}
+                  />
+                </div>
+              ) : (
+                <div className="patch-scroll flex-1 overflow-auto bg-[#faf9f6]/55 p-4 font-mono text-[12px] leading-[1.65]">
+                  <table className="w-full border-collapse">
+                    <tbody>
+                      {codeLines.map((line, index) => (
+                        <tr key={index} className="align-top">
+                          <td className="select-none pr-4 text-right text-[#a7a49a]">
+                            {index + 1}
+                          </td>
+                          <td className="whitespace-pre text-[#1b1a18]">
+                            {line || " "}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           ) : null}
         </section>

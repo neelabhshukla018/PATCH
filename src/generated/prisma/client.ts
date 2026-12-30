@@ -76,3 +76,8 @@ export type GitHubInstallation = Prisma.GitHubInstallationModel
  * 
  */
 export type Project = Prisma.ProjectModel
+/**
+ * Model ProjectFile
+ * 
+ */
+export type ProjectFile = Prisma.ProjectFileModel

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getServerSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { listUserProjects, toProjectDTO } from "@/lib/projects";
-import { getProjectTemplate } from "@/lib/project-templates";
+import { getProjectTemplate, getTemplateFileContent } from "@/lib/project-templates";
 import type { Prisma } from "@/generated/prisma/client";
 
 const createProjectSchema = z.discriminatedUnion("source", [
@@ -135,6 +135,27 @@ export async function POST(request: Request) {
           lastOpenedAt: now,
         },
       });
+
+      // Seed starter file contents into project_files so every template works immediately
+      const seedFiles = templateDef.fileTree
+        .filter((node) => node.type === "file")
+        .map((node) => {
+          const content =
+            getTemplateFileContent(templateDef.id, node.path, data.name) ?? "";
+          return {
+            projectId: project.id,
+            path: node.path,
+            content,
+            size: Buffer.byteLength(content, "utf8"),
+          };
+        });
+
+      if (seedFiles.length > 0) {
+        await prisma.projectFile.createMany({
+          data: seedFiles,
+          skipDuplicates: true,
+        });
+      }
 
       return NextResponse.json({ project: toProjectDTO(project) }, { status: 201 });
     }
