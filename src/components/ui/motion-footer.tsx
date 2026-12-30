@@ -217,11 +217,11 @@ const DEFAULT_MARQUEE = [
 ];
 
 const DEFAULT_LINKS: FooterLinkItem[] = [
-  { label: "Workspace Demo", href: "#product" },
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Features", href: "#features" },
-  { label: "Diff Viewer", href: "#diff-viewer" },
-  { label: "Security", href: "#security" },
+  { label: "Workspace Demo", href: "/#product" },
+  { label: "How it works", href: "/#how-it-works" },
+  { label: "Features", href: "/#features" },
+  { label: "Diff Viewer", href: "/#diff-viewer" },
+  { label: "Security", href: "/#security" },
 ];
 
 const MarqueeRow = ({ items }: { items: string[] }) => (
@@ -384,7 +384,7 @@ export function CinematicFooter({
                 ) : (
                   <MagneticButton
                     as="a"
-                    href="#product"
+                    href="/#product"
                     className="footer-primary-pill group flex items-center gap-2.5 rounded-full px-8 py-4 text-sm font-medium md:px-10 md:py-4.5 md:text-[15px]"
                   >
                     {primaryLabel}

@@ -23,7 +23,7 @@ export function RecentProjects({
   onDelete,
 }: RecentProjectsProps) {
   return (
-    <section aria-labelledby="recent-projects-heading" className="space-y-4">
+    <section aria-labelledby="recent-projects-heading" className="space-y-2.5">
       <div className="flex items-end justify-between gap-4">
         <div>
           <h2
@@ -72,7 +72,7 @@ export function RecentProjects({
           </p>
         </div>
       ) : (
-        <div className="grid gap-x-6 gap-y-12 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
             <ProjectCard
               key={project.id}

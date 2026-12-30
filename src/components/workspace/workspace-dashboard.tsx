@@ -11,6 +11,7 @@ import { RecentProjects } from "@/components/workspace/recent-projects";
 import { CreateProjectDialog } from "@/components/workspace/create-project-dialog";
 import { LocalProjectPicker } from "@/components/workspace/local-project-picker";
 import { GitHubConnect } from "@/components/workspace/github-connect";
+import { Footer } from "@/components/layout/footer";
 import { CloudShader } from "@/components/ui/cloud-shader";
 import { MatrixRain } from "@/components/ui/matrix-rain";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
@@ -115,7 +116,7 @@ export function WorkspaceDashboard({
   };
 
   return (
-    <div className="relative min-h-screen bg-[#faf9f6] text-[#111110]">
+    <div className="relative flex min-h-screen flex-col bg-[#faf9f6] text-[#111110]">
       {/* Blended Cloud Shader + Matrix Rain background starting from navbar */}
       <div
         aria-hidden="true"
@@ -145,7 +146,7 @@ export function WorkspaceDashboard({
 
       <WorkspaceHeader user={user} sectionLabel="Workspace" transparent />
 
-      <main className="relative z-10 mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-7 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
         <WelcomeSection
           displayName={displayName}
           isReturningUser={isReturningUser}
@@ -241,6 +242,10 @@ export function WorkspaceDashboard({
           </>
         )}
       </main>
+
+      <div className="relative z-10 mt-12">
+        <Footer />
+      </div>
 
       <GitHubConnect
         open={githubOpen}

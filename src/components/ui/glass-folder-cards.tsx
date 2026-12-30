@@ -114,7 +114,7 @@ export function GlassFolder({
         layout: { duration: 0.28, ease: PATCH_EASE },
       }}
       style={{ perspective: 1100 }}
-      className={cn("relative pt-8", className)}
+      className={cn("relative pt-2", className)}
     >
       <div
         ref={containerRef}
