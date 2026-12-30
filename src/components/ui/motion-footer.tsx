@@ -276,6 +276,7 @@ const DEFAULT_LINKS: FooterLinkItem[] = [
   { label: "Features", href: "/#features" },
   { label: "Diff Viewer", href: "/#diff-viewer" },
   { label: "Security", href: "/#security" },
+  { label: "Docs", href: "/docs" },
 ];
 
 const MarqueeRow = ({ items }: { items: string[] }) => (

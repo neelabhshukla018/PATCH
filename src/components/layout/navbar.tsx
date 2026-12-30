@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { label: "How it works", href: "#how-it-works" },
   { label: "Workspace", href: "#product" },
   { label: "Diff Review", href: "#diff-viewer" },
+  { label: "Docs", href: "/docs" },
 ];
 
 interface NavbarProps {
