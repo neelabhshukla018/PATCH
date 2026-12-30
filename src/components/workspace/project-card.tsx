@@ -130,30 +130,31 @@ export function ProjectCard({
           )}
         </>
       }
-      tabAction={
-        onDelete ? (
-          <button
-            type="button"
-            onClick={() => onDelete(project.id)}
-            disabled={deleting}
-            aria-label={`Remove ${project.name}`}
-            title="Remove project from PATCH"
-            className="inline-flex h-7 w-7 shrink-0 scale-95 items-center justify-center rounded-full border border-white/60 bg-white/65 text-[#5c5b55] opacity-75 backdrop-blur-md transition-all duration-200 hover:bg-[#fbeceb] hover:text-[#8f2d27] hover:opacity-100 disabled:opacity-40 sm:opacity-0 sm:group-hover:scale-100 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        ) : undefined
-      }
     >
       <div>
-        <Link
-          href={`/workspace/${project.id}`}
-          className="block truncate text-[17.5px] font-semibold tracking-[-0.015em] text-[#111110] transition-colors hover:underline"
-        >
-          {project.name}
-        </Link>
+        <div className="flex items-start justify-between gap-2.5">
+          <Link
+            href={`/workspace/${project.id}`}
+            className="min-w-0 flex-1 truncate text-[18px] font-semibold tracking-[-0.015em] text-[#111110] transition-colors hover:underline"
+          >
+            {project.name}
+          </Link>
 
-        <p className="mt-1.5 line-clamp-2 min-h-[38px] text-[13px] leading-[1.5] text-[#3f3e39]">
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(project.id)}
+              disabled={deleting}
+              aria-label={`Remove ${project.name}`}
+              title="Remove project from PATCH"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#111110]/10 bg-white/60 text-[#5c5b55] transition-all duration-200 hover:border-[#f0c6c3] hover:bg-[#fbeceb] hover:text-[#8f2d27] disabled:opacity-40"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        <p className="mt-1 line-clamp-2 min-h-[38px] text-[13.5px] font-medium leading-[1.45] text-[#2f2e2a]">
           {project.description ||
             (project.repoOwner && project.repoName
               ? `${project.repoOwner}/${project.repoName}`

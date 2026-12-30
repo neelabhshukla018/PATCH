@@ -72,7 +72,7 @@ export function RecentProjects({
           </p>
         </div>
       ) : (
-        <div className="grid gap-x-5 gap-y-7 pt-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-6 gap-y-12 pt-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((project) => (
             <ProjectCard
               key={project.id}

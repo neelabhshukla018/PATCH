@@ -114,7 +114,7 @@ export function GlassFolder({
         layout: { duration: 0.28, ease: PATCH_EASE },
       }}
       style={{ perspective: 1100 }}
-      className={cn("relative pt-6", className)}
+      className={cn("relative pt-8", className)}
     >
       <div
         ref={containerRef}
@@ -131,19 +131,19 @@ export function GlassFolder({
         className="group relative flex h-full flex-col"
       >
         {/* Top-left folder tab silhouette */}
-        <div className="pointer-events-none relative z-10 flex items-end justify-between pl-0 pr-2">
+        <div className="pointer-events-none relative z-[15] flex items-end justify-between pl-0 pr-2">
           <div
             style={{
               background: palette.tabBg,
               boxShadow: `inset 0 1px 0 ${palette.rim}, 0 -1px 0 rgba(255,255,255,0.45)`,
             }}
-            className="pointer-events-auto inline-flex h-[28px] max-w-[78%] items-center gap-1.5 rounded-t-[14px] border border-b-0 border-white/60 px-3.5 text-[11px] font-medium backdrop-blur-md"
+            className="pointer-events-auto inline-flex h-[40px] max-w-[85%] items-center gap-2 rounded-t-[15px] border border-b-0 border-white/75 px-4 pb-2 text-[13px] font-semibold tracking-[-0.01em] backdrop-blur-md"
           >
             {tabContent}
           </div>
 
           {tabAction ? (
-            <div className="pointer-events-auto -mb-1">{tabAction}</div>
+            <div className="pointer-events-auto mb-1.5">{tabAction}</div>
           ) : null}
         </div>
 
@@ -156,47 +156,65 @@ export function GlassFolder({
             className="absolute inset-0 rounded-[22px] rounded-tl-none border border-white/55 shadow-[0_24px_48px_-22px_rgba(17,24,39,0.28),0_4px_12px_-4px_rgba(17,24,39,0.12)] backdrop-blur-md"
           />
 
-          {/* Peeking layered file sheets inside the folder that fan up on hover */}
+          {/* Peeking layered file sheets inside the folder that fan up and separate on hover */}
           {visibleSheets.length > 0 && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-4 top-0 z-10 h-14"
+              className="pointer-events-none absolute inset-x-3 top-0 z-10 h-20"
             >
               {visibleSheets.map((sheet, idx) => {
                 const count = visibleSheets.length;
+                const fromFront = count - 1 - idx; // 0 = frontmost, 1 = middle, 2 = back
                 const spread = idx - (count - 1) / 2;
-                const baseY = -6 + idx * 3;
-                const hoverY = -28 - (count - 1 - idx) * 6;
-                const hoverRotate = spread * 4.2;
-                const hoverX = spread * 12;
+
+                const baseY = -2 - fromFront * 3;
+                const baseX = spread * 3;
+                const baseRotate = spread * 0.9;
+
+                // Balanced separation: each sheet is clearly visible without fanning too wide
+                const hoverY = -16 - fromFront * 14;
+                const hoverX = spread * 14;
+                const hoverRotate = spread * 3.2;
+
+                // Subtle width stepping for natural depth
+                const insetPx = fromFront * 5;
 
                 return (
                   <div
                     key={`${sheet.name}-${idx}`}
                     style={{
+                      left: `${insetPx}px`,
+                      right: `${insetPx}px`,
+                      zIndex: idx + 1,
                       background:
-                        idx === count - 1
-                          ? "rgba(255, 255, 255, 0.94)"
-                          : palette.sheetTint,
+                        fromFront === 0
+                          ? "rgba(255, 255, 255, 0.98)"
+                          : fromFront === 1
+                            ? palette.sheetTint
+                            : "rgba(242, 246, 252, 0.95)",
                       transform: hovered
                         ? `translate3d(${hoverX}px, ${hoverY}px, 0) rotate(${hoverRotate}deg)`
-                        : `translate3d(${spread * 3}px, ${baseY}px, 0) rotate(${spread * 1.1}deg)`,
+                        : `translate3d(${baseX}px, ${baseY}px, 0) rotate(${baseRotate}deg)`,
+                      boxShadow: hovered
+                        ? "0 -4px 16px -6px rgba(17,24,39,0.22), 0 8px 20px -10px rgba(17,24,39,0.18)"
+                        : "0 4px 12px -8px rgba(17,24,39,0.18)",
                       transition:
-                        "transform 460ms cubic-bezier(0.22, 1, 0.36, 1)",
-                      transitionDelay: hovered ? `${idx * 35}ms` : "0ms",
+                        "transform 480ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 360ms ease",
+                      transitionDelay: hovered ? `${fromFront * 45}ms` : "0ms",
                     }}
-                    className="absolute inset-x-0 top-0 flex h-[54px] flex-col justify-start rounded-t-[13px] border border-white/90 px-3 pt-2 shadow-[0_6px_16px_-8px_rgba(17,24,39,0.2)]"
+                    className="absolute top-0 flex h-[68px] flex-col justify-start rounded-t-[13px] border border-[#111110]/10 px-3 pt-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-mono text-[10px] font-medium text-[#1f2937]/80">
+                      <span className="truncate font-mono text-[10.5px] font-medium text-[#111110]/85">
                         {sheet.name}
                       </span>
                       {sheet.meta ? (
-                        <span className="shrink-0 font-mono text-[9px] text-[#64748b]">
+                        <span className="shrink-0 font-mono text-[9.5px] text-[#5c5b55]">
                           {sheet.meta}
                         </span>
                       ) : null}
                     </div>
+                    <div className="mt-1.5 h-px w-full bg-[#111110]/[0.06]" />
                   </div>
                 );
               })}
