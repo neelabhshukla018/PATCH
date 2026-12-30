@@ -28,6 +28,7 @@ import { GitHubIcon } from "@/components/auth/auth-icons";
 import {
   ExplorerFileIcon,
   ExplorerFolderIcon,
+  LanguageIcon,
 } from "@/components/workspace/file-icons";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
@@ -1295,14 +1296,48 @@ export function ProjectWorkspaceShell({
 
           {activeTab === "__overview__" ? (
             <div className="patch-scroll flex flex-1 flex-col gap-6 overflow-y-auto p-6">
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#8b8980]">
-                  Initial codebase overview
+                  {project.name}
                 </div>
-                <p className="max-w-2xl text-[14px] leading-relaxed text-[#3b3a36]">
-                  {project.codebaseOverview ||
-                    "Project metadata has been saved. Select any file from the Explorer to inspect its source code."}
-                </p>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2.5">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
+                      Source
+                    </div>
+                    <div className="mt-1 truncate text-[13px] font-medium text-[#111110]">
+                      {sourceLabel}
+                    </div>
+                  </div>
+                  {project.framework && (
+                    <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2.5">
+                      <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
+                        Framework
+                      </div>
+                      <div className="mt-1 truncate text-[13px] font-medium text-[#111110]">
+                        {project.framework}
+                      </div>
+                    </div>
+                  )}
+                  {project.primaryLanguage && (
+                    <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2.5">
+                      <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
+                        Language
+                      </div>
+                      <div className="mt-1 truncate text-[13px] font-medium text-[#111110]">
+                        {project.primaryLanguage}
+                      </div>
+                    </div>
+                  )}
+                  <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2.5">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
+                      Files
+                    </div>
+                    <div className="mt-1 truncate text-[13px] font-medium text-[#111110]">
+                      {entries.filter((e) => e.type === "file").length}
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {configFiles.length > 0 && (
@@ -1316,8 +1351,9 @@ export function ProjectWorkspaceShell({
                         key={file}
                         type="button"
                         onClick={() => void handleOpenFile(file)}
-                        className="rounded-full border border-[#e8e6df] bg-[#faf9f6] px-3 py-1 font-mono text-[11.5px] text-[#111110] transition-colors hover:border-[#111110] hover:bg-white"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#e8e6df] bg-[#faf9f6] px-3 py-1 font-mono text-[11.5px] text-[#111110] transition-colors hover:border-[#111110] hover:bg-white"
                       >
+                        <ExplorerFileIcon name={file} className="h-3.5 w-3.5 shrink-0" />
                         {file}
                       </button>
                     ))}
@@ -1334,8 +1370,9 @@ export function ProjectWorkspaceShell({
                     {languageEntries.slice(0, 6).map(([language]) => (
                       <span
                         key={language}
-                        className="rounded-full bg-[#f3f2ed] px-3 py-1 font-mono text-[11.5px] text-[#3b3a36]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f2ed] px-3 py-1 font-mono text-[11.5px] text-[#3b3a36]"
                       >
+                        <LanguageIcon language={language} className="h-3.5 w-3.5 shrink-0" />
                         {language}
                       </span>
                     ))}
@@ -1344,8 +1381,9 @@ export function ProjectWorkspaceShell({
               )}
 
               <div className="mt-auto rounded-2xl border border-dashed border-[#d8d5cb] bg-[#faf9f6] p-4 text-[13px] leading-relaxed text-[#5c5b55]">
-                Click any file in the Explorer (or a config pill above) to open
-                it in read-only mode.
+                {isEditable
+                  ? "Select any file in the Explorer to view or edit."
+                  : "Select any file in the Explorer to inspect."}
               </div>
             </div>
           ) : loadingPath === activeTab ? (

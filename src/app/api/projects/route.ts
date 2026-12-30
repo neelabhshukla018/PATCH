@@ -160,22 +160,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ project: toProjectDTO(project) }, { status: 201 });
     }
 
-    const overviewParts = [
-      `Registered local folder "${data.localFolderName}" in read-only mode.`,
-      "Access is scoped to your explicit browser folder selection; continuous syncing and editing require the future PATCH local agent.",
-      "Sensitive files (.env, private keys) and build/dependency folders (.git, node_modules, .next, dist, build) are excluded from analysis.",
-    ];
-    if (data.primaryLanguage) {
-      overviewParts.push(`Primary language: ${data.primaryLanguage}.`);
-    }
-    if (data.framework) {
-      overviewParts.push(`Detected framework: ${data.framework}.`);
-    }
-    if (data.configFiles && data.configFiles.length > 0) {
-      overviewParts.push(
-        `Detected config files: ${data.configFiles.slice(0, 8).join(", ")}.`
-      );
-    }
+    const stackSummary = [
+      data.framework,
+      data.primaryLanguage,
+      data.packageManager,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    const overviewText = stackSummary
+      ? `${data.localFolderName} — ${stackSummary} project linked from your computer.`
+      : `${data.localFolderName} linked from your computer.`;
 
     const project = await prisma.project.create({
       data: {
@@ -192,7 +187,7 @@ export async function POST(request: Request) {
         packageManager: data.packageManager ?? null,
         configFiles: (data.configFiles ?? []) as unknown as Prisma.InputJsonValue,
         fileTree: (data.fileTree ?? []) as unknown as Prisma.InputJsonValue,
-        codebaseOverview: overviewParts.join(" "),
+        codebaseOverview: overviewText,
         lastOpenedAt: now,
       },
     });

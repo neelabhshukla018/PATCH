@@ -38,6 +38,15 @@ export function ExplorerFileIcon({ name, className = "h-3.5 w-3.5 shrink-0" }: F
     );
   }
 
+  if (lower.startsWith("postcss.config.")) {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <circle cx="8" cy="8" r="6.8" fill="#dd3a0a" fillOpacity="0.14" stroke="#dd3a0a" strokeWidth="1.2" />
+        <path d="M5.4 10.6L8 4.4l2.6 6.2M6.2 8.7h3.6" fill="none" stroke="#dd3a0a" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+
   if (lower === "package.json" || lower === "package-lock.json") {
     return (
       <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
@@ -321,4 +330,128 @@ export function ExplorerFolderIcon({
   const color = FOLDER_COLOR_MAP[name.toLowerCase()] ?? "#8b8980";
   const Icon = open ? FolderOpen : Folder;
   return <Icon className={className} style={{ color }} />;
+}
+
+const LANGUAGE_FILE_MAP: Record<string, string> = {
+  typescript: "file.ts",
+  javascript: "file.js",
+  python: "file.py",
+  css: "file.css",
+  scss: "file.scss",
+  sass: "file.sass",
+  sql: "file.sql",
+  prisma: "schema.prisma",
+  shell: "script.sh",
+  bash: "script.sh",
+  markdown: "README.md",
+  json: "data.json",
+  yaml: "config.yml",
+  toml: "config.toml",
+};
+
+export function LanguageIcon({
+  language,
+  className = "h-3.5 w-3.5 shrink-0",
+}: {
+  language: string;
+  className?: string;
+}) {
+  const key = language.trim().toLowerCase();
+
+  if (key in LANGUAGE_FILE_MAP) {
+    return <ExplorerFileIcon name={LANGUAGE_FILE_MAP[key]} className={className} />;
+  }
+
+  if (key === "html") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <path d="M2.2 1.8h11.6l-1 11L8 14.2l-4.8-1.4-1-11z" fill="#e34f26" />
+        <path d="M8 2.9v10l3.9-1.1.8-8.9H8z" fill="#ef652a" />
+        <path d="M4.6 5.1h6.8l-.2 1.6H6.2l.1 1.5h4.7l-.4 3.4L8 12.4l-2.6-.8-.2-2h1.4l.1.9 1.3.4 1.3-.4.1-1.3H5l-.4-4.1z" fill="#fff" />
+      </svg>
+    );
+  }
+
+  if (key === "rust") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <circle cx="8" cy="8" r="6.8" fill="#111110" />
+        <text x="8" y="10.8" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#fff" fontFamily="ui-sans-serif, system-ui, sans-serif">
+          RS
+        </text>
+      </svg>
+    );
+  }
+
+  if (key === "go") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <rect x="1.5" y="2.5" width="13" height="11" rx="2.5" fill="#00add8" />
+        <text x="8" y="10.8" textAnchor="middle" fontSize="6.8" fontWeight="700" fill="#fff" fontFamily="ui-sans-serif, system-ui, sans-serif">
+          GO
+        </text>
+      </svg>
+    );
+  }
+
+  if (key === "java" || key === "kotlin") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" fill={key === "kotlin" ? "#7f52ff" : "#ea2d2e"} />
+        <text x="8" y="10.8" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#fff" fontFamily="ui-sans-serif, system-ui, sans-serif">
+          {key === "kotlin" ? "KT" : "JV"}
+        </text>
+      </svg>
+    );
+  }
+
+  if (key === "php") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <ellipse cx="8" cy="8" rx="7" ry="4.6" fill="#777bb4" />
+        <text x="8" y="10" textAnchor="middle" fontSize="5.2" fontWeight="700" fill="#fff" fontFamily="ui-sans-serif, system-ui, sans-serif">
+          PHP
+        </text>
+      </svg>
+    );
+  }
+
+  if (key === "ruby") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <polygon points="4.2,2.5 11.8,2.5 14.5,6.2 8,13.8 1.5,6.2" fill="#cc342d" />
+      </svg>
+    );
+  }
+
+  if (key === "vue") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <polygon points="1.5,2.5 8,13.8 14.5,2.5 11.9,2.5 8,9.2 4.1,2.5" fill="#41b883" />
+        <polygon points="4.1,2.5 8,9.2 11.9,2.5 9.6,2.5 8,5.3 6.4,2.5" fill="#35495e" />
+      </svg>
+    );
+  }
+
+  if (key === "svelte") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <circle cx="8" cy="8" r="6.8" fill="#ff3e00" />
+        <text x="8" y="10.8" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#fff" fontFamily="ui-sans-serif, system-ui, sans-serif">
+          S
+        </text>
+      </svg>
+    );
+  }
+
+  if (key === "astro") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <circle cx="8" cy="8" r="6.8" fill="#17191e" />
+        <path d="M8 3.2l2.8 7.6-2.8-1.4-2.8 1.4L8 3.2z" fill="#ff5d01" />
+      </svg>
+    );
+  }
+
+  return <File className={`${className} text-[#8b8980]`} />;
 }
