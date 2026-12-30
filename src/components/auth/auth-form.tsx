@@ -49,7 +49,7 @@ export function AuthForm({ mode, providers }: AuthFormProps) {
 
   const derivedUrlNotice: SpecialNotice =
     normalizedUrlError === "signup_disabled" ||
-    normalizedUrlError === "account_not_found"
+      normalizedUrlError === "account_not_found"
       ? { type: "no_account" }
       : normalizedUrlError === "account_exists"
         ? { type: "account_exists" }
@@ -179,11 +179,11 @@ export function AuthForm({ mode, providers }: AuthFormProps) {
   return (
     <div className="card-float rounded-[24px] p-6 sm:p-8">
       <div className="space-y-6">
-        <div className="space-y-2">
-          <h1 className="font-serif text-[34px] font-normal leading-[1.06] tracking-[-0.02em] text-[#111110] sm:text-[38px]">
+        <div className="space-y-2 text-center">
+          <h1 className="text-balance font-serif text-[34px] font-normal leading-[1.06] tracking-[-0.02em] text-[#111110] sm:text-[38px]">
             {isLogin ? "Welcome back." : "Build something extraordinary."}
           </h1>
-          <p className="text-[14px] leading-[1.6] text-[#5c5b55]">
+          <p className="mx-auto max-w-xs text-balance text-[14px] leading-[1.6] text-[#5c5b55]">
             {isLogin
               ? "Sign in to continue building with PATCH."
               : "Create your PATCH account and start building smarter."}
@@ -263,10 +263,10 @@ export function AuthForm({ mode, providers }: AuthFormProps) {
             type="button"
             onClick={() => handleOAuth("google")}
             disabled={isBusy || !providers.google}
-            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-[#e4e2da] bg-white px-4 text-[13.5px] font-medium text-[#111110] transition-colors hover:border-[#d3d0c6] hover:bg-[#f7f6f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111110]/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#d5e2fb] bg-[#eef3fd] px-4 text-[13.5px] font-medium text-[#1f4d99] shadow-[0_2px_6px_-2px_rgba(66,133,244,0.16)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#c3d5f8] hover:bg-[#e4ecfb] hover:shadow-[0_4px_10px_-3px_rgba(66,133,244,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4285F4]/30 focus-visible:ring-offset-2 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loadingMethod === "google" ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#111110]" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#1f4d99]" />
             ) : (
               <GoogleIcon className="h-4 w-4 shrink-0" />
             )}
@@ -277,12 +277,12 @@ export function AuthForm({ mode, providers }: AuthFormProps) {
             type="button"
             onClick={() => handleOAuth("github")}
             disabled={isBusy || !providers.github}
-            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-[#e4e2da] bg-white px-4 text-[13.5px] font-medium text-[#111110] transition-colors hover:border-[#d3d0c6] hover:bg-[#f7f6f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111110]/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#dcdfe4] bg-[#f1f2f4] px-4 text-[13.5px] font-medium text-[#24292F] shadow-[0_2px_6px_-2px_rgba(36,41,47,0.12)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#cfd3da] hover:bg-[#e7e9ed] hover:shadow-[0_4px_10px_-3px_rgba(36,41,47,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24292F]/25 focus-visible:ring-offset-2 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loadingMethod === "github" ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#111110]" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#24292F]" />
             ) : (
-              <GitHubIcon className="h-4 w-4 shrink-0 text-[#111110]" />
+              <GitHubIcon className="h-4 w-4 shrink-0 text-[#24292F]" />
             )}
             <span>Continue with GitHub</span>
           </button>
