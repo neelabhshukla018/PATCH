@@ -20,6 +20,13 @@ const chatRequestSchema = z.object({
     .min(1, "Please enter a message.")
     .max(8_000, "Message is too long (8,000 character limit)."),
   conversationId: z.string().uuid().optional(),
+  model: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .regex(/^[a-zA-Z0-9._-]+$/, "Invalid model identifier.")
+    .optional(),
   localHandleActive: z.boolean().optional(),
   localFiles: z.array(localFileSchema).max(12).optional(),
   attachedFiles: z.array(localFileSchema).max(8).optional(),
@@ -101,6 +108,7 @@ export async function POST(request: Request, context: RouteContext) {
           userId: session.user.id,
           projectId,
           conversationId: parsed.data.conversationId,
+          model: parsed.data.model,
           message: parsed.data.message,
           localFiles: parsed.data.localFiles,
           attachedFiles: parsed.data.attachedFiles,

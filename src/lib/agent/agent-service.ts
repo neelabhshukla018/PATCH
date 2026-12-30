@@ -1,5 +1,6 @@
 import "server-only";
 import { getAgentConfig, getAgentConfigurationStatus } from "@/lib/agent/agent-config";
+import { isAllowedAgentModel } from "@/lib/agent/models";
 import { getActiveAgentProvider } from "@/lib/agent/providers/provider-registry";
 import {
   toUnifiedProjectSession,
@@ -37,6 +38,7 @@ export interface RunAgentChatInput {
   userId: string;
   projectId: string;
   conversationId?: string;
+  model?: string;
   message: string;
   localFiles?: ClientLocalFileContext[];
   attachedFiles?: ClientLocalFileContext[];
@@ -81,7 +83,14 @@ export async function* runAgentChatStream(
   const session = toUnifiedProjectSession(project);
 
   // 2. Ensure AI provider is configured honestly (no fake fallback output)
-  const config = getAgentConfig();
+  const baseConfig = getAgentConfig();
+  const requestedModel = input.model?.trim();
+  const config =
+    requestedModel &&
+    baseConfig.provider === "gemini" &&
+    isAllowedAgentModel(requestedModel, baseConfig.geminiModel)
+      ? { ...baseConfig, geminiModel: requestedModel }
+      : baseConfig;
   const provider = input.provider ?? getActiveAgentProvider(config);
   const modelInfo = provider.getModelInfo();
   if (!modelInfo.configured) {

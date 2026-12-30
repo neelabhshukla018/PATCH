@@ -10,16 +10,14 @@ import {
   History,
   Loader2,
   MessageSquarePlus,
-  Paperclip,
   Pencil,
-  Send,
   ShieldAlert,
   Sparkles,
-  Square,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
+import { AiPromptComposer } from "@/components/workspace/ai-prompt-composer";
 import {
   hasActiveLocalHandle,
   readLocalProjectFile,
@@ -397,6 +395,7 @@ export function AgentPanel({
   const [renameDraft, setRenameDraft] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<ClientLocalFileContext[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+  const [selectedModel, setSelectedModel] = useState("gemini-3.5-flash-lite");
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -421,6 +420,9 @@ export function AgentPanel({
       };
       setConversations(data.conversations ?? []);
       setProviderStatus(data.providerStatus ?? null);
+      if (data.providerStatus?.model) {
+        setSelectedModel((prev) => prev || data.providerStatus.model);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load agent status."
@@ -451,6 +453,9 @@ export function AgentPanel({
         if (!cancelled) {
           setConversations(data.conversations ?? []);
           setProviderStatus(data.providerStatus ?? null);
+          if (data.providerStatus?.model) {
+            setSelectedModel(data.providerStatus.model);
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -742,6 +747,7 @@ export function AgentPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: trimmed,
+          model: selectedModel,
           ...(activeConversationId
             ? { conversationId: activeConversationId }
             : {}),
@@ -1082,116 +1088,49 @@ export function AgentPanel({
         )}
       </div>
 
-      {/* Input area */}
-      <div className="border-t border-[#f0eee8] bg-[#faf9f6] p-4">
-        <div className="mb-1.5 flex items-center justify-between px-1 font-mono text-[10px] text-[#8b8980]">
-          <span>
-            {project.source === "LOCAL"
-              ? hasActiveLocalHandle(project.id)
-                ? "Local handle active · read-only"
-                : "Local folder disconnected"
-              : project.source === "GITHUB"
-                ? "GitHub · read-only"
-                : "Database virtual store · read-only"}
-          </span>
-        </div>
+      {/* Hidden file input for composer attachment button */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        className="sr-only"
+        aria-hidden="true"
+        tabIndex={-1}
+        onChange={(e) => {
+          if (e.target.files) {
+            void ingestFiles(e.target.files);
+          }
+          e.target.value = "";
+        }}
+      />
 
-        {attachedFiles.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {attachedFiles.map((file) => (
-              <span
-                key={file.path}
-                className="inline-flex max-w-full items-center gap-1 rounded-lg border border-[#e4e2da] bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#3b3a36]"
-              >
-                <FileCode2 className="h-3 w-3 shrink-0 text-[#8b8980]" />
-                <span className="truncate max-w-[160px]">{file.path}</span>
-                {file.truncated && (
-                  <span className="text-[9.5px] text-[#8a5d00]">truncated</span>
-                )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setAttachedFiles((prev) =>
-                      prev.filter((f) => f.path !== file.path)
-                    )
-                  }
-                  aria-label={`Remove ${file.path}`}
-                  className="ml-0.5 rounded p-0.5 text-[#8b8980] hover:bg-[#f3f2ed] hover:text-[#111110]"
-                >
-                  <X className="h-2.5 w-2.5" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          className="sr-only"
-          aria-hidden="true"
-          tabIndex={-1}
-          onChange={(e) => {
-            if (e.target.files) {
-              void ingestFiles(e.target.files);
-            }
-            e.target.value = "";
-          }}
-        />
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handleSend();
-          }}
-          className="flex items-end gap-2"
-        >
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={streaming}
-            title="Attach files (or drag & drop)"
-            aria-label="Attach files"
-            className="flex h-[42px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-[#e4e2da] bg-white text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110] disabled:opacity-40"
-          >
-            <Paperclip className="h-4 w-4" />
-          </button>
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void handleSend();
-              }
-            }}
-            rows={3}
-            placeholder="Ask about this project, or drag a file from Explorer here..."
-            disabled={streaming}
-            className="min-h-[68px] flex-1 resize-none rounded-xl border border-[#e4e2da] bg-white px-3.5 py-2.5 text-[13px] leading-relaxed text-[#111110] placeholder:text-[#8b8980] focus:border-[#111110] focus:outline-none disabled:opacity-60"
-          />
-          {streaming ? (
-            <button
-              type="button"
-              onClick={handleStop}
-              aria-label="Stop generation"
-              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#8f2d27] text-white transition-colors hover:bg-[#73231e]"
-            >
-              <Square className="h-3.5 w-3.5 fill-current" />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={!input.trim()}
-              aria-label="Send message"
-              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-[#111110] text-[#faf9f6] transition-colors hover:bg-[#262624] disabled:opacity-40"
-            >
-              <Send className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </form>
-      </div>
+      {/* AI Prompt Composer with Model Selector */}
+      <AiPromptComposer
+        value={input}
+        onChange={setInput}
+        onSubmit={() => void handleSend()}
+        onStop={handleStop}
+        streaming={streaming}
+        selectedModel={selectedModel}
+        configuredModel={providerStatus?.model ?? null}
+        onModelChange={setSelectedModel}
+        attachedFiles={attachedFiles}
+        onRemoveFile={(filePath) =>
+          setAttachedFiles((prev) => prev.filter((f) => f.path !== filePath))
+        }
+        onAttachClick={() => fileInputRef.current?.click()}
+        maxAttachedFiles={MAX_ATTACHED_FILES}
+        statusLabel={
+          project.source === "LOCAL"
+            ? hasActiveLocalHandle(project.id)
+              ? "Local handle active"
+              : "Local folder disconnected"
+            : project.source === "GITHUB"
+              ? "GitHub repository"
+              : "Database virtual store"
+        }
+        readOnlyBadge="Read-only"
+      />
     </section>
   );
 }
