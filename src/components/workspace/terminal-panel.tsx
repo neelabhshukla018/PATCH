@@ -1,0 +1,832 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Eraser,
+  Loader2,
+  Play,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Square,
+  Terminal,
+  XCircle,
+} from "lucide-react";
+import { parseStructuredCommandInput } from "@/lib/agent/execution/command-policy";
+import type {
+  CommandExecutionDetailDTO,
+  CommandExecutionStatus,
+  CommandExecutionSummaryDTO,
+  CommandPreset,
+  ExecutionCapabilities,
+  ExecutionEnvironmentInfo,
+  ExecutionStreamEvent,
+} from "@/lib/agent/execution/execution-types";
+
+interface TerminalPanelProps {
+  projectId: string;
+  projectSource: "LOCAL" | "CREATED" | "GITHUB";
+}
+
+const STATUS_BADGE: Record<
+  CommandExecutionStatus,
+  { label: string; className: string }
+> = {
+  queued: { label: "Queued", className: "bg-[#f3f2ed] text-[#5c5b55]" },
+  validating: { label: "Validating", className: "bg-[#f3f2ed] text-[#5c5b55]" },
+  awaiting_approval: {
+    label: "Awaiting approval",
+    className: "bg-[#fcf2dc] text-[#8a5d00]",
+  },
+  running: { label: "Running", className: "bg-[#eef3ff] text-[#294c9e]" },
+  completed: { label: "Completed", className: "bg-[#edf5e4] text-[#3f6b18]" },
+  failed: { label: "Failed", className: "bg-[#fbeceb] text-[#8f2d27]" },
+  cancelled: { label: "Cancelled", className: "bg-[#f3f2ed] text-[#5c5b55]" },
+  timed_out: { label: "Timed out", className: "bg-[#fbeceb] text-[#8f2d27]" },
+  blocked: { label: "Blocked", className: "bg-[#fbeceb] text-[#8f2d27]" },
+};
+
+function formatDuration(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined) return "—";
+  if (ms < 1000) return `${ms}ms`;
+  return `${(ms / 1000).toFixed(2)}s`;
+}
+
+async function consumeExecutionSse(
+  response: Response,
+  onEvent: (event: ExecutionStreamEvent) => void
+): Promise<void> {
+  if (!response.body) return;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let sepIndex = buffer.indexOf("\n\n");
+    while (sepIndex !== -1) {
+      const frame = buffer.slice(0, sepIndex).trim();
+      buffer = buffer.slice(sepIndex + 2);
+      if (frame.startsWith("data:")) {
+        const json = frame.slice(5).trim();
+        if (json) {
+          try {
+            const event = JSON.parse(json) as ExecutionStreamEvent;
+            onEvent(event);
+          } catch {
+            // Skip malformed frame
+          }
+        }
+      }
+      sepIndex = buffer.indexOf("\n\n");
+    }
+  }
+}
+
+export function TerminalPanel({ projectId }: TerminalPanelProps) {
+  const [capabilities, setCapabilities] = useState<ExecutionCapabilities | null>(
+    null
+  );
+  const [environment, setEnvironment] =
+    useState<ExecutionEnvironmentInfo | null>(null);
+  const [history, setHistory] = useState<CommandExecutionSummaryDTO[]>([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [commandInput, setCommandInput] = useState("node --version");
+  const [activeExecution, setActiveExecution] =
+    useState<CommandExecutionDetailDTO | null>(null);
+  const [streamStdout, setStreamStdout] = useState("");
+  const [streamStderr, setStreamStderr] = useState("");
+  const [isRunning, setIsRunning] = useState(false);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [stdoutTruncated, setStdoutTruncated] = useState(false);
+  const [stderrTruncated, setStderrTruncated] = useState(false);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const outputEndRef = useRef<HTMLDivElement | null>(null);
+
+  const loadHistory = useCallback(async () => {
+    const res = await fetch(
+      `/api/projects/${projectId}/execution?limit=25&offset=0`,
+      { cache: "no-store" }
+    );
+    const data = (await res.json().catch(() => ({}))) as {
+      executions?: CommandExecutionSummaryDTO[];
+      total?: number;
+      error?: string;
+    };
+    if (!res.ok) {
+      throw new Error(data.error || "Unable to load execution history.");
+    }
+    setHistory(data.executions ?? []);
+    setHistoryTotal(data.total ?? 0);
+  }, [projectId]);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [capRes, envRes, histRes] = await Promise.all([
+        fetch(`/api/projects/${projectId}/execution/capabilities`, {
+          cache: "no-store",
+        }),
+        fetch(`/api/projects/${projectId}/execution/environment`, {
+          cache: "no-store",
+        }),
+        fetch(`/api/projects/${projectId}/execution?limit=25&offset=0`, {
+          cache: "no-store",
+        }),
+      ]);
+
+      const capData = (await capRes.json().catch(() => ({}))) as {
+        capabilities?: ExecutionCapabilities;
+        error?: string;
+      };
+      if (!capRes.ok) {
+        throw new Error(capData.error || "Unable to inspect execution capabilities.");
+      }
+
+      const envData = (await envRes.json().catch(() => ({}))) as {
+        environment?: ExecutionEnvironmentInfo;
+      };
+      const histData = (await histRes.json().catch(() => ({}))) as {
+        executions?: CommandExecutionSummaryDTO[];
+        total?: number;
+      };
+
+      setCapabilities(capData.capabilities ?? null);
+      setEnvironment(envData.environment ?? null);
+      setHistory(histData.executions ?? []);
+      setHistoryTotal(histData.total ?? 0);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load terminal execution environment."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    let active = true;
+
+    Promise.all([
+      fetch(`/api/projects/${projectId}/execution/capabilities`, {
+        cache: "no-store",
+      }),
+      fetch(`/api/projects/${projectId}/execution/environment`, {
+        cache: "no-store",
+      }),
+      fetch(`/api/projects/${projectId}/execution?limit=25&offset=0`, {
+        cache: "no-store",
+      }),
+    ])
+      .then(async ([capRes, envRes, histRes]) => {
+        const capData = (await capRes.json().catch(() => ({}))) as {
+          capabilities?: ExecutionCapabilities;
+          error?: string;
+        };
+        if (!capRes.ok) {
+          throw new Error(
+            capData.error || "Unable to inspect execution capabilities."
+          );
+        }
+        const envData = (await envRes.json().catch(() => ({}))) as {
+          environment?: ExecutionEnvironmentInfo;
+        };
+        const histData = (await histRes.json().catch(() => ({}))) as {
+          executions?: CommandExecutionSummaryDTO[];
+          total?: number;
+        };
+        if (!active) return;
+        setCapabilities(capData.capabilities ?? null);
+        setEnvironment(envData.environment ?? null);
+        setHistory(histData.executions ?? []);
+        setHistoryTotal(histData.total ?? 0);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load terminal execution environment."
+        );
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      abortRef.current?.abort();
+    };
+  }, [projectId]);
+
+  useEffect(() => {
+    outputEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [streamStdout, streamStderr]);
+
+  const handleStreamEvent = useCallback((event: ExecutionStreamEvent) => {
+    if (event.type === "meta") {
+      setActiveExecution(event.execution);
+      setStreamStdout(event.execution.stdout || "");
+      setStreamStderr(event.execution.stderr || "");
+      setStdoutTruncated(event.execution.stdoutTruncated);
+      setStderrTruncated(event.execution.stderrTruncated);
+      return;
+    }
+    if (event.type === "status") {
+      setActiveExecution((prev) =>
+        prev && prev.id === event.executionId
+          ? { ...prev, status: event.status }
+          : prev
+      );
+      return;
+    }
+    if (event.type === "stdout") {
+      setStreamStdout((prev) => prev + event.chunk);
+      if (event.truncated) setStdoutTruncated(true);
+      return;
+    }
+    if (event.type === "stderr") {
+      setStreamStderr((prev) => prev + event.chunk);
+      if (event.truncated) setStderrTruncated(true);
+      return;
+    }
+    if (event.type === "done") {
+      setActiveExecution(event.execution);
+      setStreamStdout(event.execution.stdout);
+      setStreamStderr(event.execution.stderr);
+      setStdoutTruncated(event.execution.stdoutTruncated);
+      setStderrTruncated(event.execution.stderrTruncated);
+      return;
+    }
+    if (event.type === "error") {
+      setError(event.message);
+    }
+  }, []);
+
+  const runStructuredCommand = async (command: string, args: string[]) => {
+    if (!capabilities?.supported || isRunning) return;
+    setError(null);
+    setStreamStdout("");
+    setStreamStderr("");
+    setStdoutTruncated(false);
+    setStderrTruncated(false);
+    setIsRunning(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const res = await fetch(`/api/projects/${projectId}/execution`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          command,
+          args,
+          workingDirectory: ".",
+          stream: true,
+        }),
+      });
+
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("text/event-stream")) {
+        await consumeExecutionSse(res, handleStreamEvent);
+        await loadHistory();
+        return;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        execution?: CommandExecutionDetailDTO;
+        requiresApproval?: boolean;
+        error?: string;
+        message?: string;
+      };
+
+      if (!res.ok) {
+        setError(data.error || "Command execution rejected.");
+        await loadHistory().catch(() => undefined);
+        return;
+      }
+
+      if (data.execution) {
+        setActiveExecution(data.execution);
+        setStreamStdout(data.execution.stdout || "");
+        setStreamStderr(data.execution.stderr || "");
+        setStdoutTruncated(data.execution.stdoutTruncated);
+        setStderrTruncated(data.execution.stderrTruncated);
+      }
+      await loadHistory();
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      setError(
+        err instanceof Error ? err.message : "Failed to execute command."
+      );
+    } finally {
+      setIsRunning(false);
+      abortRef.current = null;
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseStructuredCommandInput(commandInput);
+    if (!parsed.ok) {
+      setError(parsed.error || "Invalid command.");
+      return;
+    }
+    await runStructuredCommand(parsed.command, parsed.args);
+  };
+
+  const handlePresetClick = (preset: CommandPreset) => {
+    setCommandInput([preset.command, ...preset.args].join(" "));
+    void runStructuredCommand(preset.command, preset.args);
+  };
+
+  const handleApproveAndRun = async (executionId: string) => {
+    setApprovingId(executionId);
+    setError(null);
+    setStreamStdout("");
+    setStreamStderr("");
+    setStdoutTruncated(false);
+    setStderrTruncated(false);
+    setIsRunning(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/execution/${executionId}/approve`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({ confirmApproval: true, stream: true }),
+        }
+      );
+
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("text/event-stream")) {
+        await consumeExecutionSse(res, handleStreamEvent);
+        await loadHistory();
+        return;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        execution?: CommandExecutionDetailDTO;
+        error?: string;
+      };
+      if (!res.ok) {
+        setError(data.error || "Unable to approve command.");
+        return;
+      }
+      if (data.execution) {
+        setActiveExecution(data.execution);
+        setStreamStdout(data.execution.stdout);
+        setStreamStderr(data.execution.stderr);
+      }
+      await loadHistory();
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      setError(
+        err instanceof Error ? err.message : "Failed to approve execution."
+      );
+    } finally {
+      setApprovingId(null);
+      setIsRunning(false);
+      abortRef.current = null;
+    }
+  };
+
+  const handleCancel = async (executionId: string) => {
+    setCancellingId(executionId);
+    try {
+      abortRef.current?.abort();
+      const res = await fetch(
+        `/api/projects/${projectId}/execution/${executionId}/cancel`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: "Cancelled from Workspace Terminal." }),
+        }
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        execution?: CommandExecutionDetailDTO;
+        error?: string;
+      };
+      if (!res.ok) {
+        setError(data.error || "Unable to cancel execution.");
+        return;
+      }
+      if (data.execution) {
+        setActiveExecution(data.execution);
+      }
+      await loadHistory();
+    } finally {
+      setCancellingId(null);
+      setIsRunning(false);
+    }
+  };
+
+  const handleInspectHistoryItem = async (item: CommandExecutionSummaryDTO) => {
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/execution/${item.id}`,
+        { cache: "no-store" }
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        execution?: CommandExecutionDetailDTO;
+        error?: string;
+      };
+      if (!res.ok || !data.execution) {
+        throw new Error(data.error || "Unable to load execution output.");
+      }
+      setActiveExecution(data.execution);
+      setStreamStdout(data.execution.stdout);
+      setStreamStderr(data.execution.stderr);
+      setStdoutTruncated(data.execution.stdoutTruncated);
+      setStderrTruncated(data.execution.stderrTruncated);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to load execution details."
+      );
+    }
+  };
+
+  const clearOutput = () => {
+    setActiveExecution(null);
+    setStreamStdout("");
+    setStreamStderr("");
+    setStdoutTruncated(false);
+    setStderrTruncated(false);
+    setError(null);
+  };
+
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center bg-[#faf9f5] text-[12px] text-[#8b8980]">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        Inspecting execution environment…
+      </div>
+    );
+  }
+
+  const supported = Boolean(capabilities?.supported);
+  const badge = activeExecution
+    ? STATUS_BADGE[activeExecution.status] ?? STATUS_BADGE.queued
+    : null;
+
+  return (
+    <div className="flex h-full min-w-0 flex-col bg-[#faf9f5]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3e1da] px-4 py-3 sm:px-6">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <Terminal className="h-4 w-4 text-[#5c5b55]" />
+            <h2 className="text-[14px] font-semibold text-[#1b1a17]">
+              Secure Terminal
+            </h2>
+            {supported ? (
+              <span className="inline-flex items-center gap-1 rounded-md bg-[#edf5e4] px-1.5 py-0.5 text-[10px] font-medium text-[#3f6b18]">
+                <ShieldCheck className="h-3 w-3" />
+                Isolated workspace
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-md bg-[#fcf2dc] px-1.5 py-0.5 text-[10px] font-medium text-[#8a5d00]">
+                <ShieldAlert className="h-3 w-3" />
+                Unavailable
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-[12px] text-[#8b8980]">
+            {capabilities?.isolationNotice ??
+              "Commands are validated against PATCH security policy before execution."}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={clearOutput}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7d4cb] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#4a4943] transition hover:bg-[#f3f2ed]"
+          >
+            <Eraser className="h-3.5 w-3.5" />
+            Clear
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadAll()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7d4cb] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#4a4943] transition hover:bg-[#f3f2ed]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
+        {!supported && (
+          <div className="rounded-xl border border-[#ead9b5] bg-[#fcf2dc]/70 px-4 py-3 text-[12px] text-[#6d4a00]">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="space-y-1">
+                <p className="font-semibold text-[#5b3d00]">
+                  {capabilities?.blockedReason ||
+                    "Command execution is unavailable for this project source."}
+                </p>
+                {capabilities?.notes.map((note, idx) => (
+                  <p key={idx} className="text-[11.5px] opacity-90">
+                    {note}
+                  </p>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="flex items-start gap-2 rounded-lg border border-[#ecc8c5] bg-[#fbeceb] px-3 py-2.5 text-[12px] text-[#8f2d27]">
+            <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="break-words">{error}</span>
+          </div>
+        )}
+
+        {supported && capabilities && (
+          <div className="space-y-3">
+            {environment && environment.runtimes.some((r) => r.available) && (
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5c5b55]">
+                <span className="font-semibold uppercase tracking-wide text-[#8b8980]">
+                  Runtimes:
+                </span>
+                {environment.runtimes
+                  .filter((r) => r.available)
+                  .map((r) => (
+                    <span
+                      key={r.name}
+                      className="rounded-md border border-[#e3e1da] bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#1b1a17]"
+                    >
+                      {r.name} {r.version ? `(${r.version})` : ""}
+                    </span>
+                  ))}
+                {environment.packageManager && (
+                  <span className="rounded-md border border-[#e3e1da] bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#5c5b55]">
+                    pm: {environment.packageManager}
+                  </span>
+                )}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => void handleSubmit(e)}
+              className="flex flex-col gap-2 sm:flex-row"
+            >
+              <input
+                type="text"
+                value={commandInput}
+                onChange={(e) => setCommandInput(e.target.value)}
+                placeholder="e.g. node --version, npm run build, git status"
+                aria-label="Command to execute"
+                disabled={isRunning}
+                className="min-w-0 flex-1 rounded-lg border border-[#d7d4cb] bg-white px-3 py-2 font-mono text-[12px] text-[#1b1a17] outline-none transition focus:border-[#1b1a17] disabled:opacity-60"
+              />
+              {isRunning && activeExecution ? (
+                <button
+                  type="button"
+                  onClick={() => void handleCancel(activeExecution.id)}
+                  disabled={cancellingId === activeExecution.id}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#8f2d27] px-4 py-2 text-[12px] font-medium text-white transition hover:bg-[#77231e] disabled:opacity-50"
+                >
+                  <Square className="h-3.5 w-3.5" />
+                  Stop
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1b1a17] px-4 py-2 text-[12px] font-medium text-white transition hover:bg-[#33312c]"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  Run
+                </button>
+              )}
+            </form>
+
+            <div className="flex flex-wrap gap-1.5">
+              {capabilities.presets.slice(0, 8).map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={isRunning}
+                  onClick={() => handlePresetClick(preset)}
+                  title={preset.description}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#e3e1da] bg-white px-2 py-1 font-mono text-[10.5px] text-[#4a4943] transition hover:bg-[#f3f2ed] disabled:opacity-50"
+                >
+                  <span>{preset.label}</span>
+                  {preset.requiresApproval && (
+                    <span className="text-[9px] text-[#8a5d00]">• approval</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeExecution?.status === "awaiting_approval" && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ead9b5] bg-[#fcf2dc]/80 px-4 py-3 text-[12px] text-[#6d4a00]">
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-semibold text-[#5b3d00]">
+                Approval required before running
+              </p>
+              <p className="truncate font-mono text-[11.5px]">
+                {activeExecution.displayCommand}
+              </p>
+              <p className="text-[11px] opacity-90">
+                This command is classified as mutating/script execution and requires explicit server-side approval.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCancel(activeExecution.id)}
+                disabled={cancellingId === activeExecution.id}
+                className="rounded-lg border border-[#d7d4cb] bg-white px-3 py-1.5 text-[12px] font-medium text-[#4a4943] hover:bg-[#f3f2ed]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleApproveAndRun(activeExecution.id)}
+                disabled={approvingId === activeExecution.id}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1b1a17] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#33312c] disabled:opacity-50"
+              >
+                {approvingId === activeExecution.id && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
+                Approve & Run
+              </button>
+            </div>
+          </div>
+        )}
+
+        <section className="overflow-hidden rounded-xl border border-[#2a2925] bg-[#161614] text-[#eceae4]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2a2925] px-3.5 py-2 text-[11px]">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate font-mono text-[#d8d5cc]">
+                {activeExecution
+                  ? `$ ${activeExecution.displayCommand}`
+                  : supported
+                    ? "Ready — select a command or type above."
+                    : "Terminal output unavailable."}
+              </span>
+              {isRunning && (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#9db4ff]" />
+              )}
+            </div>
+            {activeExecution && badge && (
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${badge.className}`}
+                >
+                  {badge.label}
+                </span>
+                <span className="font-mono text-[10.5px] text-[#a7a49b]">
+                  exit: {activeExecution.exitCode ?? "—"}
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#a7a49b]">
+                  <Clock className="h-3 w-3" />
+                  {formatDuration(activeExecution.durationMs)}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="max-h-80 min-h-40 overflow-auto p-3.5 font-mono text-[11.5px] leading-relaxed">
+            {streamStdout ? (
+              <pre className="whitespace-pre-wrap break-words text-[#eceae4]">
+                {streamStdout}
+              </pre>
+            ) : !streamStderr && !activeExecution?.errorMessage ? (
+              <p className="text-[#78756d]">
+                {isRunning
+                  ? "Running command in isolated workspace…"
+                  : "No output yet."}
+              </p>
+            ) : null}
+
+            {stdoutTruncated && (
+              <p className="mt-1 text-[10.5px] text-[#d9a441]">
+                stdout truncated at 128 KB limit.
+              </p>
+            )}
+
+            {streamStderr && (
+              <pre className="mt-2 whitespace-pre-wrap break-words border-t border-[#2a2925] pt-2 text-[#f0a59e]">
+                {streamStderr}
+              </pre>
+            )}
+
+            {stderrTruncated && (
+              <p className="mt-1 text-[10.5px] text-[#d9a441]">
+                stderr truncated at 128 KB limit.
+              </p>
+            )}
+
+            {activeExecution?.errorMessage &&
+              activeExecution.status !== "completed" &&
+              !streamStderr.includes(activeExecution.errorMessage) && (
+                <p className="mt-2 text-[#f0a59e]">
+                  {activeExecution.errorMessage}
+                </p>
+              )}
+
+            <div ref={outputEndRef} />
+          </div>
+        </section>
+
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[#8b8980]">
+              Execution History ({historyTotal})
+            </h3>
+          </div>
+
+          {history.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#d7d4cb] bg-white px-4 py-8 text-center text-[12px] text-[#8b8980]">
+              No commands have been executed for this project yet.
+            </div>
+          ) : (
+            <div className="divide-y divide-[#e3e1da] rounded-xl border border-[#e3e1da] bg-white">
+              {history.map((item) => {
+                const itemBadge =
+                  STATUS_BADGE[item.status] ?? STATUS_BADGE.queued;
+                const isSelected = activeExecution?.id === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => void handleInspectHistoryItem(item)}
+                    className={`flex w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-left transition hover:bg-[#faf9f5] ${
+                      isSelected ? "bg-[#f3f2ed]/70" : ""
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {item.status === "completed" ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#3f6b18]" />
+                        ) : item.status === "failed" ||
+                          item.status === "timed_out" ||
+                          item.status === "blocked" ? (
+                          <XCircle className="h-3.5 w-3.5 shrink-0 text-[#8f2d27]" />
+                        ) : (
+                          <Clock className="h-3.5 w-3.5 shrink-0 text-[#8b8980]" />
+                        )}
+                        <span className="truncate font-mono text-[11.5px] font-medium text-[#1b1a17]">
+                          {item.displayCommand}
+                        </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${itemBadge.className}`}
+                        >
+                          {itemBadge.label}
+                        </span>
+                      </div>
+                      {item.errorMessage && (
+                        <p className="truncate pl-5 text-[11px] text-[#8f2d27]">
+                          {item.errorMessage}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-3 font-mono text-[10.5px] text-[#8b8980]">
+                      <span>exit {item.exitCode ?? "—"}</span>
+                      <span>{formatDuration(item.durationMs)}</span>
+                      <span>
+                        {new Date(item.createdAt).toLocaleTimeString()}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

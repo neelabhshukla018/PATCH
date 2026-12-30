@@ -633,6 +633,40 @@ export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
 }
 
+export type EnumCommandRiskLevelFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommandRiskLevel | Prisma.EnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  in?: $Enums.CommandRiskLevel[] | Prisma.ListEnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommandRiskLevel[] | Prisma.ListEnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommandRiskLevelFilter<$PrismaModel> | $Enums.CommandRiskLevel
+}
+
+export type EnumCommandExecutionStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommandExecutionStatus | Prisma.EnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CommandExecutionStatus[] | Prisma.ListEnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommandExecutionStatus[] | Prisma.ListEnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommandExecutionStatusFilter<$PrismaModel> | $Enums.CommandExecutionStatus
+}
+
+export type EnumCommandRiskLevelWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommandRiskLevel | Prisma.EnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  in?: $Enums.CommandRiskLevel[] | Prisma.ListEnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommandRiskLevel[] | Prisma.ListEnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommandRiskLevelWithAggregatesFilter<$PrismaModel> | $Enums.CommandRiskLevel
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCommandRiskLevelFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCommandRiskLevelFilter<$PrismaModel>
+}
+
+export type EnumCommandExecutionStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommandExecutionStatus | Prisma.EnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CommandExecutionStatus[] | Prisma.ListEnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommandExecutionStatus[] | Prisma.ListEnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommandExecutionStatusWithAggregatesFilter<$PrismaModel> | $Enums.CommandExecutionStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCommandExecutionStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCommandExecutionStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1205,6 +1239,40 @@ export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumCommandRiskLevelFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommandRiskLevel | Prisma.EnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  in?: $Enums.CommandRiskLevel[] | Prisma.ListEnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommandRiskLevel[] | Prisma.ListEnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommandRiskLevelFilter<$PrismaModel> | $Enums.CommandRiskLevel
+}
+
+export type NestedEnumCommandExecutionStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommandExecutionStatus | Prisma.EnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CommandExecutionStatus[] | Prisma.ListEnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommandExecutionStatus[] | Prisma.ListEnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommandExecutionStatusFilter<$PrismaModel> | $Enums.CommandExecutionStatus
+}
+
+export type NestedEnumCommandRiskLevelWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommandRiskLevel | Prisma.EnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  in?: $Enums.CommandRiskLevel[] | Prisma.ListEnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommandRiskLevel[] | Prisma.ListEnumCommandRiskLevelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommandRiskLevelWithAggregatesFilter<$PrismaModel> | $Enums.CommandRiskLevel
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCommandRiskLevelFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCommandRiskLevelFilter<$PrismaModel>
+}
+
+export type NestedEnumCommandExecutionStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommandExecutionStatus | Prisma.EnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.CommandExecutionStatus[] | Prisma.ListEnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CommandExecutionStatus[] | Prisma.ListEnumCommandExecutionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCommandExecutionStatusWithAggregatesFilter<$PrismaModel> | $Enums.CommandExecutionStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCommandExecutionStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCommandExecutionStatusFilter<$PrismaModel>
 }
 
 

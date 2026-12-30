@@ -25,6 +25,7 @@ import {
   Save,
   ScanSearch,
   Search,
+  Terminal,
   Trash2,
   X,
 } from "lucide-react";
@@ -40,6 +41,7 @@ import { CodebaseIntelligencePanel } from "@/components/workspace/codebase-intel
 import { AgentPanel } from "@/components/workspace/agent-panel";
 import { FileDiffViewer } from "@/components/workspace/file-diff-viewer";
 import { FileHistoryPanel } from "@/components/workspace/file-history-panel";
+import { TerminalPanel } from "@/components/workspace/terminal-panel";
 import { generateFileDiff } from "@/lib/agent/tools/diff/diff-generator";
 import type { FileDiffResult } from "@/lib/agent/tools/diff/diff-types";
 import { computeContentFingerprint } from "@/lib/agent/tools/security/file-security";
@@ -510,7 +512,7 @@ export function ProjectWorkspaceShell({
     setLocalReconnect(null);
     setExplorerReconnectBanner(null);
 
-    if (activeTab !== "__overview__" && activeTab !== "__intelligence__" && activeTab !== "__history__") {
+    if (activeTab !== "__overview__" && activeTab !== "__intelligence__" && activeTab !== "__history__" && activeTab !== "__terminal__") {
       await loadLocalFile(activeTab);
     }
   };
@@ -3253,6 +3255,22 @@ export function ProjectWorkspaceShell({
               History
             </button>
 
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("__terminal__");
+                setFileError(null);
+                setLocalReconnect(null);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__terminal__"
+                ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
+                : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
+                }`}
+            >
+              <Terminal className="h-3.5 w-3.5" />
+              Terminal
+            </button>
+
             {openTabs.map((tabPath) => {
               const name = tabPath.split("/").pop() || tabPath;
               const isActive = activeTab === tabPath;
@@ -3310,6 +3328,11 @@ export function ProjectWorkspaceShell({
               project={project}
               entries={entries}
               onOpenFile={(filePath) => void handleOpenFile(filePath)}
+            />
+          ) : activeTab === "__terminal__" ? (
+            <TerminalPanel
+              projectId={project.id}
+              projectSource={project.source}
             />
           ) : activeTab === "__history__" ? (
             <FileHistoryPanel

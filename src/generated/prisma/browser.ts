@@ -92,3 +92,8 @@ export type AgentTaskPlanRevision = Prisma.AgentTaskPlanRevisionModel
  * 
  */
 export type FileOperationRecord = Prisma.FileOperationRecordModel
+/**
+ * Model CommandExecution
+ * 
+ */
+export type CommandExecution = Prisma.CommandExecutionModel

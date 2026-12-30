@@ -65,7 +65,8 @@ export const ModelName = {
   AgentTaskPlan: 'AgentTaskPlan',
   AgentTask: 'AgentTask',
   AgentTaskPlanRevision: 'AgentTaskPlanRevision',
-  FileOperationRecord: 'FileOperationRecord'
+  FileOperationRecord: 'FileOperationRecord',
+  CommandExecution: 'CommandExecution'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -366,6 +367,46 @@ export const FileOperationRecordScalarFieldEnum = {
 } as const
 
 export type FileOperationRecordScalarFieldEnum = (typeof FileOperationRecordScalarFieldEnum)[keyof typeof FileOperationRecordScalarFieldEnum]
+
+
+export const CommandExecutionScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  userId: 'userId',
+  conversationId: 'conversationId',
+  planId: 'planId',
+  taskId: 'taskId',
+  provider: 'provider',
+  source: 'source',
+  command: 'command',
+  arguments: 'arguments',
+  displayCommand: 'displayCommand',
+  workingDirectory: 'workingDirectory',
+  riskLevel: 'riskLevel',
+  status: 'status',
+  requiresApproval: 'requiresApproval',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
+  cancelledAt: 'cancelledAt',
+  cancelledByUserId: 'cancelledByUserId',
+  exitCode: 'exitCode',
+  signal: 'signal',
+  stdout: 'stdout',
+  stderr: 'stderr',
+  stdoutTruncated: 'stdoutTruncated',
+  stderrTruncated: 'stderrTruncated',
+  durationMs: 'durationMs',
+  timeoutMs: 'timeoutMs',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  metadata: 'metadata',
+  createdAt: 'createdAt',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CommandExecutionScalarFieldEnum = (typeof CommandExecutionScalarFieldEnum)[keyof typeof CommandExecutionScalarFieldEnum]
 
 
 export const SortOrder = {

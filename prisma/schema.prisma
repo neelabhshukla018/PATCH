@@ -27,6 +27,7 @@ model User {
   agentConversations  AgentConversation[]
   agentTaskPlans      AgentTaskPlan[]
   fileOperations      FileOperationRecord[]
+  commandExecutions   CommandExecution[]
 
   @@map("users")
 }
@@ -152,6 +153,7 @@ model Project {
   agentConversations AgentConversation[]
   agentTaskPlans     AgentTaskPlan[]
   fileOperations     FileOperationRecord[]
+  commandExecutions  CommandExecution[]
 
   @@unique([userId, githubRepoId])
   @@index([userId, lastOpenedAt])
@@ -236,8 +238,9 @@ model AgentConversation {
 
   user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   project   Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  messages  AgentMessage[]
-  taskPlans AgentTaskPlan[]
+  messages          AgentMessage[]
+  taskPlans         AgentTaskPlan[]
+  commandExecutions CommandExecution[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, updatedAt])
@@ -348,9 +351,10 @@ model AgentTaskPlan {
   conversation AgentConversation?      @relation(fields: [conversationId], references: [id], onDelete: SetNull)
   parentPlan   AgentTaskPlan?          @relation("PlanLineage", fields: [parentPlanId], references: [id], onDelete: SetNull)
   derivedPlans AgentTaskPlan[]         @relation("PlanLineage")
-  tasks          AgentTask[]
-  revisions      AgentTaskPlanRevision[]
-  fileOperations FileOperationRecord[]
+  tasks             AgentTask[]
+  revisions         AgentTaskPlanRevision[]
+  fileOperations    FileOperationRecord[]
+  commandExecutions CommandExecution[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, status])
@@ -380,8 +384,9 @@ model AgentTask {
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz
 
-  plan           AgentTaskPlan         @relation(fields: [planId], references: [id], onDelete: Cascade)
-  fileOperations FileOperationRecord[]
+  plan              AgentTaskPlan        @relation(fields: [planId], references: [id], onDelete: Cascade)
+  fileOperations    FileOperationRecord[]
+  commandExecutions CommandExecution[]
 
   @@unique([planId, taskKey])
   @@index([planId, executionOrder])
@@ -473,4 +478,73 @@ model FileOperationRecord {
   @@index([taskId])
   @@index([revertsOperationId])
   @@map("file_operation_records")
+}
+
+enum CommandExecutionStatus {
+  QUEUED
+  VALIDATING
+  AWAITING_APPROVAL
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+  TIMED_OUT
+  BLOCKED
+}
+
+enum CommandRiskLevel {
+  READ_ONLY
+  MUTATING
+  DANGEROUS
+}
+
+model CommandExecution {
+  id                String                 @id @default(uuid()) @db.Uuid
+  projectId         String                 @map("project_id") @db.Uuid
+  userId            String                 @map("user_id") @db.Uuid
+  conversationId    String?                @map("conversation_id") @db.Uuid
+  planId            String?                @map("plan_id") @db.Uuid
+  taskId            String?                @map("task_id") @db.Uuid
+  provider          String
+  source            ProjectSource
+  command           String
+  arguments         Json                   @default("[]")
+  displayCommand    String                 @map("display_command")
+  workingDirectory  String                 @default(".") @map("working_directory")
+  riskLevel         CommandRiskLevel       @default(MUTATING) @map("risk_level")
+  status            CommandExecutionStatus @default(QUEUED)
+  requiresApproval  Boolean                @default(false) @map("requires_approval")
+  approvedAt        DateTime?              @map("approved_at") @db.Timestamptz
+  approvedByUserId  String?                @map("approved_by_user_id") @db.Uuid
+  cancelledAt       DateTime?              @map("cancelled_at") @db.Timestamptz
+  cancelledByUserId String?                @map("cancelled_by_user_id") @db.Uuid
+  exitCode          Int?                   @map("exit_code")
+  signal            String?
+  stdout            String                 @default("")
+  stderr            String                 @default("")
+  stdoutTruncated   Boolean                @default(false) @map("stdout_truncated")
+  stderrTruncated   Boolean                @default(false) @map("stderr_truncated")
+  durationMs        Int?                   @map("duration_ms")
+  timeoutMs         Int                    @map("timeout_ms")
+  errorCode         String?                @map("error_code")
+  errorMessage      String?                @map("error_message")
+  metadata          Json?
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  startedAt         DateTime?              @map("started_at") @db.Timestamptz
+  completedAt       DateTime?              @map("completed_at") @db.Timestamptz
+  updatedAt         DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+
+  project      Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation AgentConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  plan         AgentTaskPlan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
+  task         AgentTask?         @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@index([userId, projectId, createdAt])
+  @@index([projectId, status])
+  @@index([conversationId])
+  @@index([planId])
+  @@index([taskId])
+  @@map("command_executions")
 }

@@ -278,3 +278,9 @@ export async function invokeRegisteredFileTool(
   }
   return tool.execute(rawArgs, context);
 }
+
+export {
+  AGENT_EXECUTION_TOOLS,
+  invokeRegisteredExecutionTool,
+  listRegisteredExecutionTools,
+} from "@/lib/agent/execution/agent-execution-tools";

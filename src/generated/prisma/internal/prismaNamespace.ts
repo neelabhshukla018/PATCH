@@ -411,7 +411,8 @@ export const ModelName = {
   AgentTaskPlan: 'AgentTaskPlan',
   AgentTask: 'AgentTask',
   AgentTaskPlanRevision: 'AgentTaskPlanRevision',
-  FileOperationRecord: 'FileOperationRecord'
+  FileOperationRecord: 'FileOperationRecord',
+  CommandExecution: 'CommandExecution'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -427,7 +428,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord"
+    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1541,6 +1542,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    CommandExecution: {
+      payload: Prisma.$CommandExecutionPayload<ExtArgs>
+      fields: Prisma.CommandExecutionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CommandExecutionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CommandExecutionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload>
+        }
+        findFirst: {
+          args: Prisma.CommandExecutionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CommandExecutionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload>
+        }
+        findMany: {
+          args: Prisma.CommandExecutionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload>[]
+        }
+        create: {
+          args: Prisma.CommandExecutionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload>
+        }
+        createMany: {
+          args: Prisma.CommandExecutionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CommandExecutionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload>[]
+        }
+        delete: {
+          args: Prisma.CommandExecutionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload>
+        }
+        update: {
+          args: Prisma.CommandExecutionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload>
+        }
+        deleteMany: {
+          args: Prisma.CommandExecutionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CommandExecutionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CommandExecutionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload>[]
+        }
+        upsert: {
+          args: Prisma.CommandExecutionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CommandExecutionPayload>
+        }
+        aggregate: {
+          args: Prisma.CommandExecutionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCommandExecution>
+        }
+        groupBy: {
+          args: Prisma.CommandExecutionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CommandExecutionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CommandExecutionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CommandExecutionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1864,6 +1939,46 @@ export const FileOperationRecordScalarFieldEnum = {
 export type FileOperationRecordScalarFieldEnum = (typeof FileOperationRecordScalarFieldEnum)[keyof typeof FileOperationRecordScalarFieldEnum]
 
 
+export const CommandExecutionScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  userId: 'userId',
+  conversationId: 'conversationId',
+  planId: 'planId',
+  taskId: 'taskId',
+  provider: 'provider',
+  source: 'source',
+  command: 'command',
+  arguments: 'arguments',
+  displayCommand: 'displayCommand',
+  workingDirectory: 'workingDirectory',
+  riskLevel: 'riskLevel',
+  status: 'status',
+  requiresApproval: 'requiresApproval',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
+  cancelledAt: 'cancelledAt',
+  cancelledByUserId: 'cancelledByUserId',
+  exitCode: 'exitCode',
+  signal: 'signal',
+  stdout: 'stdout',
+  stderr: 'stderr',
+  stdoutTruncated: 'stdoutTruncated',
+  stderrTruncated: 'stderrTruncated',
+  durationMs: 'durationMs',
+  timeoutMs: 'timeoutMs',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  metadata: 'metadata',
+  createdAt: 'createdAt',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CommandExecutionScalarFieldEnum = (typeof CommandExecutionScalarFieldEnum)[keyof typeof CommandExecutionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2178,6 +2293,34 @@ export type ListEnumFileOperationStatusFieldRefInput<$PrismaModel> = FieldRefInp
 
 
 /**
+ * Reference to a field of type 'CommandRiskLevel'
+ */
+export type EnumCommandRiskLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CommandRiskLevel'>
+    
+
+
+/**
+ * Reference to a field of type 'CommandRiskLevel[]'
+ */
+export type ListEnumCommandRiskLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CommandRiskLevel[]'>
+    
+
+
+/**
+ * Reference to a field of type 'CommandExecutionStatus'
+ */
+export type EnumCommandExecutionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CommandExecutionStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'CommandExecutionStatus[]'
+ */
+export type ListEnumCommandExecutionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CommandExecutionStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -2356,6 +2499,7 @@ export type GlobalOmitConfig = {
   agentTask?: Prisma.AgentTaskOmit
   agentTaskPlanRevision?: Prisma.AgentTaskPlanRevisionOmit
   fileOperationRecord?: Prisma.FileOperationRecordOmit
+  commandExecution?: Prisma.CommandExecutionOmit
 }
 
 /* Types for Logging */

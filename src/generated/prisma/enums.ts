@@ -149,3 +149,27 @@ export const FileOperationStatus = {
 } as const
 
 export type FileOperationStatus = (typeof FileOperationStatus)[keyof typeof FileOperationStatus]
+
+
+export const CommandExecutionStatus = {
+  QUEUED: 'QUEUED',
+  VALIDATING: 'VALIDATING',
+  AWAITING_APPROVAL: 'AWAITING_APPROVAL',
+  RUNNING: 'RUNNING',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED',
+  TIMED_OUT: 'TIMED_OUT',
+  BLOCKED: 'BLOCKED'
+} as const
+
+export type CommandExecutionStatus = (typeof CommandExecutionStatus)[keyof typeof CommandExecutionStatus]
+
+
+export const CommandRiskLevel = {
+  READ_ONLY: 'READ_ONLY',
+  MUTATING: 'MUTATING',
+  DANGEROUS: 'DANGEROUS'
+} as const
+
+export type CommandRiskLevel = (typeof CommandRiskLevel)[keyof typeof CommandRiskLevel]
