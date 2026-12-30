@@ -2,9 +2,12 @@
 
 import * as React from "react";
 import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ArrowUp } from "lucide-react";
+import { useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 // Register ScrollTrigger safely for React
@@ -279,6 +282,15 @@ const DEFAULT_LINKS: FooterLinkItem[] = [
   { label: "Docs", href: "/docs" },
 ];
 
+const WORKSPACE_LINKS: FooterLinkItem[] = [
+  { label: "Workspace Demo", href: "/workspace/docs/workspace" },
+  { label: "How it works", href: "/workspace/docs/how-it-works" },
+  { label: "Features", href: "/workspace/docs/overview" },
+  { label: "Diff Viewer", href: "/workspace/docs/diff-review" },
+  { label: "Security", href: "/workspace/docs/security" },
+  { label: "Docs", href: "/workspace/docs" },
+];
+
 const MarqueeRow = ({ items }: { items: string[] }) => (
   <div className="flex items-center space-x-10 px-5 sm:space-x-12 sm:px-6">
     {items.map((item, idx) => (
@@ -304,9 +316,18 @@ export function CinematicFooter({
   onPrimaryAction,
   secondaryLabel = "GitHub",
   secondaryHref = "https://github.com",
-  links = DEFAULT_LINKS,
+  links,
   copyright = "© 2026 Patch°. All rights reserved.",
 }: CinematicFooterProps) {
+  const pathname = usePathname();
+  const { data: session } = useSession();
+  const isInWorkspace =
+    Boolean(session?.user) || Boolean(pathname?.startsWith("/workspace"));
+
+  const resolvedLinks =
+    links ?? (isInWorkspace ? WORKSPACE_LINKS : DEFAULT_LINKS);
+  const resolvedPrimaryLabel = isInWorkspace ? "Open Workspace" : primaryLabel;
+
   const wrapperRef = useRef<HTMLDivElement>(null);
   const giantTextRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -426,23 +447,32 @@ export function CinematicFooter({
             <div ref={linksRef} className="flex w-full flex-col items-center gap-5">
               {/* Primary Action Pills */}
               <div className="flex w-full flex-wrap justify-center gap-3.5 sm:gap-4">
-                {onPrimaryAction ? (
+                {isInWorkspace ? (
+                  <MagneticButton
+                    as={Link}
+                    href="/workspace"
+                    className="footer-primary-pill group flex items-center gap-2.5 rounded-full px-8 py-4 text-sm font-medium md:px-10 md:py-4.5 md:text-[15px]"
+                  >
+                    {resolvedPrimaryLabel}
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                  </MagneticButton>
+                ) : onPrimaryAction ? (
                   <MagneticButton
                     as="button"
                     type="button"
                     onClick={onPrimaryAction}
                     className="footer-primary-pill group flex items-center gap-2.5 rounded-full px-8 py-4 text-sm font-medium md:px-10 md:py-4.5 md:text-[15px]"
                   >
-                    {primaryLabel}
+                    {resolvedPrimaryLabel}
                     <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
                   </MagneticButton>
                 ) : (
                   <MagneticButton
-                    as="a"
-                    href="/#product"
+                    as={Link}
+                    href="/signup"
                     className="footer-primary-pill group flex items-center gap-2.5 rounded-full px-8 py-4 text-sm font-medium md:px-10 md:py-4.5 md:text-[15px]"
                   >
-                    {primaryLabel}
+                    {resolvedPrimaryLabel}
                     <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
                   </MagneticButton>
                 )}
@@ -471,18 +501,29 @@ export function CinematicFooter({
                 aria-label="Footer navigation"
                 className="mt-2 flex w-full flex-wrap justify-center gap-2.5 sm:gap-3.5"
               >
-                {links.map((item) => (
-                  <MagneticButton
-                    key={item.label}
-                    as="a"
-                    href={item.href}
-                    target={item.external ? "_blank" : undefined}
-                    rel={item.external ? "noreferrer" : undefined}
-                    className="footer-glass-pill rounded-full px-5 py-2.5 text-xs font-medium text-[#5c5b55] hover:text-[#111110] md:px-6 md:py-3 md:text-[13px]"
-                  >
-                    {item.label}
-                  </MagneticButton>
-                ))}
+                {resolvedLinks.map((item) =>
+                  item.external ? (
+                    <MagneticButton
+                      key={item.label}
+                      as="a"
+                      href={item.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="footer-glass-pill rounded-full px-5 py-2.5 text-xs font-medium text-[#5c5b55] hover:text-[#111110] md:px-6 md:py-3 md:text-[13px]"
+                    >
+                      {item.label}
+                    </MagneticButton>
+                  ) : (
+                    <MagneticButton
+                      key={item.label}
+                      as={Link}
+                      href={item.href}
+                      className="footer-glass-pill rounded-full px-5 py-2.5 text-xs font-medium text-[#5c5b55] hover:text-[#111110] md:px-6 md:py-3 md:text-[13px]"
+                    >
+                      {item.label}
+                    </MagneticButton>
+                  )
+                )}
               </nav>
             </div>
           </div>
