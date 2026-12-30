@@ -28,6 +28,7 @@ import {
   removePathFromTree,
   renamePathInTree,
 } from "@/lib/agent/tools/adapters/tree-utils";
+import { reconcileCreatedProjectTree } from "@/lib/projects/explorer-sync";
 
 export interface CreatedProjectRecord {
   id: string;
@@ -242,13 +243,24 @@ export class CreatedFileOperationAdapter implements FileOperationAdapter {
       const normalized = rawPath.trim()
         ? assertFileOperationSecurity(rawPath, { entryType: "dir" })
         : "";
-      const freshProject = await prisma.project.findFirst({
-        where: { id: this.project.id, userId: this.project.userId },
-        select: { fileTree: true },
-      });
-      const tree = asTree(freshProject?.fileTree ?? this.project.fileTree).filter(
-        (node) => !isBlockedSensitivePath(node.path)
+      const [freshProject, dbFiles] = await Promise.all([
+        prisma.project.findFirst({
+          where: { id: this.project.id, userId: this.project.userId },
+          select: { fileTree: true },
+        }),
+        prisma.projectFile.findMany({
+          where: { projectId: this.project.id },
+          select: { path: true, size: true, updatedAt: true },
+          orderBy: { path: "asc" },
+        }),
+      ]);
+      const rawTree = asTree(freshProject?.fileTree ?? this.project.fileTree);
+      const { fileTree: tree } = reconcileCreatedProjectTree(
+        rawTree,
+        dbFiles,
+        { maxEntries: MAX_TREE_ENTRIES }
       );
+      this.project.fileTree = tree;
 
       const entries = normalized
         ? tree.filter((node) => node.path.startsWith(`${normalized}/`))

@@ -242,6 +242,18 @@ export async function getProjectSessionStructure(
   return adapter.getStructure(project.id, { userId });
 }
 
+export async function refreshProjectSessionStructure(
+  userId: string,
+  projectId: string
+): Promise<ProjectStructure> {
+  const project = await validateProjectOwnership(userId, projectId);
+  const adapter = getProjectAdapter(fromDbProjectSource(project.source));
+  if (typeof adapter.refreshStructure === "function") {
+    return adapter.refreshStructure(project.id, { userId });
+  }
+  return adapter.getStructure(project.id, { userId });
+}
+
 export async function getProjectSessionCapabilities(
   userId: string,
   projectId: string

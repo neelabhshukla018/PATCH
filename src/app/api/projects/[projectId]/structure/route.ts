@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "@/lib/session";
-import { getProjectSessionStructure } from "@/lib/projects/project-service";
+import {
+  getProjectSessionStructure,
+  refreshProjectSessionStructure,
+} from "@/lib/projects/project-service";
 import { ProjectSessionError } from "@/lib/projects/types";
 
 interface RouteContext {
   params: Promise<{ projectId: string }>;
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
   try {
     const session = await getServerSession();
     if (!session?.user?.id) {
@@ -18,12 +21,16 @@ export async function GET(_request: Request, context: RouteContext) {
     }
 
     const { projectId } = await context.params;
-    const structure = await getProjectSessionStructure(
-      session.user.id,
-      projectId
-    );
+    const url = new URL(request.url);
+    const shouldRefresh = url.searchParams.get("refresh") === "true";
+    const structure = shouldRefresh
+      ? await refreshProjectSessionStructure(session.user.id, projectId)
+      : await getProjectSessionStructure(session.user.id, projectId);
 
-    return NextResponse.json({ structure });
+    return NextResponse.json(
+      { structure },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     if (error instanceof ProjectSessionError) {
       return NextResponse.json(

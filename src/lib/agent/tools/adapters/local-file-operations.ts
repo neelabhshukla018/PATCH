@@ -5,6 +5,7 @@ import {
   deleteLocalProjectEntry,
   hasActiveLocalHandle,
   readLocalProjectFile,
+  refreshLocalProjectTree,
   writeLocalProjectFile,
 } from "@/lib/local-file-store";
 import {
@@ -92,7 +93,7 @@ export class LocalFileOperationAdapter implements FileOperationAdapter {
       renameFiles: activeHandle,
       createDirectory: activeHandle,
       renameDirectory: false,
-      readDirectory: false,
+      readDirectory: activeHandle,
       rollbackSupported: activeHandle,
       notes: activeHandle
         ? [
@@ -174,16 +175,52 @@ export class LocalFileOperationAdapter implements FileOperationAdapter {
     return { ...res, operation: "get_file_metadata", data: metadata };
   }
 
-  async readDirectory(rawPath = "/"): Promise<FileOperationResult<DirectoryListing>> {
-    return fail(
-      "read_directory",
-      rawPath,
-      new FileOperationError(
-        "WRITE_NOT_SUPPORTED",
-        "Use the workspace folder scanner to refresh the local directory tree.",
-        501
-      )
-    );
+  async readDirectory(rawPath = ""): Promise<FileOperationResult<DirectoryListing>> {
+    try {
+      const normalized = rawPath.trim() && rawPath.trim() !== "/"
+        ? assertFileOperationSecurity(rawPath, { entryType: "dir" })
+        : "";
+      const refreshRes = await refreshLocalProjectTree(this.projectId);
+      if (refreshRes.status === "needs_reconnect") {
+        const message =
+          refreshRes.reason === "static_snapshot"
+            ? "Live refresh requires the File System Access API (showDirectoryPicker). Reconnect the folder to scan external changes."
+            : refreshRes.hasSavedHandle
+              ? `Permission expired for "${refreshRes.folderName || "local folder"}". Reconnect to grant read access.`
+              : "No local folder handle is active. Reconnect your folder in the workspace.";
+        throw new FileOperationError("SOURCE_DISCONNECTED", message, 403, {
+          hasSavedHandle: refreshRes.hasSavedHandle,
+          folderName: refreshRes.folderName,
+          reason: refreshRes.reason,
+        });
+      }
+      if (refreshRes.status === "error") {
+        throw new FileOperationError("INTERNAL_ERROR", refreshRes.error, 500);
+      }
+
+      const entries = normalized
+        ? refreshRes.fileTree.filter((node) =>
+            node.path.startsWith(`${normalized}/`)
+          )
+        : refreshRes.fileTree;
+
+      return {
+        success: true,
+        operation: "read_directory",
+        source: "local",
+        path: normalized || "/",
+        changed: false,
+        timestamp: nowIso(),
+        fileTree: refreshRes.fileTree,
+        data: {
+          path: normalized || "/",
+          entries,
+          totalEntries: entries.length,
+        },
+      };
+    } catch (error) {
+      return fail("read_directory", rawPath || "/", error);
+    }
   }
 
   async searchFiles(): Promise<FileOperationResult<FileSearchMatch[]>> {

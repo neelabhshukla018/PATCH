@@ -203,6 +203,14 @@ export interface ProjectAdapter {
     projectId: string,
     context: ProjectAdapterContext
   ): Promise<ProjectStructure>;
+  /**
+   * Optional explicit refresh against the adapter's authoritative source
+   * (database files for Created projects, GitHub API for GitHub projects).
+   */
+  refreshStructure?(
+    projectId: string,
+    context: ProjectAdapterContext
+  ): Promise<ProjectStructure>;
   getCapabilities(
     projectId: string,
     context: ProjectAdapterContext

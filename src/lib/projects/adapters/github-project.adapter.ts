@@ -2,9 +2,11 @@ import "server-only";
 import {
   buildMetadataFromProject,
   buildStructureFromProject,
+  extractConfigFiles,
   loadOwnedProject,
   type ProjectWithInstallation,
 } from "@/lib/projects/adapters/adapter-helpers";
+import { syncGitHubProjectFileTree } from "@/lib/projects/github-tree-sync";
 import type {
   ProjectAdapter,
   ProjectAdapterContext,
@@ -117,6 +119,25 @@ export class GitHubProjectAdapter implements ProjectAdapter {
     const project = await loadOwnedProject(projectId, context.userId);
     assertGitHubSource(project);
     return buildStructureFromProject(project);
+  }
+
+  async refreshStructure(
+    projectId: string,
+    context: ProjectAdapterContext
+  ): Promise<ProjectStructure> {
+    const project = await loadOwnedProject(projectId, context.userId);
+    assertGitHubSource(project);
+    const synced = await syncGitHubProjectFileTree(context.userId, projectId);
+    return {
+      projectId: synced.projectId,
+      source: "github",
+      fileTree: synced.fileTree,
+      configFiles: extractConfigFiles(project),
+      totalFiles: synced.totalFiles,
+      totalDirs: synced.totalDirs,
+      rootEntries: synced.rootEntries,
+      truncated: synced.truncated,
+    };
   }
 
   async getCapabilities(

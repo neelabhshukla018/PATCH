@@ -2,8 +2,12 @@
 
 import {
   isSensitiveFileName,
+  scanDirectoryHandle,
   type FileSystemDirectoryHandleLike,
+  type ScannedLocalProject,
 } from "@/lib/local-project-scanner";
+import { normalizeExplorerTree } from "@/lib/projects/explorer-sync";
+import type { FileTreeNode } from "@/lib/project-types";
 
 export interface LocalFileResult {
   path: string;
@@ -11,6 +15,154 @@ export interface LocalFileResult {
   size: number;
   isBinary: boolean;
   truncated: boolean;
+}
+
+export type LocalTreeRefreshReason =
+  | "missing_handle"
+  | "permission_revoked"
+  | "static_snapshot";
+
+export type LocalTreeRefreshResponse =
+  | {
+      status: "ok";
+      folderName: string;
+      fileTree: FileTreeNode[];
+      scanned: ScannedLocalProject;
+      truncated: boolean;
+      permissionWarnings: number;
+    }
+  | {
+      status: "needs_reconnect";
+      hasSavedHandle: boolean;
+      folderName?: string;
+      reason: LocalTreeRefreshReason;
+    }
+  | {
+      status: "error";
+      error: string;
+    };
+
+/**
+ * Re-scans the real local directory handle via the File System Access API.
+ * Never reads from React state, cached project.fileTree, or the database.
+ * Respects existing exclusions, sensitive-file filters, and scanning limits.
+ */
+export async function refreshLocalProjectTree(
+  projectId: string,
+  options?: { signal?: AbortSignal }
+): Promise<LocalTreeRefreshResponse> {
+  let source = memoryStore.get(projectId);
+
+  if (!source) {
+    const persisted = await loadPersistedHandle(projectId);
+    if (!persisted) {
+      return {
+        status: "needs_reconnect",
+        hasSavedHandle: false,
+        reason: "missing_handle",
+      };
+    }
+
+    try {
+      const permission = persisted.queryPermission
+        ? await persisted.queryPermission({ mode: "read" })
+        : "prompt";
+      if (permission !== "granted") {
+        return {
+          status: "needs_reconnect",
+          hasSavedHandle: true,
+          folderName: persisted.name,
+          reason: "permission_revoked",
+        };
+      }
+      source = {
+        kind: "handle",
+        handle: persisted,
+        folderName: persisted.name,
+      };
+      memoryStore.set(projectId, source);
+    } catch {
+      return {
+        status: "needs_reconnect",
+        hasSavedHandle: true,
+        folderName: persisted.name,
+        reason: "permission_revoked",
+      };
+    }
+  }
+
+  if (source.kind === "files") {
+    return {
+      status: "needs_reconnect",
+      hasSavedHandle: false,
+      folderName: source.folderName,
+      reason: "static_snapshot",
+    };
+  }
+
+  try {
+    const permission = source.handle.queryPermission
+      ? await source.handle.queryPermission({ mode: "read" })
+      : "granted";
+    if (permission !== "granted") {
+      return {
+        status: "needs_reconnect",
+        hasSavedHandle: true,
+        folderName: source.folderName,
+        reason: "permission_revoked",
+      };
+    }
+
+    const scanned = await scanDirectoryHandle(
+      source.handle,
+      undefined,
+      options?.signal
+    );
+    const normalized = normalizeExplorerTree(scanned.fileTree);
+
+    return {
+      status: "ok",
+      folderName: source.folderName,
+      fileTree: normalized.fileTree,
+      scanned: {
+        ...scanned,
+        fileTree: normalized.fileTree,
+      },
+      truncated: scanned.truncated || normalized.truncated,
+      permissionWarnings: scanned.permissionWarnings,
+    };
+  } catch (err) {
+    if (
+      err instanceof DOMException &&
+      (err.name === "NotAllowedError" || err.name === "SecurityError")
+    ) {
+      return {
+        status: "needs_reconnect",
+        hasSavedHandle: true,
+        folderName: source.folderName,
+        reason: "permission_revoked",
+      };
+    }
+    if (err instanceof DOMException && err.name === "NotFoundError") {
+      return {
+        status: "error",
+        error: `Folder "${source.folderName}" could not be found or is no longer accessible.`,
+      };
+    }
+    if (err instanceof DOMException && err.name === "AbortError") {
+      return {
+        status: "error",
+        error: "Folder refresh was cancelled.",
+      };
+    }
+    return {
+      status: "error",
+      error:
+        err instanceof Error && err.message
+          ? `Unable to refresh "${source.folderName}": ${err.message}`
+          : `Unable to refresh "${source.folderName}".`,
+    };
+  }
 }
 
 export type LocalFileReadResponse =

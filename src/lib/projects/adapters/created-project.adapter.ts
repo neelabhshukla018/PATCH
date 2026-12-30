@@ -1,10 +1,18 @@
 import "server-only";
+import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 import {
   buildMetadataFromProject,
   buildStructureFromProject,
+  extractConfigFiles,
+  extractFileTree,
   loadOwnedProject,
   type ProjectWithInstallation,
 } from "@/lib/projects/adapters/adapter-helpers";
+import {
+  computeTreeStats,
+  reconcileCreatedProjectTree,
+} from "@/lib/projects/explorer-sync";
 import type {
   ProjectAdapter,
   ProjectAdapterContext,
@@ -102,6 +110,56 @@ export class CreatedProjectAdapter implements ProjectAdapter {
     const project = await loadOwnedProject(projectId, context.userId);
     assertCreatedSource(project);
     return buildStructureFromProject(project);
+  }
+
+  async refreshStructure(
+    projectId: string,
+    context: ProjectAdapterContext
+  ): Promise<ProjectStructure> {
+    const project = await loadOwnedProject(projectId, context.userId);
+    assertCreatedSource(project);
+
+    const dbFiles = await prisma.projectFile.findMany({
+      where: { projectId: project.id },
+      select: { path: true, size: true, updatedAt: true },
+      orderBy: { path: "asc" },
+    });
+
+    const cachedTree = extractFileTree(project);
+    const { fileTree, truncated } = reconcileCreatedProjectTree(
+      cachedTree,
+      dbFiles,
+      { maxEntries: 1000 }
+    );
+
+    // Keep cached Project.fileTree synchronized with authoritative ProjectFile rows
+    // so subsequent metadata/overview loads also reflect the refreshed state.
+    const cachedSerialized = JSON.stringify(cachedTree);
+    const refreshedSerialized = JSON.stringify(fileTree);
+    if (cachedSerialized !== refreshedSerialized) {
+      await prisma.project.updateMany({
+        where: {
+          id: project.id,
+          userId: context.userId,
+          source: "CREATED",
+        },
+        data: {
+          fileTree: fileTree as unknown as Prisma.InputJsonValue,
+        },
+      });
+    }
+
+    const stats = computeTreeStats(fileTree);
+    return {
+      projectId: project.id,
+      source: "created",
+      fileTree,
+      configFiles: extractConfigFiles(project),
+      totalFiles: stats.totalFiles,
+      totalDirs: stats.totalDirs,
+      rootEntries: stats.rootEntries,
+      truncated,
+    };
   }
 
   async getCapabilities(

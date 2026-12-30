@@ -45,6 +45,15 @@ import type { FileDiffResult } from "@/lib/agent/tools/diff/diff-types";
 import { computeContentFingerprint } from "@/lib/agent/tools/security/file-security";
 import { LocalFileOperationAdapter } from "@/lib/agent/tools/adapters/local-file-operations";
 import {
+  diffFileTrees,
+  evaluateOpenTabRefresh,
+  normalizeExplorerTree,
+  pruneExpandedDirs,
+  shouldApplyRefreshResponse,
+  type EditorRefreshConflict,
+  type ExplorerFileSnapshot,
+} from "@/lib/projects/explorer-sync";
+import {
   buildFileOpDedupeKey,
   canExposeUndo,
   executeLocalUndo,
@@ -100,6 +109,7 @@ interface LoadedFile {
 function buildNestedTree(flat: FileTreeNode[]): TreeItem[] {
   const root: TreeItem[] = [];
   const dirMap = new Map<string, TreeItem>();
+  const fileSet = new Set<string>();
 
   const ensureDir = (dirPath: string): TreeItem => {
     const existing = dirMap.get(dirPath);
@@ -124,6 +134,8 @@ function buildNestedTree(flat: FileTreeNode[]): TreeItem[] {
     if (entry.type === "dir") {
       ensureDir(entry.path);
     } else {
+      if (fileSet.has(entry.path)) continue;
+      fileSet.add(entry.path);
       const parts = entry.path.split("/");
       const name = parts[parts.length - 1] || entry.name;
       const fileNode: TreeItem = {
@@ -223,6 +235,18 @@ export function ProjectWorkspaceShell({
   const [syncedFolderName, setSyncedFolderName] = useState<string | null>(null);
   const [refreshingGitHub, setRefreshingGitHub] = useState(false);
   const refreshingGitHubRef = useRef(false);
+  const [refreshingExplorer, setRefreshingExplorer] = useState(false);
+  const refreshingExplorerRef = useRef(false);
+  const refreshRequestIdRef = useRef(0);
+  const mutationSeqRef = useRef(0);
+  const [refreshConflicts, setRefreshConflicts] = useState<
+    Record<string, EditorRefreshConflict>
+  >({});
+  const [explorerReconnectBanner, setExplorerReconnectBanner] = useState<{
+    message: string;
+    hasSavedHandle: boolean;
+    folderName?: string;
+  } | null>(null);
   const [creatingMode, setCreatingMode] = useState<"file" | "dir" | null>(null);
   const [creatingPath, setCreatingPath] = useState("");
   const [creatingBusy, setCreatingBusy] = useState(false);
@@ -278,6 +302,10 @@ export function ProjectWorkspaceShell({
       const result = await readLocalProjectFile(project.id, filePath);
       if (result.status === "ok") {
         setFileCache((prev) => ({ ...prev, [filePath]: result.file }));
+        if (!result.file.isBinary && !result.file.truncated) {
+          const fp = await computeContentFingerprint(result.file.content);
+          setFileFingerprints((prev) => ({ ...prev, [filePath]: fp }));
+        }
       } else if (result.status === "needs_reconnect") {
         setLocalReconnect({
           needed: true,
@@ -325,6 +353,10 @@ export function ProjectWorkspaceShell({
             ...prev,
             [filePath]: data.file as LoadedFile,
           }));
+          if (!data.file.isBinary && !data.file.truncated) {
+            const fp = await computeContentFingerprint(data.file.content);
+            setFileFingerprints((prev) => ({ ...prev, [filePath]: fp }));
+          }
           return;
         }
 
@@ -406,15 +438,22 @@ export function ProjectWorkspaceShell({
 
   const handleReconnectLocalFolder = async () => {
     setFileError(null);
-    if (localReconnect?.hasSavedHandle) {
+    setTreeError(null);
+    const hasSavedHandle =
+      localReconnect?.hasSavedHandle ??
+      explorerReconnectBanner?.hasSavedHandle ??
+      false;
+    if (hasSavedHandle) {
       setReconnecting(true);
       const permission = await requestSavedLocalHandlePermission(project.id);
       setReconnecting(false);
       if (permission === "granted") {
         setLocalReconnect(null);
-        if (activeTab !== "__overview__") {
+        setExplorerReconnectBanner(null);
+        if (activeTab !== "__overview__" && activeTab !== "__intelligence__" && activeTab !== "__history__") {
           await loadLocalFile(activeTab);
         }
+        await handleRefreshExplorerFiles();
         return;
       }
       if (permission === "denied") {
@@ -422,6 +461,11 @@ export function ProjectWorkspaceShell({
           "Read permission was denied. Click Reconnect folder to choose the folder again."
         );
         setLocalReconnect({ needed: true, hasSavedHandle: false });
+        setExplorerReconnectBanner({
+          message: "Read permission was denied. Reconnect the folder to refresh files.",
+          hasSavedHandle: false,
+          folderName: project.localFolderName || project.name,
+        });
         return;
       }
     }
@@ -435,9 +479,11 @@ export function ProjectWorkspaceShell({
         const handle = await win.showDirectoryPicker({ mode: "read" });
         setLocalProjectHandle(project.id, handle);
         setLocalReconnect(null);
-        if (activeTab !== "__overview__") {
+        setExplorerReconnectBanner(null);
+        if (activeTab !== "__overview__" && activeTab !== "__intelligence__" && activeTab !== "__history__") {
           await loadLocalFile(activeTab);
         }
+        await handleRefreshExplorerFiles();
       } catch (err) {
         const message = classifyDirectoryPickerError(err);
         if (message) setFileError(message);
@@ -459,8 +505,9 @@ export function ProjectWorkspaceShell({
     setLocalProjectFiles(project.id, files, folderName);
     event.target.value = "";
     setLocalReconnect(null);
+    setExplorerReconnectBanner(null);
 
-    if (activeTab !== "__overview__") {
+    if (activeTab !== "__overview__" && activeTab !== "__intelligence__" && activeTab !== "__history__") {
       await loadLocalFile(activeTab);
     }
   };
@@ -646,6 +693,7 @@ export function ProjectWorkspaceShell({
         const removedType = undoRes.removedType;
         const matchesRemoved = (p: string) =>
           p === removed || (removedType === "dir" && p.startsWith(`${removed}/`));
+        mutationSeqRef.current += 1;
         setEntries((prev) => prev.filter((n) => !matchesRemoved(n.path)));
         setOpenTabs((prev) => {
           const next = prev.filter((p) => !matchesRemoved(p));
@@ -832,6 +880,7 @@ export function ProjectWorkspaceShell({
       }
 
       if (data?.fileTree) {
+        mutationSeqRef.current += 1;
         setEntries(data.fileTree);
       }
 
@@ -1048,6 +1097,7 @@ export function ProjectWorkspaceShell({
         const createdPath = result.path;
         const createdFp = result.currentVersion ?? null;
         const parts = createdPath.split("/");
+        mutationSeqRef.current += 1;
         setEntries((prev) => {
           const map = new Map(prev.map((n) => [n.path, n]));
           for (let i = 1; i < parts.length; i++) {
@@ -1166,6 +1216,7 @@ export function ProjectWorkspaceShell({
 
       const createdPath = data.path || data.data?.createdPath || raw;
       const createdFp = data.currentVersion ?? data.data?.fingerprint ?? null;
+      mutationSeqRef.current += 1;
       setEntries(data.fileTree);
 
       // Expand any parent directories along the created path
@@ -1318,6 +1369,12 @@ export function ProjectWorkspaceShell({
           return copy;
         });
         setPendingDiff((curr) => (curr?.filePath === filePath ? null : curr));
+        setRefreshConflicts((prev) => {
+          if (!prev[filePath]) return prev;
+          const copy = { ...prev };
+          delete copy[filePath];
+          return copy;
+        });
         setSavedNotice(filePath);
         pushActivity({
           operation: "edit_file",
@@ -1419,7 +1476,14 @@ export function ProjectWorkspaceShell({
         return copy;
       });
       setPendingDiff((curr) => (curr?.filePath === filePath ? null : curr));
+      setRefreshConflicts((prev) => {
+        if (!prev[filePath]) return prev;
+        const copy = { ...prev };
+        delete copy[filePath];
+        return copy;
+      });
       if (data.fileTree) {
+        mutationSeqRef.current += 1;
         setEntries(data.fileTree);
       }
 
@@ -1514,6 +1578,7 @@ export function ProjectWorkspaceShell({
         const prevSize = result.data?.previousSize;
         const prevFp = result.previousVersion ?? null;
 
+        mutationSeqRef.current += 1;
         setEntries((prev) => prev.filter((n) => !matchesDeleted(n.path)));
         setOpenTabs((prev) => {
           const next = prev.filter((p) => !matchesDeleted(p));
@@ -1605,6 +1670,7 @@ export function ProjectWorkspaceShell({
         return;
       }
 
+      mutationSeqRef.current += 1;
       setEntries(data.fileTree);
 
       // Mirror delete to linked local folder if user synced this project
@@ -1735,6 +1801,7 @@ export function ProjectWorkspaceShell({
 
         const renamedTo = result.newPath || newPath;
         const nextFp = result.currentVersion ?? null;
+        mutationSeqRef.current += 1;
         setEntries((prev) =>
           prev
             .map((n) =>
@@ -1845,6 +1912,7 @@ export function ProjectWorkspaceShell({
 
       const renamedTo = data.newPath || newPath;
       const nextFp = data.currentVersion ?? null;
+      mutationSeqRef.current += 1;
       setEntries(data.fileTree);
       setOpenTabs((prev) => prev.map((p) => (p === oldPath ? renamedTo : p)));
       if (activeTab === oldPath) setActiveTab(renamedTo);
@@ -1952,6 +2020,363 @@ export function ProjectWorkspaceShell({
     }
   };
 
+  const handleResolveConflict = (
+    filePath: string,
+    resolution: "keep_mine" | "load_latest" | "close_tab"
+  ) => {
+    const conflict = refreshConflicts[filePath];
+    setRefreshConflicts((prev) => {
+      const copy = { ...prev };
+      delete copy[filePath];
+      return copy;
+    });
+
+    if (resolution === "close_tab") {
+      setDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[filePath];
+        return copy;
+      });
+      setFileCache((prev) => {
+        const copy = { ...prev };
+        delete copy[filePath];
+        return copy;
+      });
+      handleCloseTab(filePath);
+      return;
+    }
+
+    if (!conflict) return;
+
+    if (resolution === "load_latest" && conflict.latestFile) {
+      setFileCache((prev) => ({
+        ...prev,
+        [filePath]: conflict.latestFile as LoadedFile,
+      }));
+      if (conflict.latestFingerprint !== undefined) {
+        setFileFingerprints((prev) => ({
+          ...prev,
+          [filePath]: conflict.latestFingerprint ?? null,
+        }));
+      }
+      setDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[filePath];
+        return copy;
+      });
+      setPendingDiff((curr) => (curr?.filePath === filePath ? null : curr));
+      addToast({
+        title: "Loaded latest version",
+        message: filePath,
+        type: "info",
+        duration: 2800,
+      });
+      return;
+    }
+
+    if (resolution === "keep_mine" && conflict.latestFile) {
+      // Update baseline to the latest authoritative content/fingerprint so
+      // the user's draft remains intact and can be diffed or explicitly saved.
+      setFileCache((prev) => ({
+        ...prev,
+        [filePath]: conflict.latestFile as LoadedFile,
+      }));
+      if (conflict.latestFingerprint !== undefined) {
+        setFileFingerprints((prev) => ({
+          ...prev,
+          [filePath]: conflict.latestFingerprint ?? null,
+        }));
+      }
+      addToast({
+        title: "Kept your unsaved changes",
+        message: `Review Diff or Save "${filePath}" to overwrite the latest version.`,
+        type: "info",
+        duration: 3800,
+      });
+    }
+  };
+
+  const handleRefreshExplorerFiles = async () => {
+    if (project.source === "GITHUB") {
+      await handleRefreshGitHubTree();
+      return;
+    }
+    if (refreshingExplorerRef.current) return;
+
+    const requestId = refreshRequestIdRef.current + 1;
+    refreshRequestIdRef.current = requestId;
+    const startedAtMutationSeq = mutationSeqRef.current;
+
+    refreshingExplorerRef.current = true;
+    setRefreshingExplorer(true);
+    setTreeError(null);
+
+    try {
+      const previousEntries = entries;
+      let nextTree: FileTreeNode[] = [];
+      let truncated = false;
+
+      if (project.source === "LOCAL") {
+        const localAdapter = new LocalFileOperationAdapter(project.id);
+        const result = await localAdapter.readDirectory();
+
+        if (!result.success) {
+          const isDisconnected = result.error?.code === "SOURCE_DISCONNECTED";
+          const details = result.error?.details as
+            | { hasSavedHandle?: boolean; folderName?: string; reason?: string }
+            | undefined;
+          const message =
+            result.error?.message || "Unable to refresh local folder.";
+
+          if (isDisconnected) {
+            setExplorerReconnectBanner({
+              message,
+              hasSavedHandle: Boolean(details?.hasSavedHandle),
+              folderName: details?.folderName ?? project.localFolderName ?? project.name,
+            });
+            setLocalReconnect({
+              needed: true,
+              hasSavedHandle: Boolean(details?.hasSavedHandle),
+              folderName: details?.folderName ?? project.localFolderName ?? project.name,
+            });
+          } else {
+            setTreeError(message);
+          }
+          addToast({
+            title: isDisconnected
+              ? "Local folder access required"
+              : "Failed to refresh files",
+            message,
+            type: isDisconnected ? "warning" : "error",
+            duration: 5000,
+          });
+          return;
+        }
+
+        setExplorerReconnectBanner(null);
+        const normalized = normalizeExplorerTree(result.fileTree ?? []);
+        nextTree = normalized.fileTree;
+        truncated = normalized.truncated;
+      } else {
+        // CREATED project: fetch authoritative DB-reconciled tree via CreatedProjectAdapter
+        const res = await fetch(
+          `/api/projects/${project.id}/structure?refresh=true`,
+          { cache: "no-store" }
+        );
+        const data = (await res.json().catch(() => null)) as {
+          structure?: {
+            fileTree?: FileTreeNode[];
+            truncated?: boolean;
+          };
+          error?: string;
+        } | null;
+
+        if (!res.ok || !Array.isArray(data?.structure?.fileTree)) {
+          const message =
+            data?.error || "Unable to refresh project files from database.";
+          setTreeError(message);
+          addToast({
+            title: "Failed to refresh files",
+            message,
+            type: "error",
+            duration: 4500,
+          });
+          return;
+        }
+
+        const normalized = normalizeExplorerTree(data.structure.fileTree);
+        nextTree = normalized.fileTree;
+        truncated = Boolean(data.structure.truncated) || normalized.truncated;
+      }
+
+      // Guard against stale responses overwriting newer mutations or refreshes.
+      if (
+        !shouldApplyRefreshResponse({
+          requestId,
+          latestRequestId: refreshRequestIdRef.current,
+          startedAtMutationSeq,
+          currentMutationSeq: mutationSeqRef.current,
+        })
+      ) {
+        return;
+      }
+
+      const diff = diffFileTrees(previousEntries, nextTree);
+      setEntries(nextTree);
+      setExpandedDirs((prev) => pruneExpandedDirs(prev, nextTree));
+
+      // Reconcile open editor tabs safely without ever discarding unsaved drafts.
+      const nextFilePaths = new Set(
+        nextTree.filter((n) => n.type === "file").map((n) => n.path)
+      );
+      const refreshedFiles: Record<
+        string,
+        | { status: "ok"; file: ExplorerFileSnapshot; fingerprint: string | null }
+        | { status: "deleted" }
+      > = {};
+
+      await Promise.all(
+        openTabs.map(async (tabPath) => {
+          if (!nextFilePaths.has(tabPath)) {
+            refreshedFiles[tabPath] = { status: "deleted" };
+            return;
+          }
+
+          if (project.source === "LOCAL") {
+            const readRes = await readLocalProjectFile(project.id, tabPath);
+            if (readRes.status === "ok") {
+              const fp =
+                readRes.file.isBinary || readRes.file.truncated
+                  ? null
+                  : await computeContentFingerprint(readRes.file.content);
+              refreshedFiles[tabPath] = {
+                status: "ok",
+                file: readRes.file,
+                fingerprint: fp,
+              };
+            }
+            return;
+          }
+
+          try {
+            const params = new URLSearchParams({ path: tabPath });
+            const res = await fetch(
+              `/api/projects/${project.id}/file?${params.toString()}`,
+              { cache: "no-store" }
+            );
+            const data = (await res.json().catch(() => null)) as {
+              file?: LoadedFile;
+            } | null;
+            if (res.ok && data?.file) {
+              const fp =
+                data.file.isBinary || data.file.truncated
+                  ? null
+                  : await computeContentFingerprint(data.file.content);
+              refreshedFiles[tabPath] = {
+                status: "ok",
+                file: data.file,
+                fingerprint: fp,
+              };
+            }
+          } catch {
+            // Preserve existing tab snapshot if individual file read fails
+          }
+        })
+      );
+
+      // Re-check staleness after async tab reads.
+      if (
+        !shouldApplyRefreshResponse({
+          requestId,
+          latestRequestId: refreshRequestIdRef.current,
+          startedAtMutationSeq,
+          currentMutationSeq: mutationSeqRef.current,
+        })
+      ) {
+        return;
+      }
+
+      const evaluation = evaluateOpenTabRefresh({
+        openTabs,
+        fileCache,
+        drafts,
+        fileFingerprints,
+        refreshedFiles,
+      });
+
+      setFileCache(evaluation.updatedCache);
+      setFileFingerprints(evaluation.updatedFingerprints);
+
+      // Handle clean tabs whose files were deleted externally
+      if (evaluation.deletedCleanTabs.length > 0) {
+        const deletedSet = new Set(evaluation.deletedCleanTabs);
+        setOpenTabs((prev) => {
+          const remaining = prev.filter((p) => !deletedSet.has(p));
+          if (deletedSet.has(activeTab)) {
+            setActiveTab(
+              remaining.length > 0 ? remaining[remaining.length - 1] : "__overview__"
+            );
+          }
+          return remaining;
+        });
+        setFileCache((prev) => {
+          const copy = { ...prev };
+          for (const path of deletedSet) delete copy[path];
+          return copy;
+        });
+        setFileFingerprints((prev) => {
+          const copy = { ...prev };
+          for (const path of deletedSet) delete copy[path];
+          return copy;
+        });
+      }
+
+      // Surface conflicts for dirty tabs without discarding any user edits
+      const conflictPaths = Object.keys(evaluation.conflicts);
+      setRefreshConflicts((prev) => {
+        const next = { ...prev };
+        for (const path of openTabs) {
+          if (evaluation.conflicts[path]) {
+            next[path] = evaluation.conflicts[path];
+          } else if (refreshedFiles[path] && next[path]) {
+            // Clear resolved/obsolete conflict only if tab is no longer conflicting
+            delete next[path];
+          }
+        }
+        return next;
+      });
+
+      if (conflictPaths.length > 0) {
+        addToast({
+          title: "Unsaved changes conflict detected",
+          message:
+            conflictPaths.length === 1
+              ? `"${conflictPaths[0]}" changed outside the editor. Review before saving or reloading.`
+              : `${conflictPaths.length} open files changed outside the editor. Your unsaved edits were preserved.`,
+          type: "warning",
+          duration: 6000,
+        });
+      } else {
+        const summaryParts: string[] = [];
+        if (diff.added.length > 0) summaryParts.push(`+${diff.added.length} added`);
+        if (diff.deleted.length > 0) summaryParts.push(`-${diff.deleted.length} deleted`);
+        if (diff.modified.length > 0 || evaluation.changedCleanTabs.length > 0) {
+          const updatedCount = Math.max(
+            diff.modified.length,
+            evaluation.changedCleanTabs.length
+          );
+          summaryParts.push(`${updatedCount} updated`);
+        }
+        const sourceName =
+          project.source === "LOCAL" ? "local folder" : "database";
+        addToast({
+          title: truncated ? "Files refreshed (truncated)" : "Files refreshed",
+          message:
+            summaryParts.length > 0
+              ? `Synced ${nextTree.length} entries from ${sourceName} (${summaryParts.join(", ")}).`
+              : `Synced ${nextTree.length} entries from ${sourceName}. Up to date.`,
+          type: truncated ? "info" : "success",
+          duration: 3200,
+        });
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : "Unexpected error while refreshing files.";
+      setTreeError(message);
+      addToast({
+        title: "Failed to refresh files",
+        message,
+        type: "error",
+        duration: 4500,
+      });
+    } finally {
+      refreshingExplorerRef.current = false;
+      setRefreshingExplorer(false);
+    }
+  };
+
   const handleRefreshGitHubTree = async () => {
     if (project.source !== "GITHUB" || refreshingGitHubRef.current) return;
     refreshingGitHubRef.current = true;
@@ -1972,25 +2397,41 @@ export function ProjectWorkspaceShell({
       } | null;
 
       if (!res.ok || !Array.isArray(data?.fileTree)) {
-        setTreeError(
-          data?.error || "Unable to refresh repository files from GitHub."
-        );
+        const message =
+          data?.error || "Unable to refresh repository files from GitHub.";
+        setTreeError(message);
+        addToast({
+          title: "GitHub refresh failed",
+          message,
+          type: "error",
+          duration: 4500,
+        });
         return;
       }
 
-      setEntries(data.fileTree);
+      const normalized = normalizeExplorerTree(data.fileTree);
+      setEntries(normalized.fileTree);
+      setExpandedDirs((prev) => pruneExpandedDirs(prev, normalized.fileTree));
       addToast({
         title: data.truncated
           ? "Repository files refreshed (truncated)"
           : "Repository files refreshed",
         message: data.truncated
-          ? `Showing ${data.storedEntries ?? data.fileTree.length} of ${data.totalEntries ?? data.fileTree.length}+ entries from ${data.branch || project.selectedBranch || "selected branch"}.`
-          : `Synced ${data.fileTree.length} entries from ${data.branch || project.selectedBranch || "selected branch"}.`,
+          ? `Showing ${data.storedEntries ?? normalized.fileTree.length} of ${data.totalEntries ?? normalized.fileTree.length}+ entries from ${data.branch || project.selectedBranch || "selected branch"}.`
+          : `Synced ${normalized.fileTree.length} entries from ${data.branch || project.selectedBranch || "selected branch"}.`,
         type: data.truncated ? "info" : "success",
         duration: 3000,
       });
     } catch {
-      setTreeError("Network error while refreshing repository files from GitHub.");
+      const message =
+        "Network error while refreshing repository files from GitHub.";
+      setTreeError(message);
+      addToast({
+        title: "GitHub refresh failed",
+        message,
+        type: "error",
+        duration: 4500,
+      });
     } finally {
       refreshingGitHubRef.current = false;
       setRefreshingGitHub(false);
@@ -2368,7 +2809,7 @@ export function ProjectWorkspaceShell({
               Explorer
             </div>
             <div className="flex items-center gap-1">
-              {project.source === "GITHUB" && (
+              {project.source === "GITHUB" ? (
                 <button
                   type="button"
                   onClick={() => void handleRefreshGitHubTree()}
@@ -2387,6 +2828,19 @@ export function ProjectWorkspaceShell({
                   <span className="sr-only sm:not-sr-only">
                     {refreshingGitHub ? "Syncing..." : "Refresh"}
                   </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleRefreshExplorerFiles()}
+                  disabled={refreshingExplorer}
+                  title="Refresh files"
+                  aria-label="Refresh files"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${refreshingExplorer ? "animate-spin" : ""}`}
+                  />
                 </button>
               )}
               {isEditable && (
@@ -2465,6 +2919,27 @@ export function ProjectWorkspaceShell({
           {treeError && (
             <div className="border-b border-[#f2d0cd] bg-[#fbeceb] px-3 py-2 text-[11.5px] text-[#8f2d27]">
               {treeError}
+            </div>
+          )}
+
+          {explorerReconnectBanner && project.source === "LOCAL" && (
+            <div className="border-b border-[#edd9a3] bg-[#fcf6e3] px-3 py-2.5 text-[11.5px] text-[#6d4b00]">
+              <p className="leading-snug">{explorerReconnectBanner.message}</p>
+              <button
+                type="button"
+                onClick={() => void handleReconnectLocalFolder()}
+                disabled={reconnecting}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#111110] px-2.5 py-1 text-[11px] font-medium text-[#faf9f6] transition-colors hover:bg-[#2a2a28] disabled:opacity-60"
+              >
+                {reconnecting ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <FolderOpen className="h-3 w-3" />
+                )}
+                {explorerReconnectBanner.hasSavedHandle
+                  ? "Allow read access"
+                  : "Reconnect folder"}
+              </button>
             </div>
           )}
 
@@ -2598,14 +3073,21 @@ export function ProjectWorkspaceShell({
                   >
                     <ExplorerFileIcon name={name} className="h-3 w-3 shrink-0" />
                     <span className="truncate">{name}</span>
-                    {isEditable &&
+                    {refreshConflicts[tabPath] ? (
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#c2410c]"
+                        title="Conflict with refreshed file — unsaved changes preserved"
+                      />
+                    ) : (
+                      isEditable &&
                       drafts[tabPath] !== undefined &&
                       drafts[tabPath] !== fileCache[tabPath]?.content && (
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#d99b1e]"
                           title="Unsaved changes"
                         />
-                      )}
+                      )
+                    )}
                   </button>
                   <button
                     type="button"
@@ -2633,7 +3115,10 @@ export function ProjectWorkspaceShell({
               activityEvents={activityEvents}
               refreshToken={historyRefreshToken}
               onRollbackSuccess={(nextTree, affectedPath) => {
-                if (nextTree) setEntries(nextTree);
+                if (nextTree) {
+                  mutationSeqRef.current += 1;
+                  setEntries(nextTree);
+                }
                 if (affectedPath) {
                   setFileCache((prev) => {
                     const copy = { ...prev };
@@ -2916,6 +3401,67 @@ export function ProjectWorkspaceShell({
                   </button>
                 </div>
               </div>
+
+              {refreshConflicts[activeFile.path] && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-[#edd9a3] bg-[#fcf6e3] px-4 py-2 text-[12px] text-[#6d4b00]"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#b45309]" />
+                    <span className="leading-snug">
+                      {refreshConflicts[activeFile.path].kind === "deleted"
+                        ? `"${activeFile.path}" was deleted outside the editor. Your unsaved edits were preserved.`
+                        : `"${activeFile.path}" changed outside the editor. Your unsaved edits were preserved.`}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {refreshConflicts[activeFile.path].kind === "deleted" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleResolveConflict(activeFile.path, "keep_mine")
+                          }
+                          className="rounded-md border border-[#d4b86a] bg-white px-2.5 py-1 text-[11px] font-medium text-[#6d4b00] transition-colors hover:bg-[#faf3dd]"
+                        >
+                          Keep editing
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleResolveConflict(activeFile.path, "close_tab")
+                          }
+                          className="rounded-md bg-[#8f2d27] px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#73231e]"
+                        >
+                          Close tab
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleResolveConflict(activeFile.path, "keep_mine")
+                          }
+                          className="rounded-md border border-[#d4b86a] bg-white px-2.5 py-1 text-[11px] font-medium text-[#6d4b00] transition-colors hover:bg-[#faf3dd]"
+                        >
+                          Keep my changes
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleResolveConflict(activeFile.path, "load_latest")
+                          }
+                          className="rounded-md bg-[#111110] px-2.5 py-1 text-[11px] font-medium text-[#faf9f6] transition-colors hover:bg-[#2a2a28]"
+                        >
+                          Load latest version
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {pendingDiff && pendingDiff.filePath === activeFile.path ? (
                 <div className="patch-scroll min-h-0 flex-1 overflow-auto bg-[#faf9f6] p-4">

@@ -96,6 +96,19 @@ export class LocalProjectAdapter implements ProjectAdapter {
     return buildStructureFromProject(project);
   }
 
+  async refreshStructure(
+    projectId: string,
+    context: ProjectAdapterContext
+  ): Promise<ProjectStructure> {
+    const project = await loadOwnedProject(projectId, context.userId);
+    assertLocalSource(project);
+    throw new ProjectSessionError(
+      "Local projects must be refreshed directly from the browser's connected folder handle.",
+      400,
+      "LOCAL_REFRESH_BROWSER_ONLY"
+    );
+  }
+
   async getCapabilities(
     projectId: string,
     context: ProjectAdapterContext
