@@ -877,11 +877,10 @@ export function AgentPanel({
             <button
               type="button"
               onClick={() => setPanelTab("chat")}
-              className={`rounded-full px-2.5 py-0.5 transition-colors ${
-                panelTab === "chat"
-                  ? "bg-[#111110] text-[#faf9f6]"
-                  : "text-[#5c5b55] hover:text-[#111110]"
-              }`}
+              className={`rounded-full px-2.5 py-0.5 transition-colors ${panelTab === "chat"
+                ? "bg-[#111110] text-[#faf9f6]"
+                : "text-[#5c5b55] hover:text-[#111110]"
+                }`}
             >
               Chat
             </button>
@@ -891,11 +890,10 @@ export function AgentPanel({
                 setPanelTab("plans");
                 setPlanRefreshToken((v) => v + 1);
               }}
-              className={`rounded-full px-2.5 py-0.5 transition-colors ${
-                panelTab === "plans"
-                  ? "bg-[#111110] text-[#faf9f6]"
-                  : "text-[#5c5b55] hover:text-[#111110]"
-              }`}
+              className={`rounded-full px-2.5 py-0.5 transition-colors ${panelTab === "plans"
+                ? "bg-[#111110] text-[#faf9f6]"
+                : "text-[#5c5b55] hover:text-[#111110]"
+                }`}
             >
               Plans
             </button>
@@ -907,11 +905,10 @@ export function AgentPanel({
                 onClick={() => setShowHistory((v) => !v)}
                 title="Conversation history"
                 aria-label="Toggle conversation history"
-                className={`rounded-lg p-1.5 transition-colors ${
-                  showHistory
-                    ? "bg-[#111110] text-[#faf9f6]"
-                    : "text-[#5c5b55] hover:bg-[#f3f2ed] hover:text-[#111110]"
-                }`}
+                className={`rounded-lg p-1.5 transition-colors ${showHistory
+                  ? "bg-[#111110] text-[#faf9f6]"
+                  : "text-[#5c5b55] hover:bg-[#f3f2ed] hover:text-[#111110]"
+                  }`}
               >
                 <History className="h-3.5 w-3.5" />
               </button>
@@ -939,266 +936,263 @@ export function AgentPanel({
       ) : (
         <>
 
-      {/* History drawer */}
-      {showHistory && (
-        <div className="patch-scroll max-h-56 overflow-y-auto border-b border-[#f0eee8] bg-[#faf9f6] p-2.5">
-          <div className="mb-1.5 flex items-center justify-between px-1">
-            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
-              Conversations ({conversations.length})
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowHistory(false)}
-              className="rounded p-0.5 text-[#8b8980] hover:text-[#111110]"
-              aria-label="Close history"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-          {conversations.length === 0 ? (
-            <p className="px-1 py-2 text-[12px] text-[#8b8980]">
-              No conversations yet for this project.
-            </p>
-          ) : (
-            <div className="space-y-1">
-              {conversations.map((conv) => (
-                <div
-                  key={conv.id}
-                  className={`group flex items-center gap-1 rounded-xl px-2 py-1.5 text-[12px] ${
-                    activeConversationId === conv.id
-                      ? "bg-[#111110] text-[#faf9f6]"
-                      : "hover:bg-white"
-                  }`}
+          {/* History drawer */}
+          {showHistory && (
+            <div className="patch-scroll max-h-56 overflow-y-auto border-b border-[#f0eee8] bg-[#faf9f6] p-2.5">
+              <div className="mb-1.5 flex items-center justify-between px-1">
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
+                  Conversations ({conversations.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowHistory(false)}
+                  className="rounded p-0.5 text-[#8b8980] hover:text-[#111110]"
+                  aria-label="Close history"
                 >
-                  {renamingId === conv.id ? (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void handleRenameSubmit(conv.id);
-                      }}
-                      className="flex min-w-0 flex-1 items-center gap-1"
-                    >
-                      <input
-                        value={renameDraft}
-                        onChange={(e) => setRenameDraft(e.target.value)}
-                        autoFocus
-                        className="min-w-0 flex-1 rounded bg-white px-1.5 py-0.5 text-[11.5px] text-[#111110] focus:outline-none"
-                      />
-                      <button
-                        type="submit"
-                        className="rounded p-0.5 text-[#4f7e21]"
-                        aria-label="Save title"
-                      >
-                        <Check className="h-3 w-3" />
-                      </button>
-                    </form>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => void handleSelectConversation(conv.id)}
-                        className="min-w-0 flex-1 truncate text-left"
-                      >
-                        {conv.title}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRenamingId(conv.id);
-                          setRenameDraft(conv.title);
-                        }}
-                        aria-label={`Rename ${conv.title}`}
-                        className={`rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 ${
-                          activeConversationId === conv.id
-                            ? "text-[#b5b2a8] hover:text-white"
-                            : "text-[#8b8980] hover:text-[#111110]"
-                        }`}
-                      >
-                        <Pencil className="h-3 w-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteConversation(conv.id)}
-                        aria-label={`Delete ${conv.title}`}
-                        className={`rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 ${
-                          activeConversationId === conv.id
-                            ? "text-[#b5b2a8] hover:text-white"
-                            : "text-[#8b8980] hover:text-[#8f2d27]"
-                        }`}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Messages area */}
-      <div
-        ref={scrollRef}
-        className="patch-scroll flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4"
-      >
-        {loadingInit ? (
-          <div className="space-y-3" aria-busy="true">
-            <div className="h-14 animate-pulse rounded-2xl bg-[#f3f2ed]" />
-            <div className="h-20 animate-pulse rounded-2xl bg-[#f3f2ed]" />
-          </div>
-        ) : (
-          <>
-            {providerStatus && !providerStatus.configured && (
-              <div className="rounded-2xl border border-[#f2dca8] bg-[#fcf7e8] p-3 text-[12px] leading-relaxed text-[#705008]">
-                <div className="flex items-center gap-1.5 font-semibold">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                  AI Provider Not Configured
-                </div>
-                <p className="mt-1">{providerStatus.setupMessage}</p>
+                  <X className="h-3 w-3" />
+                </button>
               </div>
-            )}
-
-            {messages.length === 0 && !streaming && (
-              <div className="my-auto space-y-3 py-4 text-[12.5px]">
-                <p className="font-medium text-[#111110]">
-                  Ask about this codebase or plan a feature
+              {conversations.length === 0 ? (
+                <p className="px-1 py-2 text-[12px] text-[#8b8980]">
+                  No conversations yet for this project.
                 </p>
-                <p className="leading-relaxed text-[#5c5b55]">
-                  Stage 3 uses your project&apos;s Stage 2 intelligence and
-                  read-only adapter access to answer questions and generate
-                  structured implementation plans.
-                </p>
-                <div className="flex flex-col gap-1.5">
-                  {[
-                    "Explain how this project is structured.",
-                    "Where is the main entry point and how does it work?",
-                    "Plan how to add user settings to this project.",
-                  ].map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => setInput(prompt)}
-                      className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3 py-2 text-left text-[12px] text-[#3b3a36] transition-colors hover:bg-[#f3f2ed]"
+              ) : (
+                <div className="space-y-1">
+                  {conversations.map((conv) => (
+                    <div
+                      key={conv.id}
+                      className={`group flex items-center gap-1 rounded-xl px-2 py-1.5 text-[12px] ${activeConversationId === conv.id
+                        ? "bg-[#111110] text-[#faf9f6]"
+                        : "hover:bg-white"
+                        }`}
                     >
-                      {prompt}
-                    </button>
+                      {renamingId === conv.id ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void handleRenameSubmit(conv.id);
+                          }}
+                          className="flex min-w-0 flex-1 items-center gap-1"
+                        >
+                          <input
+                            value={renameDraft}
+                            onChange={(e) => setRenameDraft(e.target.value)}
+                            autoFocus
+                            className="min-w-0 flex-1 rounded bg-white px-1.5 py-0.5 text-[11.5px] text-[#111110] focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            className="rounded p-0.5 text-[#4f7e21]"
+                            aria-label="Save title"
+                          >
+                            <Check className="h-3 w-3" />
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => void handleSelectConversation(conv.id)}
+                            className="min-w-0 flex-1 truncate text-left"
+                          >
+                            {conv.title}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRenamingId(conv.id);
+                              setRenameDraft(conv.title);
+                            }}
+                            aria-label={`Rename ${conv.title}`}
+                            className={`rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 ${activeConversationId === conv.id
+                              ? "text-[#b5b2a8] hover:text-white"
+                              : "text-[#8b8980] hover:text-[#111110]"
+                              }`}
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteConversation(conv.id)}
+                            aria-label={`Delete ${conv.title}`}
+                            className={`rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 ${activeConversationId === conv.id
+                              ? "text-[#b5b2a8] hover:text-white"
+                              : "text-[#8b8980] hover:text-[#8f2d27]"
+                              }`}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+          )}
 
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={
-                  msg.role === "user"
-                    ? "ml-8 rounded-2xl rounded-br-md bg-[#111110] px-4 py-3 text-[13.5px] leading-relaxed text-[#faf9f6]"
-                    : "rounded-2xl rounded-bl-md border border-[#eceae2] bg-white px-4 py-3 text-[13.5px] leading-relaxed text-[#1b1a18]"
-                }
-              >
-                {msg.role === "assistant" ? (
-                  <FormattedMessage content={msg.content} />
-                ) : (
-                  <div className="whitespace-pre-wrap break-words">
-                    {msg.content}
+          {/* Messages area */}
+          <div
+            ref={scrollRef}
+            className="patch-scroll flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4"
+          >
+            {loadingInit ? (
+              <div className="space-y-3" aria-busy="true">
+                <div className="h-14 animate-pulse rounded-2xl bg-[#f3f2ed]" />
+                <div className="h-20 animate-pulse rounded-2xl bg-[#f3f2ed]" />
+              </div>
+            ) : (
+              <>
+                {providerStatus && !providerStatus.configured && (
+                  <div className="rounded-2xl border border-[#f2dca8] bg-[#fcf7e8] p-3 text-[12px] leading-relaxed text-[#705008]">
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      AI Provider Not Configured
+                    </div>
+                    <p className="mt-1">{providerStatus.setupMessage}</p>
                   </div>
                 )}
-                {msg.role === "assistant" && msg.metadata?.plan && (
-                  <PlanCard
-                    plan={msg.metadata.plan}
-                    taskPlanId={msg.metadata.taskPlanId}
-                    onOpenFile={onOpenFile}
-                    onOpenTaskPlan={(planId) => {
-                      setSelectedPlanId(planId);
-                      setPanelTab("plans");
-                    }}
-                  />
-                )}
-                {msg.role === "assistant" && msg.contextSummary && (
-                  <ContextFooter
-                    summary={msg.contextSummary}
-                    onOpenFile={onOpenFile}
-                  />
-                )}
-              </div>
-            ))}
 
-            {streaming && (
-              <div className="mr-2 rounded-2xl rounded-bl-md border border-[#eceae2] bg-white px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#1b1a18]">
-                {streamingText ? (
-                  <FormattedMessage content={streamingText} />
-                ) : (
-                  <div className="flex items-center gap-2 text-[#5c5b55]">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Inspecting project context...
+                {messages.length === 0 && !streaming && (
+                  <div className="my-auto space-y-3 py-4 text-[12.5px]">
+                    <p className="font-medium text-[#111110]">
+                      Ask about this codebase or plan a feature
+                    </p>
+                    <p className="leading-relaxed text-[#5c5b55]">
+                      Stage 3 uses your project&apos;s Stage 2 intelligence and
+                      read-only adapter access to answer questions and generate
+                      structured implementation plans.
+                    </p>
+                    <div className="flex flex-col gap-1.5">
+                      {[
+                        "Explain how this project is structured.",
+                        "Where is the main entry point and how does it work?",
+                        "Plan how to add user settings to this project.",
+                      ].map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => setInput(prompt)}
+                          className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3 py-2 text-left text-[12px] text-[#3b3a36] transition-colors hover:bg-[#f3f2ed]"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
-                {streamingPlan && (
-                  <PlanCard plan={streamingPlan} onOpenFile={onOpenFile} />
+
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={
+                      msg.role === "user"
+                        ? "ml-8 rounded-2xl rounded-br-md bg-[#111110] px-4 py-3 text-[13.5px] leading-relaxed text-[#faf9f6]"
+                        : "rounded-2xl rounded-bl-md border border-[#eceae2] bg-white px-4 py-3 text-[13.5px] leading-relaxed text-[#1b1a18]"
+                    }
+                  >
+                    {msg.role === "assistant" ? (
+                      <FormattedMessage content={msg.content} />
+                    ) : (
+                      <div className="whitespace-pre-wrap break-words">
+                        {msg.content}
+                      </div>
+                    )}
+                    {msg.role === "assistant" && msg.metadata?.plan && (
+                      <PlanCard
+                        plan={msg.metadata.plan}
+                        taskPlanId={msg.metadata.taskPlanId}
+                        onOpenFile={onOpenFile}
+                        onOpenTaskPlan={(planId) => {
+                          setSelectedPlanId(planId);
+                          setPanelTab("plans");
+                        }}
+                      />
+                    )}
+                    {msg.role === "assistant" && msg.contextSummary && (
+                      <ContextFooter
+                        summary={msg.contextSummary}
+                        onOpenFile={onOpenFile}
+                      />
+                    )}
+                  </div>
+                ))}
+
+                {streaming && (
+                  <div className="mr-2 rounded-2xl rounded-bl-md border border-[#eceae2] bg-white px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#1b1a18]">
+                    {streamingText ? (
+                      <FormattedMessage content={streamingText} />
+                    ) : (
+                      <div className="flex items-center gap-2 text-[#5c5b55]">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Inspecting project context...
+                      </div>
+                    )}
+                    {streamingPlan && (
+                      <PlanCard plan={streamingPlan} onOpenFile={onOpenFile} />
+                    )}
+                    {streamingContext && (
+                      <ContextFooter
+                        summary={streamingContext}
+                        onOpenFile={onOpenFile}
+                      />
+                    )}
+                  </div>
                 )}
-                {streamingContext && (
-                  <ContextFooter
-                    summary={streamingContext}
-                    onOpenFile={onOpenFile}
-                  />
+
+                {error && (
+                  <div className="flex items-start gap-2 rounded-2xl border border-[#f2d0cd] bg-[#fbeceb] px-3 py-2.5 text-[12px] text-[#8f2d27]">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>{error}</span>
+                  </div>
                 )}
-              </div>
+              </>
             )}
+          </div>
 
-            {error && (
-              <div className="flex items-start gap-2 rounded-2xl border border-[#f2d0cd] bg-[#fbeceb] px-3 py-2.5 text-[12px] text-[#8f2d27]">
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-          </>
-        )}
-      </div>
+          {/* Hidden file input for composer attachment button */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            className="sr-only"
+            aria-hidden="true"
+            tabIndex={-1}
+            onChange={(e) => {
+              if (e.target.files) {
+                void ingestFiles(e.target.files);
+              }
+              e.target.value = "";
+            }}
+          />
 
-      {/* Hidden file input for composer attachment button */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        multiple
-        className="sr-only"
-        aria-hidden="true"
-        tabIndex={-1}
-        onChange={(e) => {
-          if (e.target.files) {
-            void ingestFiles(e.target.files);
-          }
-          e.target.value = "";
-        }}
-      />
-
-      {/* AI Prompt Composer with Model Selector */}
-      <AiPromptComposer
-        value={input}
-        onChange={setInput}
-        onSubmit={() => void handleSend()}
-        onStop={handleStop}
-        streaming={streaming}
-        selectedModel={selectedModel}
-        configuredModel={providerStatus?.model ?? null}
-        onModelChange={setSelectedModel}
-        attachedFiles={attachedFiles}
-        onRemoveFile={(filePath) =>
-          setAttachedFiles((prev) => prev.filter((f) => f.path !== filePath))
-        }
-        onAttachClick={() => fileInputRef.current?.click()}
-        maxAttachedFiles={MAX_ATTACHED_FILES}
-        statusLabel={
-          project.source === "LOCAL"
-            ? hasActiveLocalHandle(project.id)
-              ? "Local handle active"
-              : "Local folder disconnected"
-            : project.source === "GITHUB"
-              ? "GitHub repository"
-              : "Database virtual store"
-        }
-        readOnlyBadge="Read-only"
-      />
+          {/* AI Prompt Composer with Model Selector */}
+          <AiPromptComposer
+            value={input}
+            onChange={setInput}
+            onSubmit={() => void handleSend()}
+            onStop={handleStop}
+            streaming={streaming}
+            selectedModel={selectedModel}
+            configuredModel={providerStatus?.model ?? null}
+            onModelChange={setSelectedModel}
+            attachedFiles={attachedFiles}
+            onRemoveFile={(filePath) =>
+              setAttachedFiles((prev) => prev.filter((f) => f.path !== filePath))
+            }
+            onAttachClick={() => fileInputRef.current?.click()}
+            maxAttachedFiles={MAX_ATTACHED_FILES}
+            statusLabel={
+              project.source === "LOCAL"
+                ? hasActiveLocalHandle(project.id)
+                  ? "Local handle active"
+                  : "Local folder disconnected"
+                : project.source === "GITHUB"
+                  ? "GitHub repository"
+                  : "Database virtual store"
+            }
+            readOnlyBadge="Read-only"
+          />
         </>
       )}
     </section>

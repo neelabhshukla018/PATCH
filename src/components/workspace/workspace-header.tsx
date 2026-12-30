@@ -34,7 +34,7 @@ export function WorkspaceHeader({
       <div
         className={
           transparent
-            ? "flex h-[54px] w-full items-center justify-between gap-4 px-3 sm:px-4"
+            ? "flex h-[58px] w-full items-center justify-between gap-4 px-3 pt-2.5 sm:px-4"
             : "mx-auto flex h-[70px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
         }
       >

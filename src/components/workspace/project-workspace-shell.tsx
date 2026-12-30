@@ -959,17 +959,15 @@ export function ProjectWorkspaceShell({
             e.dataTransfer.effectAllowed = "copy";
           }}
           title={`Click to open or drag "${node.path}" into PATCH Agent`}
-          className={`group flex cursor-grab items-center rounded-lg transition-colors active:cursor-grabbing ${
-            isActive ? "bg-[#111110] text-[#faf9f6]" : "hover:bg-[#f3f2ed]"
-          }`}
+          className={`group flex cursor-grab items-center rounded-lg transition-colors active:cursor-grabbing ${isActive ? "bg-[#111110] text-[#faf9f6]" : "hover:bg-[#f3f2ed]"
+            }`}
         >
           <button
             type="button"
             onClick={() => void handleOpenFile(node.path)}
             style={{ paddingLeft: paddingLeft + 16 }}
-            className={`flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-1 text-left font-mono text-[12px] ${
-              isActive ? "text-[#faf9f6]" : "text-[#3b3a36]"
-            }`}
+            className={`flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-1 text-left font-mono text-[12px] ${isActive ? "text-[#faf9f6]" : "text-[#3b3a36]"
+              }`}
           >
             <ExplorerFileIcon name={node.name} />
             <span className="truncate">{node.name}</span>
@@ -987,11 +985,10 @@ export function ProjectWorkspaceShell({
               disabled={deletingPath === node.path}
               title={`Delete ${node.path}`}
               aria-label={`Delete ${node.name}`}
-              className={`mr-1 shrink-0 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-40 ${
-                isActive
-                  ? "text-[#b5b2a8] hover:bg-white/15 hover:text-white"
-                  : "text-[#8b8980] hover:bg-[#fbeceb] hover:text-[#8f2d27]"
-              }`}
+              className={`mr-1 shrink-0 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-40 ${isActive
+                ? "text-[#b5b2a8] hover:bg-white/15 hover:text-white"
+                : "text-[#8b8980] hover:bg-[#fbeceb] hover:text-[#8f2d27]"
+                }`}
             >
               <Trash2 className="h-3 w-3" />
             </button>
@@ -1036,26 +1033,28 @@ export function ProjectWorkspaceShell({
 
       {/* Project Identity Bar — mixed seamlessly with shader & navbar */}
       <div className="relative z-10 shrink-0 bg-transparent">
-        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-3 pb-2 pt-0.5 sm:px-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid w-full grid-cols-1 items-center gap-3 px-4 pb-3.5 pt-1 sm:px-5 md:grid-cols-[1fr_auto_1fr]">
+          <div className="hidden md:block" aria-hidden="true" />
+
+          <div className="flex min-w-0 flex-col items-center text-center">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <h1 className="truncate font-serif text-[25px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[27px]">
                 {project.name}
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#111110]/12 bg-white/75 px-2.5 py-0.5 text-[11.5px] font-medium text-[#2c2b28] shadow-[0_1px_2px_rgba(17,17,16,0.04)] backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#111110]/12 bg-white/75 px-3 py-0.5 text-[11.5px] font-medium text-[#2c2b28] shadow-[0_1px_2px_rgba(17,17,16,0.04)] backdrop-blur-sm">
                 {sourceIcon}
                 {sourceLabel}
               </span>
               {project.repoVisibility && (
-                <span className="rounded-full border border-[#111110]/10 bg-white/65 px-2 py-0.5 font-mono text-[10.5px] text-[#5c5b55] backdrop-blur-sm">
+                <span className="rounded-full border border-[#111110]/10 bg-white/65 px-2.5 py-0.5 font-mono text-[10.5px] text-[#5c5b55] backdrop-blur-sm">
                   {project.repoVisibility}
                 </span>
               )}
             </div>
 
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-[#262926]">
+            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2.5 font-mono text-[11.5px] text-[#262926]">
               {project.repoOwner && project.repoName && (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2.5 py-1 backdrop-blur-sm">
                   <GitHubIcon className="h-3.5 w-3.5 shrink-0 text-[#262926]" />
                   <span>
                     {project.repoOwner}/{project.repoName}
@@ -1063,13 +1062,13 @@ export function ProjectWorkspaceShell({
                 </span>
               )}
               {project.selectedBranch && (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2.5 py-1 backdrop-blur-sm">
                   <GitBranch className="h-3.5 w-3.5 shrink-0 text-[#4a4f4b]" />
                   <span>{project.selectedBranch}</span>
                 </span>
               )}
               {project.localFolderName && (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2.5 py-1 backdrop-blur-sm">
                   <ExplorerFolderIcon
                     name={project.localFolderName}
                     open
@@ -1079,7 +1078,7 @@ export function ProjectWorkspaceShell({
                 </span>
               )}
               {project.framework && (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2.5 py-1 backdrop-blur-sm">
                   <LanguageIcon
                     language={project.framework}
                     className="h-3.5 w-3.5 shrink-0"
@@ -1088,7 +1087,7 @@ export function ProjectWorkspaceShell({
                 </span>
               )}
               {project.primaryLanguage && (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2.5 py-1 backdrop-blur-sm">
                   <LanguageIcon
                     language={project.primaryLanguage}
                     className="h-3.5 w-3.5 shrink-0"
@@ -1097,7 +1096,7 @@ export function ProjectWorkspaceShell({
                 </span>
               )}
               {project.packageManager && (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2.5 py-1 backdrop-blur-sm">
                   <PackageManagerIcon
                     manager={project.packageManager}
                     className="h-3.5 w-3.5 shrink-0"
@@ -1108,7 +1107,7 @@ export function ProjectWorkspaceShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-center gap-2 md:justify-end">
             {project.source === "CREATED" && (
               <button
                 type="button"
@@ -1119,11 +1118,10 @@ export function ProjectWorkspaceShell({
                     ? `Synced to "${syncedFolderName}" — click to re-sync or pick another folder`
                     : "Write all project files to a folder on your computer"
                 }
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium backdrop-blur-sm transition-colors disabled:opacity-60 ${
-                  syncedFolderName
-                    ? "border-[#cce25c]/80 bg-[#edf5e4]/90 text-[#3f6b18] hover:bg-[#e3efd5]"
-                    : "border-[#111110]/12 bg-white/75 text-[#111110] hover:bg-white"
-                }`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium backdrop-blur-sm transition-colors disabled:opacity-60 ${syncedFolderName
+                  ? "border-[#cce25c]/80 bg-[#edf5e4]/90 text-[#3f6b18] hover:bg-[#e3efd5]"
+                  : "border-[#111110]/12 bg-white/75 text-[#111110] hover:bg-white"
+                  }`}
               >
                 {syncingLocal ? (
                   <>
@@ -1282,11 +1280,10 @@ export function ProjectWorkspaceShell({
                         key={entry.path}
                         type="button"
                         onClick={() => void handleOpenFile(entry.path)}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-mono text-[11.5px] transition-colors ${
-                          isActive
-                            ? "bg-[#111110] text-[#faf9f6]"
-                            : "text-[#3b3a36] hover:bg-[#f3f2ed]"
-                        }`}
+                        className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-mono text-[11.5px] transition-colors ${isActive
+                          ? "bg-[#111110] text-[#faf9f6]"
+                          : "text-[#3b3a36] hover:bg-[#f3f2ed]"
+                          }`}
                       >
                         <ExplorerFileIcon name={entry.name} />
                         <span className="truncate">{entry.path}</span>
@@ -1323,11 +1320,10 @@ export function ProjectWorkspaceShell({
                 setFileError(null);
                 setLocalReconnect(null);
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                activeTab === "__overview__"
-                  ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
-                  : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
-              }`}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__overview__"
+                ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
+                : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
+                }`}
             >
               <Code2 className="h-3.5 w-3.5" />
               Overview
@@ -1340,11 +1336,10 @@ export function ProjectWorkspaceShell({
                 setFileError(null);
                 setLocalReconnect(null);
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                activeTab === "__intelligence__"
-                  ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
-                  : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
-              }`}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__intelligence__"
+                ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
+                : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
+                }`}
             >
               <ScanSearch className="h-3.5 w-3.5" />
               Intelligence
@@ -1356,11 +1351,10 @@ export function ProjectWorkspaceShell({
               return (
                 <div
                   key={tabPath}
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-lg pl-2.5 pr-1 py-1 text-[12px] font-mono transition-colors ${
-                    isActive
-                      ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
-                      : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
-                  }`}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-lg pl-2.5 pr-1 py-1 text-[12px] font-mono transition-colors ${isActive
+                    ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
+                    : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
+                    }`}
                 >
                   <button
                     type="button"
