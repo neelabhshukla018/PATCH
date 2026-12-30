@@ -74,10 +74,6 @@ export function GlassFolder({
   const containerRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
-  const [pointer, setPointer] = useState<{ x: number; y: number }>({
-    x: 50,
-    y: 50,
-  });
 
   const palette = ACCENT_STYLES[accent];
   const visibleSheets = sheets.slice(0, 3);
@@ -88,7 +84,6 @@ export function GlassFolder({
     const rect = el.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
-    setPointer({ x: px * 100, y: py * 100 });
     setTilt({
       rx: (0.5 - py) * 7,
       ry: (px - 0.5) * 9,
@@ -230,15 +225,6 @@ export function GlassFolder({
             }}
             className="relative z-20 flex h-full flex-col justify-between overflow-hidden rounded-[22px] rounded-tl-[16px] border border-white/75 p-5 backdrop-blur-xl transition-shadow duration-300 group-hover:border-white/95 group-hover:shadow-[0_28px_54px_-22px_rgba(17,24,39,0.32)]"
           >
-            {/* Cursor-tracking glass specular sheen */}
-            <div
-              aria-hidden="true"
-              style={{
-                background: `radial-gradient(280px circle at ${pointer.x}% ${pointer.y}%, ${palette.glow}, rgba(255,255,255,0.28) 38%, transparent 72%)`,
-              }}
-              className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-            />
-
             {/* Subtle top glass lip highlight */}
             <div
               aria-hidden="true"

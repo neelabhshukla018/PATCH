@@ -13,6 +13,7 @@ import {
   GlassFolder,
   type GlassFolderSheet,
 } from "@/components/ui/glass-folder-cards";
+import { AnimatedButton } from "@/components/ui/animated-button";
 import type { ProjectDTO, ProjectSourceType } from "@/lib/project-types";
 
 interface ProjectCardProps {
@@ -184,13 +185,14 @@ export function ProjectCard({
           Updated {formatRelativeDate(activityDate)}
         </span>
 
-        <Link
+        <AnimatedButton
           href={`/workspace/${project.id}`}
-          className="group/btn inline-flex items-center gap-1 rounded-full bg-[#111110] px-3.5 py-1.5 text-[12px] font-medium text-[#faf9f6] shadow-[0_6px_16px_-8px_rgba(17,17,16,0.45)] transition-all duration-200 hover:bg-[#2a2a28] active:scale-[0.97]"
+          variant="primary"
+          size="sm"
         >
           Open Project
-          <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
-        </Link>
+          <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/anim-btn:translate-x-0.5 group-hover/anim-btn:-translate-y-0.5" />
+        </AnimatedButton>
       </div>
     </GlassFolder>
   );

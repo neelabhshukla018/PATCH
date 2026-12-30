@@ -12,6 +12,7 @@ import { CreateProjectDialog } from "@/components/workspace/create-project-dialo
 import { LocalProjectPicker } from "@/components/workspace/local-project-picker";
 import { GitHubConnect } from "@/components/workspace/github-connect";
 import { Footer } from "@/components/layout/footer";
+import { AnimatedButton } from "@/components/ui/animated-button";
 import { CloudShader } from "@/components/ui/cloud-shader";
 import { MatrixRain } from "@/components/ui/matrix-rain";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
@@ -155,31 +156,28 @@ export function WorkspaceDashboard({
         {isReturningUser ? (
           <>
             {/* Returning user: Quick actions bar + Recent Projects prominently */}
-            <section className="flex flex-wrap items-center justify-center gap-2.5">
-              <button
-                type="button"
+            <section className="flex flex-wrap items-center justify-center gap-3">
+              <AnimatedButton
+                variant="primary"
                 onClick={() => setCreateOpen(true)}
-                className="inline-flex items-center gap-2 rounded-full bg-[#111110] px-5 py-2.5 text-[13px] font-medium text-[#faf9f6] shadow-[0_8px_20px_-10px_rgba(17,17,16,0.45)] transition-colors hover:bg-[#262624]"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 transition-transform duration-300 group-hover/anim-btn:rotate-90" />
                 Create New Project
-              </button>
-              <button
-                type="button"
+              </AnimatedButton>
+              <AnimatedButton
+                variant="secondary"
                 onClick={() => setGithubOpen(true)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#e4e2da] bg-white px-4 py-2.5 text-[13px] font-medium text-[#111110] pill-shadow transition-colors hover:border-[#d3d0c6] hover:bg-[#f7f6f2]"
               >
                 <GitHubIcon className="h-3.5 w-3.5" />
                 Connect GitHub
-              </button>
-              <button
-                type="button"
+              </AnimatedButton>
+              <AnimatedButton
+                variant="secondary"
                 onClick={() => setLocalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#e4e2da] bg-white px-4 py-2.5 text-[13px] font-medium text-[#111110] pill-shadow transition-colors hover:border-[#d3d0c6] hover:bg-[#f7f6f2]"
               >
-                <Folder className="h-3.5 w-3.5 text-[#5c5b55]" />
+                <Folder className="h-3.5 w-3.5 text-[#5c5b55] transition-colors duration-[400ms] group-hover/anim-btn:text-[#faf9f6]" />
                 Open Local Project
-              </button>
+              </AnimatedButton>
             </section>
 
             <RecentProjects
