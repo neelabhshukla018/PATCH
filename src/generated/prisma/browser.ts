@@ -42,3 +42,13 @@ export type Verification = Prisma.VerificationModel
  * 
  */
 export type RateLimit = Prisma.RateLimitModel
+/**
+ * Model GitHubInstallation
+ * 
+ */
+export type GitHubInstallation = Prisma.GitHubInstallationModel
+/**
+ * Model Project
+ * 
+ */
+export type Project = Prisma.ProjectModel

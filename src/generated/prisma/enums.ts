@@ -9,7 +9,10 @@
 * 🟢 You can import this file directly.
 */
 
+export const ProjectSource = {
+  GITHUB: 'GITHUB',
+  LOCAL: 'LOCAL',
+  CREATED: 'CREATED'
+} as const
 
-
-// This file is empty because there are no enums in the schema.
-export {}
+export type ProjectSource = (typeof ProjectSource)[keyof typeof ProjectSource]

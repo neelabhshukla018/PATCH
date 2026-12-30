@@ -50,7 +50,12 @@ function createPrismaClient(pool: Pool): PrismaClient {
 
 const pgPool = globalForPrisma.pgPool ?? createPgPool();
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient(pgPool);
+const hasCurrentModels = (client: PrismaClient | undefined): client is PrismaClient =>
+  Boolean(client && "project" in client && "gitHubInstallation" in client);
+
+export const prisma = hasCurrentModels(globalForPrisma.prisma)
+  ? globalForPrisma.prisma
+  : createPrismaClient(pgPool);
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.pgPool = pgPool;

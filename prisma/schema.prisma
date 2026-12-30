@@ -19,8 +19,10 @@ model User {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
-  accounts Account[]
-  sessions Session[]
+  accounts            Account[]
+  sessions            Session[]
+  projects            Project[]
+  githubInstallations GitHubInstallation[]
 
   @@map("users")
 }
@@ -84,4 +86,67 @@ model RateLimit {
   lastRequest BigInt @map("last_request")
 
   @@map("rate_limits")
+}
+
+enum ProjectSource {
+  GITHUB
+  LOCAL
+  CREATED
+}
+
+model GitHubInstallation {
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @map("user_id") @db.Uuid
+  installationId      BigInt   @map("installation_id")
+  accountLogin        String   @map("account_login")
+  accountType         String   @default("User") @map("account_type")
+  accountAvatarUrl    String?  @map("account_avatar_url")
+  repositorySelection String   @default("selected") @map("repository_selection")
+  permissions         Json?
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects Project[]
+
+  @@unique([userId, installationId])
+  @@index([userId])
+  @@map("github_installations")
+}
+
+model Project {
+  id                   String        @id @default(uuid()) @db.Uuid
+  userId               String        @map("user_id") @db.Uuid
+  name                 String
+  description          String?
+  source               ProjectSource
+  githubRepoId         BigInt?       @map("github_repo_id")
+  repoOwner            String?       @map("repo_owner")
+  repoName             String?       @map("repo_name")
+  repoUrl              String?       @map("repo_url")
+  repoVisibility       String?       @map("repo_visibility")
+  defaultBranch        String?       @map("default_branch")
+  selectedBranch       String?       @map("selected_branch")
+  githubInstallationId String?       @map("github_installation_id") @db.Uuid
+  primaryLanguage      String?       @map("primary_language")
+  languages            Json?
+  framework            String?
+  packageManager       String?       @map("package_manager")
+  template             String?
+  localFolderName      String?       @map("local_folder_name")
+  configFiles          Json?         @map("config_files")
+  fileTree             Json?         @map("file_tree")
+  codebaseOverview     String?       @map("codebase_overview")
+  lastOpenedAt         DateTime?     @map("last_opened_at") @db.Timestamptz
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  githubInstallation GitHubInstallation? @relation(fields: [githubInstallationId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, githubRepoId])
+  @@index([userId, lastOpenedAt])
+  @@index([userId, updatedAt])
+  @@index([githubInstallationId])
+  @@map("projects")
 }
