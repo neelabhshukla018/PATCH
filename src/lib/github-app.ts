@@ -748,6 +748,54 @@ export async function inspectGitHubRepository(params: {
   });
 }
 
+export interface GitHubTreeSnapshot {
+  commitSha: string | null;
+  truncated: boolean;
+  entries: { path: string; type: "file" | "dir"; size?: number; sha?: string }[];
+}
+
+/**
+ * Strictly read-only recursive tree fetch with blob SHAs for codebase scanning.
+ */
+export async function getGitHubRepositoryTreeSnapshot(params: {
+  installationId: bigint;
+  owner: string;
+  repo: string;
+  branch: string;
+}): Promise<GitHubTreeSnapshot> {
+  return withInstallationToken(params.installationId, async (token) => {
+    const ownerEnc = encodeURIComponent(params.owner);
+    const repoEnc = encodeURIComponent(params.repo);
+    const branchEnc = encodeURIComponent(params.branch);
+
+    const treeResponse = await githubFetch<{
+      sha?: string;
+      truncated?: boolean;
+      tree: {
+        path: string;
+        type: "blob" | "tree" | "commit";
+        size?: number;
+        sha?: string;
+      }[];
+    }>(`/repos/${ownerEnc}/${repoEnc}/git/trees/${branchEnc}?recursive=1`, token);
+
+    const entries = (treeResponse.tree ?? [])
+      .filter((entry) => entry.type === "blob" || entry.type === "tree")
+      .map((entry) => ({
+        path: entry.path,
+        type: entry.type === "tree" ? ("dir" as const) : ("file" as const),
+        ...(entry.size !== undefined ? { size: entry.size } : {}),
+        ...(entry.sha ? { sha: entry.sha } : {}),
+      }));
+
+    return {
+      commitSha: treeResponse.sha ?? null,
+      truncated: Boolean(treeResponse.truncated),
+      entries,
+    };
+  });
+}
+
 export interface RepositoryFileContent {
   path: string;
   content: string;

@@ -57,3 +57,8 @@ export type Project = Prisma.ProjectModel
  * 
  */
 export type ProjectFile = Prisma.ProjectFileModel
+/**
+ * Model ProjectScan
+ * 
+ */
+export type ProjectScan = Prisma.ProjectScanModel

@@ -19,6 +19,7 @@ import {
   Loader2,
   Plus,
   Save,
+  ScanSearch,
   Search,
   Sparkles,
   Trash2,
@@ -31,6 +32,7 @@ import {
   LanguageIcon,
 } from "@/components/workspace/file-icons";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
+import { CodebaseIntelligencePanel } from "@/components/workspace/codebase-intelligence-panel";
 import { EditorContentSkeleton } from "@/components/skeletons";
 import { useAnimatedToast } from "@/components/ui/animated-toast";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
@@ -1264,6 +1266,23 @@ export function ProjectWorkspaceShell({
               Overview
             </button>
 
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("__intelligence__");
+                setFileError(null);
+                setLocalReconnect(null);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                activeTab === "__intelligence__"
+                  ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
+                  : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
+              }`}
+            >
+              <ScanSearch className="h-3.5 w-3.5" />
+              Intelligence
+            </button>
+
             {openTabs.map((tabPath) => {
               const name = tabPath.split("/").pop() || tabPath;
               const isActive = activeTab === tabPath;
@@ -1310,7 +1329,13 @@ export function ProjectWorkspaceShell({
             })}
           </div>
 
-          {activeTab === "__overview__" ? (
+          {activeTab === "__intelligence__" ? (
+            <CodebaseIntelligencePanel
+              project={project}
+              entries={entries}
+              onOpenFile={(filePath) => void handleOpenFile(filePath)}
+            />
+          ) : activeTab === "__overview__" ? (
             <div className="patch-scroll flex flex-1 flex-col gap-6 overflow-y-auto p-6">
               <div className="space-y-3">
                 <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#8b8980]">

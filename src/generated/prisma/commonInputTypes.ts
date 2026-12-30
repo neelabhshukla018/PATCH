@@ -351,6 +351,40 @@ export type UuidNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
 }
 
+export type EnumProjectScanStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectScanStatus | Prisma.EnumProjectScanStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectScanStatus[] | Prisma.ListEnumProjectScanStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectScanStatus[] | Prisma.ListEnumProjectScanStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectScanStatusFilter<$PrismaModel> | $Enums.ProjectScanStatus
+}
+
+export type EnumProjectScanCompletenessFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectScanCompleteness | Prisma.EnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectScanCompleteness[] | Prisma.ListEnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectScanCompleteness[] | Prisma.ListEnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectScanCompletenessFilter<$PrismaModel> | $Enums.ProjectScanCompleteness
+}
+
+export type EnumProjectScanStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectScanStatus | Prisma.EnumProjectScanStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectScanStatus[] | Prisma.ListEnumProjectScanStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectScanStatus[] | Prisma.ListEnumProjectScanStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectScanStatusWithAggregatesFilter<$PrismaModel> | $Enums.ProjectScanStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectScanStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectScanStatusFilter<$PrismaModel>
+}
+
+export type EnumProjectScanCompletenessWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectScanCompleteness | Prisma.EnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectScanCompleteness[] | Prisma.ListEnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectScanCompleteness[] | Prisma.ListEnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectScanCompletenessWithAggregatesFilter<$PrismaModel> | $Enums.ProjectScanCompleteness
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectScanCompletenessFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectScanCompletenessFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -679,6 +713,40 @@ export type NestedUuidNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedStringNullableFilter<$PrismaModel>
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumProjectScanStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectScanStatus | Prisma.EnumProjectScanStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectScanStatus[] | Prisma.ListEnumProjectScanStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectScanStatus[] | Prisma.ListEnumProjectScanStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectScanStatusFilter<$PrismaModel> | $Enums.ProjectScanStatus
+}
+
+export type NestedEnumProjectScanCompletenessFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectScanCompleteness | Prisma.EnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectScanCompleteness[] | Prisma.ListEnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectScanCompleteness[] | Prisma.ListEnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectScanCompletenessFilter<$PrismaModel> | $Enums.ProjectScanCompleteness
+}
+
+export type NestedEnumProjectScanStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectScanStatus | Prisma.EnumProjectScanStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectScanStatus[] | Prisma.ListEnumProjectScanStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectScanStatus[] | Prisma.ListEnumProjectScanStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectScanStatusWithAggregatesFilter<$PrismaModel> | $Enums.ProjectScanStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectScanStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectScanStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumProjectScanCompletenessWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectScanCompleteness | Prisma.EnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectScanCompleteness[] | Prisma.ListEnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectScanCompleteness[] | Prisma.ListEnumProjectScanCompletenessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectScanCompletenessWithAggregatesFilter<$PrismaModel> | $Enums.ProjectScanCompleteness
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectScanCompletenessFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectScanCompletenessFilter<$PrismaModel>
 }
 
 

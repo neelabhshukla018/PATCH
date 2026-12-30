@@ -404,7 +404,8 @@ export const ModelName = {
   RateLimit: 'RateLimit',
   GitHubInstallation: 'GitHubInstallation',
   Project: 'Project',
-  ProjectFile: 'ProjectFile'
+  ProjectFile: 'ProjectFile',
+  ProjectScan: 'ProjectScan'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -420,7 +421,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile"
+    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1016,6 +1017,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ProjectScan: {
+      payload: Prisma.$ProjectScanPayload<ExtArgs>
+      fields: Prisma.ProjectScanFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ProjectScanFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ProjectScanFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload>
+        }
+        findFirst: {
+          args: Prisma.ProjectScanFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ProjectScanFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload>
+        }
+        findMany: {
+          args: Prisma.ProjectScanFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload>[]
+        }
+        create: {
+          args: Prisma.ProjectScanCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload>
+        }
+        createMany: {
+          args: Prisma.ProjectScanCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ProjectScanCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload>[]
+        }
+        delete: {
+          args: Prisma.ProjectScanDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload>
+        }
+        update: {
+          args: Prisma.ProjectScanUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload>
+        }
+        deleteMany: {
+          args: Prisma.ProjectScanDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ProjectScanUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ProjectScanUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload>[]
+        }
+        upsert: {
+          args: Prisma.ProjectScanUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProjectScanPayload>
+        }
+        aggregate: {
+          args: Prisma.ProjectScanAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProjectScan>
+        }
+        groupBy: {
+          args: Prisma.ProjectScanGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProjectScanGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ProjectScanCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProjectScanCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1186,6 +1261,31 @@ export const ProjectFileScalarFieldEnum = {
 export type ProjectFileScalarFieldEnum = (typeof ProjectFileScalarFieldEnum)[keyof typeof ProjectFileScalarFieldEnum]
 
 
+export const ProjectScanScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  userId: 'userId',
+  status: 'status',
+  completeness: 'completeness',
+  scannerVersion: 'scannerVersion',
+  source: 'source',
+  stage: 'stage',
+  sourceRevision: 'sourceRevision',
+  contentHash: 'contentHash',
+  fileCount: 'fileCount',
+  analyzedFileCount: 'analyzedFileCount',
+  warningCount: 'warningCount',
+  errorMessage: 'errorMessage',
+  intelligence: 'intelligence',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProjectScanScalarFieldEnum = (typeof ProjectScanScalarFieldEnum)[keyof typeof ProjectScanScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -1321,6 +1421,34 @@ export type EnumProjectSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$Pr
  * Reference to a field of type 'ProjectSource[]'
  */
 export type ListEnumProjectSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectSource[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ProjectScanStatus'
+ */
+export type EnumProjectScanStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectScanStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ProjectScanStatus[]'
+ */
+export type ListEnumProjectScanStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectScanStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ProjectScanCompleteness'
+ */
+export type EnumProjectScanCompletenessFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectScanCompleteness'>
+    
+
+
+/**
+ * Reference to a field of type 'ProjectScanCompleteness[]'
+ */
+export type ListEnumProjectScanCompletenessFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectScanCompleteness[]'>
     
 
 
@@ -1496,6 +1624,7 @@ export type GlobalOmitConfig = {
   gitHubInstallation?: Prisma.GitHubInstallationOmit
   project?: Prisma.ProjectOmit
   projectFile?: Prisma.ProjectFileOmit
+  projectScan?: Prisma.ProjectScanOmit
 }
 
 /* Types for Logging */

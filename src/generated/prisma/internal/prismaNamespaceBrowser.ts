@@ -58,7 +58,8 @@ export const ModelName = {
   RateLimit: 'RateLimit',
   GitHubInstallation: 'GitHubInstallation',
   Project: 'Project',
-  ProjectFile: 'ProjectFile'
+  ProjectFile: 'ProjectFile',
+  ProjectScan: 'ProjectScan'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -206,6 +207,31 @@ export const ProjectFileScalarFieldEnum = {
 } as const
 
 export type ProjectFileScalarFieldEnum = (typeof ProjectFileScalarFieldEnum)[keyof typeof ProjectFileScalarFieldEnum]
+
+
+export const ProjectScanScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  userId: 'userId',
+  status: 'status',
+  completeness: 'completeness',
+  scannerVersion: 'scannerVersion',
+  source: 'source',
+  stage: 'stage',
+  sourceRevision: 'sourceRevision',
+  contentHash: 'contentHash',
+  fileCount: 'fileCount',
+  analyzedFileCount: 'analyzedFileCount',
+  warningCount: 'warningCount',
+  errorMessage: 'errorMessage',
+  intelligence: 'intelligence',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProjectScanScalarFieldEnum = (typeof ProjectScanScalarFieldEnum)[keyof typeof ProjectScanScalarFieldEnum]
 
 
 export const SortOrder = {

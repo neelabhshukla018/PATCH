@@ -16,3 +16,24 @@ export const ProjectSource = {
 } as const
 
 export type ProjectSource = (typeof ProjectSource)[keyof typeof ProjectSource]
+
+
+export const ProjectScanStatus = {
+  QUEUED: 'QUEUED',
+  SCANNING: 'SCANNING',
+  COMPLETED: 'COMPLETED',
+  PARTIAL: 'PARTIAL',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type ProjectScanStatus = (typeof ProjectScanStatus)[keyof typeof ProjectScanStatus]
+
+
+export const ProjectScanCompleteness = {
+  COMPLETE: 'COMPLETE',
+  PARTIAL: 'PARTIAL',
+  METADATA_ONLY: 'METADATA_ONLY'
+} as const
+
+export type ProjectScanCompleteness = (typeof ProjectScanCompleteness)[keyof typeof ProjectScanCompleteness]
