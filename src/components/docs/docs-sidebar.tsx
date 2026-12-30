@@ -45,6 +45,7 @@ interface FolderThreadGroupProps {
   onToggle: (folderId: string) => void;
   onSelectPage?: () => void;
   forceShowAll?: boolean;
+  basePath: string;
 }
 
 function FolderThreadGroup({
@@ -54,6 +55,7 @@ function FolderThreadGroup({
   onToggle,
   onSelectPage,
   forceShowAll = false,
+  basePath,
 }: FolderThreadGroupProps) {
   const Icon = FOLDER_ICONS[folder.icon];
   const activeIndex = folder.pages.findIndex((p) => p.slug === activeSlug);
@@ -302,7 +304,7 @@ function FolderThreadGroup({
                   return (
                     <li key={page.slug}>
                       <Link
-                        href={`/docs/${page.slug}`}
+                        href={`${basePath}/${page.slug}`}
                         onClick={onSelectPage}
                         aria-current={isActive ? "page" : undefined}
                         style={{ height: ROW_HEIGHT }}
@@ -349,6 +351,7 @@ interface DocsSidebarProps {
   activeFolderId: string;
   onSelectPage?: () => void;
   className?: string;
+  basePath?: string;
 }
 
 export function DocsSidebar({
@@ -357,6 +360,7 @@ export function DocsSidebar({
   activeFolderId,
   onSelectPage,
   className,
+  basePath = "/docs",
 }: DocsSidebarProps) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -482,6 +486,7 @@ export function DocsSidebar({
               onToggle={toggleFolder}
               onSelectPage={onSelectPage}
               forceShowAll={Boolean(query.trim())}
+              basePath={basePath}
             />
           ))
         )}

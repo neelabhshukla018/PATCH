@@ -129,7 +129,21 @@ const CALLOUT_STYLES = {
   },
 } as const;
 
-export function DocsRenderer({ blocks }: { blocks: DocBlock[] }) {
+export function DocsRenderer({
+  blocks,
+  basePath = "/docs",
+}: {
+  blocks: DocBlock[];
+  basePath?: string;
+}) {
+  const resolveDocHref = (href?: string) => {
+    if (!href) return undefined;
+    if (basePath !== "/docs" && href.startsWith("/docs/")) {
+      return `${basePath}${href.slice("/docs".length)}`;
+    }
+    return href;
+  };
+
   return (
     <div className="space-y-5">
       {blocks.map((block, index) => {
@@ -351,10 +365,11 @@ export function DocsRenderer({ blocks }: { blocks: DocBlock[] }) {
                     </>
                   );
 
-                  return card.href ? (
+                  const resolvedHref = resolveDocHref(card.href);
+                  return resolvedHref ? (
                     <Link
                       key={card.title}
-                      href={card.href}
+                      href={resolvedHref}
                       className="group flex flex-col justify-between rounded-2xl border border-[#e8e6df] bg-white p-5 shadow-[0_8px_24px_-20px_rgba(17,17,16,0.1)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#d3d0c4] hover:shadow-[0_14px_30px_-20px_rgba(17,17,16,0.16)]"
                     >
                       {content}

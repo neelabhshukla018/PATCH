@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
+import { CloudShader } from "@/components/ui/cloud-shader";
 import { cn } from "@/lib/utils";
 
 const SCROLL_WORDS = [
@@ -15,7 +16,12 @@ const SCROLL_WORDS = [
   "ship.",
 ];
 
-export function DocsScrollHero() {
+interface DocsScrollHeroProps {
+  /** Optional header rendered transparently on top of the CloudShader sky */
+  header?: React.ReactNode;
+}
+
+export function DocsScrollHero({ header }: DocsScrollHeroProps) {
   const itemRefs = useRef<Array<HTMLLIElement | null>>([]);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -57,13 +63,37 @@ export function DocsScrollHero() {
       aria-label="PATCH Documentation Introduction"
       className="relative border-b border-[#e8e6df] bg-[#faf9f6]"
     >
-      {/* Subtle architectural paper grid */}
+      {/* Cloud Shader background spanning all the way through the top navbar */}
       <div
         aria-hidden="true"
-        className="bg-grid-subtle pointer-events-none absolute inset-0 opacity-50 [mask-image:linear-gradient(to_bottom,black_65%,transparent)]"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <CloudShader
+          className="h-full min-h-0 w-full"
+          speed={0.8}
+          count={6}
+          cloudColor="#fbf8f2"
+          skyTopColor="#7eaee0"
+          skyBottomColor="#cde4f7"
+        />
+      </div>
+
+      {/* Soft radial veil behind heading & scroll words for crisp readability */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_50%_40%,rgba(255,255,255,0.44),transparent_78%)]"
       />
 
-      <div className="relative mx-auto max-w-[1440px] px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20 lg:px-8">
+      {/* Smooth atmospheric fade into warm paper canvas below */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-b from-transparent via-[#faf9f6]/70 to-[#faf9f6]"
+      />
+
+      {/* Full-width transparent navbar sitting directly over the CloudShader sky */}
+      {header ? <div className="relative z-30">{header}</div> : null}
+
+      <div className="relative z-10 mx-auto max-w-[1440px] px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-16 lg:px-8">
         {/* Large Version Heading */}
         <div className="mb-14 text-center sm:mb-20">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7a786e]">

@@ -16,6 +16,7 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAuthenticated = hasSessionCookie(request);
 
+  // Protect workspace and onboarding for signed-out visitors
   if (
     (pathname.startsWith("/workspace") || pathname.startsWith("/onboarding")) &&
     !isAuthenticated
@@ -24,9 +25,25 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  // Keep signed-in users inside the Workspace; landing page requires signing out
+  if (pathname === "/" && isAuthenticated) {
+    const workspaceUrl = new URL("/workspace", request.url);
+    return NextResponse.redirect(workspaceUrl);
+  }
+
+  // Keep signed-in users inside /workspace/docs instead of public /docs
+  if (
+    (pathname === "/docs" || pathname.startsWith("/docs/")) &&
+    isAuthenticated
+  ) {
+    const targetPath = `/workspace${pathname}`;
+    const workspaceDocsUrl = new URL(targetPath, request.url);
+    return NextResponse.redirect(workspaceDocsUrl);
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/workspace/:path*", "/onboarding/:path*"],
+  matcher: ["/", "/docs", "/docs/:path*", "/workspace/:path*", "/onboarding/:path*"],
 };
