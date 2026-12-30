@@ -1282,16 +1282,6 @@ export function AgentPanel({
             }
             onAttachClick={() => fileInputRef.current?.click()}
             maxAttachedFiles={MAX_ATTACHED_FILES}
-            statusLabel={
-              project.source === "LOCAL"
-                ? hasActiveLocalHandle(project.id)
-                  ? "Local handle active"
-                  : "Local folder disconnected"
-                : project.source === "GITHUB"
-                  ? "GitHub repository"
-                  : "Database virtual store"
-            }
-            readOnlyBadge="Read-only"
           />
         </>
       )}
