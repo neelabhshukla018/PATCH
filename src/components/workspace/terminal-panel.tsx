@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  AlertCircle,
   CheckCircle2,
   Clock,
   Eraser,
@@ -543,25 +542,6 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
       </div>
 
       <div className="patch-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
-        {!supported && (
-          <div className="rounded-xl border border-[#ead9b5] bg-[#fcf2dc]/70 px-4 py-3 text-[12px] text-[#6d4a00]">
-            <div className="flex items-start gap-2.5">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <div className="space-y-1">
-                <p className="font-semibold text-[#5b3d00]">
-                  {capabilities?.blockedReason ||
-                    "Command execution is unavailable for this project source."}
-                </p>
-                {capabilities?.notes.map((note, idx) => (
-                  <p key={idx} className="text-[11.5px] opacity-90">
-                    {note}
-                  </p>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
         {error && (
           <div className="flex items-start gap-2 rounded-lg border border-[#ecc8c5] bg-[#fbeceb] px-3 py-2.5 text-[12px] text-[#8f2d27]">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
