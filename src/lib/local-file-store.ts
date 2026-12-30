@@ -734,10 +734,65 @@ export async function createLocalProjectEntry(
   }
 }
 
+export async function isLocalDirectoryEmpty(
+  projectId: string,
+  rawPath: string
+): Promise<LocalWriteResult<{ exists: boolean; empty: boolean }>> {
+  const targetPath = normalizeLocalPath(rawPath);
+  if (!targetPath) {
+    return { status: "error", error: "Invalid folder path." };
+  }
+
+  const handleResult = await resolveWritableHandle(projectId);
+  if (handleResult.status !== "ok") return handleResult;
+
+  try {
+    const parts = targetPath.split("/");
+    let currentDir = handleResult.data;
+    for (const seg of parts) {
+      currentDir = await currentDir.getDirectoryHandle(seg);
+    }
+
+    const iterable = currentDir as FileSystemDirectoryHandleWithRead & {
+      entries?: () => AsyncIterableIterator<[string, unknown]>;
+    };
+    if (typeof iterable.entries === "function") {
+      for await (const _entry of iterable.entries()) {
+        void _entry;
+        return { status: "ok", data: { exists: true, empty: false } };
+      }
+      return { status: "ok", data: { exists: true, empty: true } };
+    }
+
+    return {
+      status: "error",
+      error: "Browser cannot inspect folder contents safely before removing it.",
+    };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "NotFoundError") {
+      return { status: "ok", data: { exists: false, empty: true } };
+    }
+    if (err instanceof DOMException && err.name === "NotAllowedError") {
+      return {
+        status: "error",
+        error: "Permission was denied while checking folder contents.",
+      };
+    }
+    return {
+      status: "error",
+      error:
+        err instanceof Error && err.message
+          ? `Unable to inspect "${targetPath}": ${err.message}`
+          : `Unable to inspect "${targetPath}".`,
+    };
+  }
+}
+
 export async function deleteLocalProjectEntry(
   projectId: string,
   rawPath: string,
-  type: "file" | "dir"
+  type: "file" | "dir",
+  options?: { recursive?: boolean }
 ): Promise<LocalWriteResult<{ deletedPath: string }>> {
   const targetPath = normalizeLocalPath(rawPath);
   if (!targetPath) {
@@ -761,9 +816,8 @@ export async function deleteLocalProjectEntry(
       };
     }
 
-    await parentDir.removeEntry(parts[parts.length - 1], {
-      recursive: type === "dir",
-    });
+    const recursive = options?.recursive ?? type === "dir";
+    await parentDir.removeEntry(parts[parts.length - 1], { recursive });
 
     return { status: "ok", data: { deletedPath: targetPath } };
   } catch (err) {
@@ -774,6 +828,12 @@ export async function deleteLocalProjectEntry(
       return {
         status: "error",
         error: "Write permission was denied for this folder.",
+      };
+    }
+    if (err instanceof DOMException && err.name === "InvalidModificationError") {
+      return {
+        status: "error",
+        error: `Cannot remove "${targetPath}" because it is not empty.`,
       };
     }
     return {

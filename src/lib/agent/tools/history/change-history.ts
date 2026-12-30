@@ -214,6 +214,7 @@ export async function recordFileOperation(
       input.operation === "edit_file" ||
       input.operation === "rename_file" ||
       input.operation === "rename_directory" ||
+      input.operation === "create_directory" ||
       (input.operation === "delete_file" && storedPreviousContent !== null));
 
   const row = await prisma.fileOperationRecord.create({

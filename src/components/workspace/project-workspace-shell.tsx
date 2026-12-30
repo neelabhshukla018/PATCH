@@ -19,6 +19,7 @@ import {
   GitBranch,
   History,
   Loader2,
+  Pencil,
   Plus,
   RefreshCw,
   Save,
@@ -43,6 +44,14 @@ import { generateFileDiff } from "@/lib/agent/tools/diff/diff-generator";
 import type { FileDiffResult } from "@/lib/agent/tools/diff/diff-types";
 import { computeContentFingerprint } from "@/lib/agent/tools/security/file-security";
 import { LocalFileOperationAdapter } from "@/lib/agent/tools/adapters/local-file-operations";
+import {
+  buildFileOpDedupeKey,
+  canExposeUndo,
+  executeLocalUndo,
+  formatFileOpErrorMessage,
+  formatFileOpSuccessMessage,
+  type ReversibleFileOperation,
+} from "@/lib/agent/tools/client/file-operation-notifications";
 import type { OperationActivityEvent } from "@/lib/agent/tools/types/file-operation-types";
 import { EditorContentSkeleton } from "@/components/skeletons";
 import { useAnimatedToast } from "@/components/ui/animated-toast";
@@ -219,6 +228,10 @@ export function ProjectWorkspaceShell({
   const [creatingBusy, setCreatingBusy] = useState(false);
   const [treeError, setTreeError] = useState<string | null>(null);
   const [deletingPath, setDeletingPath] = useState<string | null>(null);
+  const [renamingPath, setRenamingPath] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [renameBusy, setRenameBusy] = useState(false);
+  const renameInputRef = useRef<HTMLInputElement | null>(null);
   const createInputRef = useRef<HTMLInputElement | null>(null);
   const [loadingPath, setLoadingPath] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -480,6 +493,495 @@ export function ProjectWorkspaceShell({
     drafts[activeFile.path] !== undefined &&
     drafts[activeFile.path] !== activeFile.content;
 
+  const logLocalHistory = (payload: {
+    operation:
+      | "create_file"
+      | "edit_file"
+      | "delete_file"
+      | "rename_file"
+      | "create_directory"
+      | "rollback";
+    status: "applied" | "failed" | "conflict" | "rejected" | "rolled_back";
+    path: string;
+    newPath?: string;
+    summary: string;
+    previousFingerprint?: string | null;
+    newFingerprint?: string | null;
+    previousSize?: number | null;
+    newSize?: number | null;
+    diffStats?: {
+      addedLines: number;
+      removedLines: number;
+      modifiedLines: number;
+      hunkCount: number;
+      isNewFile?: boolean;
+      isDeletedFile?: boolean;
+      isRename?: boolean;
+    } | null;
+    errorCode?: string | null;
+    errorMessage?: string | null;
+  }) => {
+    void fetch(`/api/projects/${project.id}/files/history`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then(() => setHistoryRefreshToken((n) => n + 1))
+      .catch(() => {});
+  };
+
+  const refreshOpenFileContent = async (filePath: string) => {
+    if (project.source === "LOCAL") {
+      const res = await readLocalProjectFile(project.id, filePath);
+      if (res.status === "ok") {
+        setFileCache((prev) => ({ ...prev, [filePath]: res.file }));
+        if (!res.file.isBinary && !res.file.truncated) {
+          const fp = await computeContentFingerprint(res.file.content);
+          setFileFingerprints((prev) => ({ ...prev, [filePath]: fp }));
+        }
+        setDrafts((prev) => {
+          const copy = { ...prev };
+          delete copy[filePath];
+          return copy;
+        });
+      }
+      return;
+    }
+
+    if (project.source === "CREATED") {
+      const params = new URLSearchParams({ path: filePath });
+      const res = await fetch(
+        `/api/projects/${project.id}/file?${params.toString()}`,
+        { cache: "no-store" }
+      );
+      const data = (await res.json().catch(() => null)) as {
+        file?: LoadedFile;
+      } | null;
+      if (res.ok && data?.file) {
+        setFileCache((prev) => ({ ...prev, [filePath]: data.file as LoadedFile }));
+        if (!data.file.isBinary && !data.file.truncated) {
+          const fp = await computeContentFingerprint(data.file.content);
+          setFileFingerprints((prev) => ({ ...prev, [filePath]: fp }));
+        }
+        setDrafts((prev) => {
+          const copy = { ...prev };
+          delete copy[filePath];
+          return copy;
+        });
+      }
+    }
+  };
+
+  const notifyFileOpError = (
+    operation: Parameters<typeof formatFileOpErrorMessage>[0],
+    targetPath: string,
+    code?: string | null,
+    detail?: string | null
+  ) => {
+    const formatted = formatFileOpErrorMessage(operation, code, detail);
+    addToast({
+      dedupeKey: buildFileOpDedupeKey(
+        operation,
+        targetPath,
+        formatted.type === "warning" ? "warning" : "error"
+      ),
+      title: formatted.title,
+      message: formatted.message,
+      type: formatted.type,
+      duration: 5500,
+    });
+  };
+
+  const handleUndoOperation = async (params: {
+    operation: ReversibleFileOperation;
+    path: string;
+    newPath?: string;
+    operationId?: string | null;
+    previousContent?: string;
+    previousFingerprint?: string | null;
+    expectedCurrentFingerprint?: string | null;
+  }) => {
+    if (project.source === "GITHUB") return;
+
+    if (project.source === "LOCAL") {
+      const undoRes = await executeLocalUndo(project.id, {
+        operationId: params.operationId ?? undefined,
+        operation: params.operation,
+        path: params.path,
+        newPath: params.newPath,
+        previousContent: params.previousContent,
+        previousFingerprint: params.previousFingerprint,
+        expectedCurrentFingerprint: params.expectedCurrentFingerprint,
+      });
+
+      if (!undoRes.success) {
+        if (undoRes.needsReconnect) {
+          setLocalReconnect({
+            needed: true,
+            hasSavedHandle: true,
+            folderName: project.localFolderName || project.name,
+          });
+        }
+        notifyFileOpError("revert_change", params.path, undoRes.code, undoRes.message);
+        pushActivity({
+          operation: "revert_change",
+          path: params.path,
+          status: undoRes.code === "VERSION_CONFLICT" ? "conflict" : "error",
+          message: undoRes.message,
+        });
+        logLocalHistory({
+          operation: "rollback",
+          status: undoRes.code === "VERSION_CONFLICT" ? "conflict" : "failed",
+          path: params.path,
+          newPath: params.newPath,
+          summary: undoRes.message,
+          errorCode: undoRes.code ?? null,
+          errorMessage: undoRes.message,
+        });
+        return;
+      }
+
+      if (undoRes.removedPath && undoRes.removedType) {
+        const removed = undoRes.removedPath;
+        const removedType = undoRes.removedType;
+        const matchesRemoved = (p: string) =>
+          p === removed || (removedType === "dir" && p.startsWith(`${removed}/`));
+        setEntries((prev) => prev.filter((n) => !matchesRemoved(n.path)));
+        setOpenTabs((prev) => {
+          const next = prev.filter((p) => !matchesRemoved(p));
+          if (activeTab !== "__overview__" && matchesRemoved(activeTab)) {
+            setActiveTab(next.length > 0 ? next[next.length - 1] : "__overview__");
+          }
+          return next;
+        });
+        setFileCache((prev) => {
+          const copy = { ...prev };
+          for (const key of Object.keys(copy)) {
+            if (matchesRemoved(key)) delete copy[key];
+          }
+          return copy;
+        });
+        setFileFingerprints((prev) => {
+          const copy = { ...prev };
+          for (const key of Object.keys(copy)) {
+            if (matchesRemoved(key)) delete copy[key];
+          }
+          return copy;
+        });
+        setDrafts((prev) => {
+          const copy = { ...prev };
+          for (const key of Object.keys(copy)) {
+            if (matchesRemoved(key)) delete copy[key];
+          }
+          return copy;
+        });
+      }
+
+      if (undoRes.renameRestore) {
+        const { from, to } = undoRes.renameRestore;
+        setEntries((prev) =>
+          prev
+            .map((n) =>
+              n.path === from
+                ? { ...n, path: to, name: to.split("/").pop() || to }
+                : n
+            )
+            .sort((a, b) => a.path.localeCompare(b.path))
+        );
+        setOpenTabs((prev) => prev.map((p) => (p === from ? to : p)));
+        if (activeTab === from) setActiveTab(to);
+        setFileCache((prev) => {
+          const copy = { ...prev };
+          if (copy[from]) {
+            copy[to] = { ...copy[from], path: to };
+            delete copy[from];
+          }
+          return copy;
+        });
+        setFileFingerprints((prev) => {
+          const copy = { ...prev };
+          if (copy[from] !== undefined) {
+            copy[to] = undoRes.currentFingerprint ?? copy[from];
+            delete copy[from];
+          }
+          return copy;
+        });
+        setDrafts((prev) => {
+          const copy = { ...prev };
+          if (copy[from] !== undefined) {
+            copy[to] = copy[from];
+            delete copy[from];
+          }
+          return copy;
+        });
+      } else if (undoRes.restoredPath && undoRes.restoredContent !== undefined) {
+        const restored = undoRes.restoredPath;
+        const size = new TextEncoder().encode(undoRes.restoredContent).length;
+        const parts = restored.split("/");
+        setEntries((prev) => {
+          const map = new Map(prev.map((n) => [n.path, n]));
+          for (let i = 1; i < parts.length; i++) {
+            const parent = parts.slice(0, i).join("/");
+            if (!map.has(parent)) {
+              map.set(parent, {
+                path: parent,
+                name: parent.split("/").pop() || parent,
+                type: "dir",
+              });
+            }
+          }
+          map.set(restored, {
+            path: restored,
+            name: parts[parts.length - 1] || restored,
+            type: "file",
+            size,
+          });
+          return Array.from(map.values()).sort((a, b) =>
+            a.path.localeCompare(b.path)
+          );
+        });
+        setFileCache((prev) => ({
+          ...prev,
+          [restored]: {
+            path: restored,
+            content: undoRes.restoredContent!,
+            size,
+            isBinary: false,
+            truncated: false,
+          },
+        }));
+        setFileFingerprints((prev) => ({
+          ...prev,
+          [restored]: undoRes.currentFingerprint ?? null,
+        }));
+        setDrafts((prev) => {
+          const copy = { ...prev };
+          delete copy[restored];
+          return copy;
+        });
+        setPendingDiff((curr) => (curr?.filePath === restored ? null : curr));
+      }
+
+      logLocalHistory({
+        operation: "rollback",
+        status: "applied",
+        path: params.path,
+        newPath: params.newPath,
+        summary: undoRes.message,
+        previousFingerprint: params.expectedCurrentFingerprint ?? null,
+        newFingerprint: undoRes.currentFingerprint ?? null,
+      });
+      pushActivity({
+        operation: "revert_change",
+        path: params.path,
+        status: "rolled_back",
+        message: undoRes.message,
+      });
+      addToast({
+        dedupeKey: buildFileOpDedupeKey("rollback", params.path, "rolled_back"),
+        message: undoRes.message,
+        type: "success",
+        duration: 3500,
+      });
+      return;
+    }
+
+    // CREATED project: execute real transactional rollback via Stage 5 rollback endpoint
+    if (!params.operationId) {
+      notifyFileOpError(
+        "revert_change",
+        params.path,
+        "ROLLBACK_UNAVAILABLE",
+        "No operation record is available to undo this change."
+      );
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/projects/${project.id}/files/rollback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          operationId: params.operationId,
+          confirmRollback: true,
+          expectedCurrentFingerprint: params.expectedCurrentFingerprint ?? undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        success?: boolean;
+        fileTree?: FileTreeNode[];
+        operationId?: string;
+        currentVersion?: string | null;
+        error?: string | { code?: string; message?: string };
+      } | null;
+
+      if (!res.ok || data?.success === false) {
+        const errCode = typeof data?.error === "object" ? data.error?.code : undefined;
+        const errMsg =
+          typeof data?.error === "string"
+            ? data.error
+            : data?.error?.message || "Rollback could not be completed.";
+        notifyFileOpError("revert_change", params.path, errCode, errMsg);
+        pushActivity({
+          operation: "revert_change",
+          path: params.path,
+          status: errCode === "VERSION_CONFLICT" ? "conflict" : "error",
+          message: errMsg,
+        });
+        return;
+      }
+
+      if (data?.fileTree) {
+        setEntries(data.fileTree);
+      }
+
+      if (params.operation === "create_file" || params.operation === "create_directory") {
+        const removed = params.path;
+        const matchesRemoved = (p: string) =>
+          p === removed ||
+          (params.operation === "create_directory" && p.startsWith(`${removed}/`));
+        setOpenTabs((prev) => {
+          const next = prev.filter((p) => !matchesRemoved(p));
+          if (activeTab !== "__overview__" && matchesRemoved(activeTab)) {
+            setActiveTab(next.length > 0 ? next[next.length - 1] : "__overview__");
+          }
+          return next;
+        });
+        setFileCache((prev) => {
+          const copy = { ...prev };
+          for (const key of Object.keys(copy)) {
+            if (matchesRemoved(key)) delete copy[key];
+          }
+          return copy;
+        });
+        setFileFingerprints((prev) => {
+          const copy = { ...prev };
+          for (const key of Object.keys(copy)) {
+            if (matchesRemoved(key)) delete copy[key];
+          }
+          return copy;
+        });
+        setDrafts((prev) => {
+          const copy = { ...prev };
+          for (const key of Object.keys(copy)) {
+            if (matchesRemoved(key)) delete copy[key];
+          }
+          return copy;
+        });
+      } else if (params.operation === "rename_file" && params.newPath) {
+        const from = params.newPath;
+        const to = params.path;
+        setOpenTabs((prev) => prev.map((p) => (p === from ? to : p)));
+        if (activeTab === from) setActiveTab(to);
+        setFileCache((prev) => {
+          const copy = { ...prev };
+          if (copy[from]) {
+            copy[to] = { ...copy[from], path: to };
+            delete copy[from];
+          }
+          return copy;
+        });
+        setFileFingerprints((prev) => {
+          const copy = { ...prev };
+          if (copy[from] !== undefined) {
+            copy[to] = data?.currentVersion ?? copy[from];
+            delete copy[from];
+          }
+          return copy;
+        });
+        setDrafts((prev) => {
+          const copy = { ...prev };
+          if (copy[from] !== undefined) {
+            copy[to] = copy[from];
+            delete copy[from];
+          }
+          return copy;
+        });
+      } else {
+        // edit_file or delete_file: refresh content from server so editor stays accurate
+        setPendingDiff((curr) => (curr?.filePath === params.path ? null : curr));
+        if (
+          openTabs.includes(params.path) ||
+          activeTab === params.path ||
+          fileCache[params.path] !== undefined
+        ) {
+          await refreshOpenFileContent(params.path);
+        }
+      }
+
+      setHistoryRefreshToken((n) => n + 1);
+      const revertedMsg = formatFileOpSuccessMessage("revert_change", params.path);
+      pushActivity({
+        operation: "revert_change",
+        path: params.path,
+        status: "rolled_back",
+        operationId: data?.operationId,
+        message: revertedMsg,
+      });
+      addToast({
+        dedupeKey: buildFileOpDedupeKey("rollback", params.path, "rolled_back"),
+        message: revertedMsg,
+        type: "success",
+        duration: 3500,
+      });
+    } catch {
+      notifyFileOpError(
+        "revert_change",
+        params.path,
+        "INTERNAL_ERROR",
+        "Network error while reverting changes."
+      );
+    }
+  };
+
+  const notifyFileOpSuccess = (params: {
+    operation: ReversibleFileOperation | "delete_directory";
+    path: string;
+    newPath?: string;
+    operationId?: string | null;
+    previousContent?: string;
+    previousFingerprint?: string | null;
+    expectedCurrentFingerprint?: string | null;
+    reversible?: boolean;
+  }) => {
+    const message = formatFileOpSuccessMessage(
+      params.operation,
+      params.path,
+      params.newPath
+    );
+    const allowUndo = canExposeUndo({
+      source: project.source,
+      operation: params.operation,
+      operationId: params.operationId,
+      reversible: params.reversible,
+    });
+
+    addToast({
+      dedupeKey: buildFileOpDedupeKey(params.operation, params.path, "success"),
+      message,
+      type: "success",
+      duration: allowUndo ? 7000 : 3500,
+      ...(allowUndo
+        ? {
+            action: {
+              label: "Undo",
+              icon: "undo" as const,
+              onClick: () =>
+                handleUndoOperation({
+                  operation: params.operation as ReversibleFileOperation,
+                  path: params.path,
+                  newPath: params.newPath,
+                  operationId: params.operationId,
+                  previousContent: params.previousContent,
+                  previousFingerprint: params.previousFingerprint,
+                  expectedCurrentFingerprint: params.expectedCurrentFingerprint,
+                }),
+            },
+          }
+        : {}),
+    });
+  };
+
   const startCreate = (mode: "file" | "dir", prefix = "") => {
     setCreatingMode(mode);
     setCreatingPath(prefix ? `${prefix}/` : "");
@@ -503,30 +1005,48 @@ export function ProjectWorkspaceShell({
       return;
     }
 
+    const opName = creatingMode === "dir" ? "create_directory" : "create_file";
     setCreatingBusy(true);
     setTreeError(null);
     try {
       if (project.source === "LOCAL") {
-        const result = await createLocalProjectEntry(
-          project.id,
-          raw,
-          creatingMode
-        );
-        if (result.status === "needs_reconnect") {
-          setTreeError("Reconnect your local folder first to create files or folders.");
-          setLocalReconnect({
-            needed: true,
-            hasSavedHandle: result.hasSavedHandle,
-            folderName: result.folderName,
+        const localAdapter = new LocalFileOperationAdapter(project.id);
+        const result =
+          creatingMode === "dir"
+            ? await localAdapter.createDirectory(raw)
+            : await localAdapter.createFile(raw, "");
+
+        if (!result.success) {
+          if (result.error?.code === "SOURCE_DISCONNECTED") {
+            setTreeError("Reconnect your local folder first to create files or folders.");
+            setLocalReconnect({
+              needed: true,
+              hasSavedHandle: true,
+              folderName: project.localFolderName || project.name,
+            });
+          } else {
+            setTreeError(result.error?.message || "Unable to create entry.");
+          }
+          notifyFileOpError(opName, raw, result.error?.code, result.error?.message);
+          pushActivity({
+            operation: opName,
+            path: raw,
+            status: result.error?.code === "VERSION_CONFLICT" ? "conflict" : "error",
+            message: result.error?.message || `Failed to create "${raw}".`,
+          });
+          logLocalHistory({
+            operation: opName,
+            status: "failed",
+            path: raw,
+            summary: result.error?.message || `Failed to create "${raw}".`,
+            errorCode: result.error?.code ?? null,
+            errorMessage: result.error?.message ?? null,
           });
           return;
         }
-        if (result.status !== "ok") {
-          setTreeError(result.error);
-          return;
-        }
 
-        const createdPath = result.data.createdPath;
+        const createdPath = result.path;
+        const createdFp = result.currentVersion ?? null;
         const parts = createdPath.split("/");
         setEntries((prev) => {
           const map = new Map(prev.map((n) => [n.path, n]));
@@ -544,7 +1064,7 @@ export function ProjectWorkspaceShell({
             path: createdPath,
             name: createdPath.split("/").pop() || createdPath,
             type: creatingMode,
-            ...(creatingMode === "file" ? { size: result.data.file?.size ?? 0 } : {}),
+            ...(creatingMode === "file" ? { size: 0 } : {}),
           });
           return Array.from(map.values()).sort((a, b) =>
             a.path.localeCompare(b.path)
@@ -560,10 +1080,20 @@ export function ProjectWorkspaceShell({
           return next;
         });
 
-        if (creatingMode === "file" && result.data.file) {
+        if (creatingMode === "file") {
           setFileCache((prev) => ({
             ...prev,
-            [createdPath]: result.data.file as LoadedFile,
+            [createdPath]: {
+              path: createdPath,
+              content: "",
+              size: 0,
+              isBinary: false,
+              truncated: false,
+            },
+          }));
+          setFileFingerprints((prev) => ({
+            ...prev,
+            [createdPath]: createdFp,
           }));
           setOpenTabs((prev) =>
             prev.includes(createdPath) ? prev : [...prev, createdPath]
@@ -572,52 +1102,99 @@ export function ProjectWorkspaceShell({
           setFileError(null);
         }
 
+        logLocalHistory({
+          operation: opName,
+          status: "applied",
+          path: createdPath,
+          summary: `Created ${creatingMode} "${createdPath}" via local browser handle.`,
+          newFingerprint: createdFp,
+          newSize: creatingMode === "file" ? 0 : null,
+        });
+        pushActivity({
+          operation: opName,
+          path: createdPath,
+          status: "success",
+          message: formatFileOpSuccessMessage(opName, createdPath),
+        });
+        notifyFileOpSuccess({
+          operation: opName,
+          path: createdPath,
+          expectedCurrentFingerprint: createdFp,
+        });
+
         setCreatingMode(null);
         setCreatingPath("");
         return;
       }
 
-      const res = await fetch(`/api/projects/${project.id}/file`, {
+      const res = await fetch(`/api/projects/${project.id}/files/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: creatingMode,
           path: raw,
-          content: creatingMode === "file" ? "" : undefined,
+          content: "",
+          confirmMutation: true,
         }),
       });
       const data = (await res.json().catch(() => null)) as {
-        createdPath?: string;
+        success?: boolean;
+        path?: string;
+        currentVersion?: string | null;
+        operationId?: string;
         fileTree?: FileTreeNode[];
-        file?: LoadedFile;
-        error?: string;
+        data?: LoadedFile & { createdPath?: string; fingerprint?: string | null };
+        error?: string | { code?: string; message?: string };
       } | null;
 
-      if (!res.ok || !data?.createdPath || !data.fileTree) {
-        setTreeError(data?.error || "Unable to create entry.");
+      if (!res.ok || data?.success === false || !data?.fileTree) {
+        const errCode = typeof data?.error === "object" ? data.error?.code : undefined;
+        const errMsg =
+          typeof data?.error === "string"
+            ? data.error
+            : data?.error?.message || "Unable to create entry.";
+        setTreeError(errMsg);
+        notifyFileOpError(opName, raw, errCode, errMsg);
+        pushActivity({
+          operation: opName,
+          path: raw,
+          status: errCode === "VERSION_CONFLICT" ? "conflict" : "error",
+          message: errMsg,
+        });
         return;
       }
 
+      const createdPath = data.path || data.data?.createdPath || raw;
+      const createdFp = data.currentVersion ?? data.data?.fingerprint ?? null;
       setEntries(data.fileTree);
 
       // Expand any parent directories along the created path
-      const parts = data.createdPath.split("/");
+      const parts = createdPath.split("/");
       setExpandedDirs((prev) => {
         const next = new Set(prev);
         for (let i = 1; i < parts.length; i++) {
           next.add(parts.slice(0, i).join("/"));
         }
         if (creatingMode === "dir") {
-          next.add(data.createdPath as string);
+          next.add(createdPath);
         }
         return next;
       });
 
-      if (creatingMode === "file" && data.file) {
-        const createdPath = data.createdPath;
+      if (creatingMode === "file") {
         setFileCache((prev) => ({
           ...prev,
-          [createdPath]: data.file as LoadedFile,
+          [createdPath]: {
+            path: createdPath,
+            content: data.data?.content ?? "",
+            size: data.data?.size ?? 0,
+            isBinary: false,
+            truncated: false,
+          },
+        }));
+        setFileFingerprints((prev) => ({
+          ...prev,
+          [createdPath]: createdFp,
         }));
         setOpenTabs((prev) =>
           prev.includes(createdPath) ? prev : [...prev, createdPath]
@@ -628,13 +1205,30 @@ export function ProjectWorkspaceShell({
 
       // Mirror new entry to linked local folder if user synced this project
       if (hasActiveLocalHandle(project.id)) {
-        void createLocalProjectEntry(project.id, data.createdPath, creatingMode);
+        void createLocalProjectEntry(project.id, createdPath, creatingMode);
       }
+
+      setHistoryRefreshToken((n) => n + 1);
+      pushActivity({
+        operation: opName,
+        path: createdPath,
+        status: "success",
+        operationId: data.operationId,
+        message: formatFileOpSuccessMessage(opName, createdPath),
+      });
+      notifyFileOpSuccess({
+        operation: opName,
+        path: createdPath,
+        operationId: data.operationId,
+        expectedCurrentFingerprint: createdFp,
+      });
 
       setCreatingMode(null);
       setCreatingPath("");
     } catch {
-      setTreeError("Network error while creating entry.");
+      const msg = "Network error while creating entry.";
+      setTreeError(msg);
+      notifyFileOpError(opName, raw, "INTERNAL_ERROR", msg);
     } finally {
       setCreatingBusy(false);
     }
@@ -688,6 +1282,12 @@ export function ProjectWorkspaceShell({
           } else {
             setFileError(result.error?.message || "Unable to save local file.");
           }
+          notifyFileOpError(
+            "edit_file",
+            filePath,
+            result.error?.code,
+            result.error?.message
+          );
           pushActivity({
             operation: "edit_file",
             path: filePath,
@@ -723,7 +1323,14 @@ export function ProjectWorkspaceShell({
           operation: "edit_file",
           path: filePath,
           status: "success",
-          message: `Saved & verified "${filePath}" on local disk.`,
+          message: formatFileOpSuccessMessage("edit_file", filePath),
+        });
+        notifyFileOpSuccess({
+          operation: "edit_file",
+          path: filePath,
+          previousContent: originalContent,
+          previousFingerprint: result.previousVersion ?? null,
+          expectedCurrentFingerprint: result.currentVersion ?? null,
         });
 
         // Metadata-only audit log (never sends local file content to Neon)
@@ -733,21 +1340,17 @@ export function ProjectWorkspaceShell({
           originalContent,
           proposedContent: nextContent,
         }).stats;
-        void fetch(`/api/projects/${project.id}/files/history`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            operation: "edit_file",
-            status: "applied",
-            path: filePath,
-            summary: `Edited "${filePath}" via local browser handle (verified).`,
-            previousFingerprint: result.previousVersion ?? null,
-            newFingerprint: result.currentVersion ?? null,
-            previousSize: new TextEncoder().encode(originalContent).length,
-            newSize: savedData.size,
-            diffStats,
-          }),
-        }).then(() => setHistoryRefreshToken((n) => n + 1)).catch(() => {});
+        logLocalHistory({
+          operation: "edit_file",
+          status: "applied",
+          path: filePath,
+          summary: `Edited "${filePath}" via local browser handle (verified).`,
+          previousFingerprint: result.previousVersion ?? null,
+          newFingerprint: result.currentVersion ?? null,
+          previousSize: new TextEncoder().encode(originalContent).length,
+          newSize: savedData.size,
+          diffStats,
+        });
 
         window.setTimeout(() => {
           setSavedNotice((curr) => (curr === filePath ? null : curr));
@@ -785,6 +1388,7 @@ export function ProjectWorkspaceShell({
             ? data.error
             : data?.error?.message || "Unable to save file.";
         setFileError(errMsg);
+        notifyFileOpError("edit_file", filePath, errCode, errMsg);
         pushActivity({
           operation: "edit_file",
           path: filePath,
@@ -794,6 +1398,7 @@ export function ProjectWorkspaceShell({
         return;
       }
 
+      const savedFp = data.currentVersion ?? data.data?.fingerprint ?? null;
       setFileCache((prev) => ({
         ...prev,
         [filePath]: {
@@ -806,7 +1411,7 @@ export function ProjectWorkspaceShell({
       }));
       setFileFingerprints((prev) => ({
         ...prev,
-        [filePath]: data.currentVersion ?? data.data?.fingerprint ?? null,
+        [filePath]: savedFp,
       }));
       setDrafts((prev) => {
         const copy = { ...prev };
@@ -830,18 +1435,26 @@ export function ProjectWorkspaceShell({
         path: filePath,
         status: "success",
         operationId: data.operationId,
-        message: `Saved "${filePath}" to database-backed virtual storage.`,
+        message: formatFileOpSuccessMessage("edit_file", filePath),
+      });
+      notifyFileOpSuccess({
+        operation: "edit_file",
+        path: filePath,
+        operationId: data.operationId,
+        expectedCurrentFingerprint: savedFp,
       });
       window.setTimeout(() => {
         setSavedNotice((curr) => (curr === filePath ? null : curr));
       }, 1800);
     } catch {
-      setFileError("Network error while saving file.");
+      const msg = "Network error while saving file.";
+      setFileError(msg);
+      notifyFileOpError("edit_file", filePath, "INTERNAL_ERROR", msg);
       pushActivity({
         operation: "edit_file",
         path: filePath,
         status: "error",
-        message: `Network error while saving "${filePath}".`,
+        message: msg,
       });
     } finally {
       setSavingPath(null);
@@ -853,6 +1466,7 @@ export function ProjectWorkspaceShell({
     type: "file" | "dir"
   ) => {
     if (!isEditable || deletingPath) return;
+    const opName = type === "dir" ? "delete_directory" : "delete_file";
     setDeletingPath(targetPath);
     setTreeError(null);
     try {
@@ -860,24 +1474,45 @@ export function ProjectWorkspaceShell({
         p === targetPath || (type === "dir" && p.startsWith(`${targetPath}/`));
 
       if (project.source === "LOCAL") {
-        const result = await deleteLocalProjectEntry(
-          project.id,
-          targetPath,
-          type
-        );
-        if (result.status === "needs_reconnect") {
-          setTreeError("Reconnect your local folder first to delete entries.");
-          setLocalReconnect({
-            needed: true,
-            hasSavedHandle: result.hasSavedHandle,
-            folderName: result.folderName,
+        const localAdapter = new LocalFileOperationAdapter(project.id);
+        const expectedFp =
+          type === "file" ? fileFingerprints[targetPath] ?? undefined : undefined;
+        const result = await localAdapter.deleteFile(targetPath, {
+          type,
+          expectedFingerprint: expectedFp,
+        });
+        if (!result.success) {
+          if (result.error?.code === "SOURCE_DISCONNECTED") {
+            setTreeError("Reconnect your local folder first to delete entries.");
+            setLocalReconnect({
+              needed: true,
+              hasSavedHandle: true,
+              folderName: project.localFolderName || project.name,
+            });
+          } else {
+            setTreeError(result.error?.message || "Unable to delete entry.");
+          }
+          notifyFileOpError(opName, targetPath, result.error?.code, result.error?.message);
+          pushActivity({
+            operation: "delete_file",
+            path: targetPath,
+            status: result.error?.code === "VERSION_CONFLICT" ? "conflict" : "error",
+            message: result.error?.message || `Failed to delete "${targetPath}".`,
+          });
+          logLocalHistory({
+            operation: "delete_file",
+            status: result.error?.code === "VERSION_CONFLICT" ? "conflict" : "failed",
+            path: targetPath,
+            summary: result.error?.message || `Failed to delete "${targetPath}".`,
+            errorCode: result.error?.code ?? null,
+            errorMessage: result.error?.message ?? null,
           });
           return;
         }
-        if (result.status !== "ok") {
-          setTreeError(result.error);
-          return;
-        }
+
+        const prevContent = result.data?.previousContent;
+        const prevSize = result.data?.previousSize;
+        const prevFp = result.previousVersion ?? null;
 
         setEntries((prev) => prev.filter((n) => !matchesDeleted(n.path)));
         setOpenTabs((prev) => {
@@ -894,6 +1529,13 @@ export function ProjectWorkspaceShell({
           }
           return copy;
         });
+        setFileFingerprints((prev) => {
+          const copy = { ...prev };
+          for (const key of Object.keys(copy)) {
+            if (matchesDeleted(key)) delete copy[key];
+          }
+          return copy;
+        });
         setDrafts((prev) => {
           const copy = { ...prev };
           for (const key of Object.keys(copy)) {
@@ -901,21 +1543,65 @@ export function ProjectWorkspaceShell({
           }
           return copy;
         });
+
+        logLocalHistory({
+          operation: "delete_file",
+          status: "applied",
+          path: targetPath,
+          summary: formatFileOpSuccessMessage(opName, targetPath),
+          previousFingerprint: prevFp,
+          previousSize: prevSize ?? null,
+        });
+        pushActivity({
+          operation: "delete_file",
+          path: targetPath,
+          status: "success",
+          message: formatFileOpSuccessMessage(opName, targetPath),
+        });
+        notifyFileOpSuccess({
+          operation: opName,
+          path: targetPath,
+          previousContent: prevContent,
+          previousFingerprint: prevFp,
+          reversible: type === "file" && prevContent !== undefined,
+        });
         return;
       }
 
-      const params = new URLSearchParams({ path: targetPath, type });
-      const res = await fetch(
-        `/api/projects/${project.id}/file?${params.toString()}`,
-        { method: "DELETE" }
-      );
+      const expectedFp =
+        type === "file" ? fileFingerprints[targetPath] ?? undefined : undefined;
+      const res = await fetch(`/api/projects/${project.id}/files/delete`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          path: targetPath,
+          type,
+          expectedFingerprint: expectedFp,
+          confirmMutation: true,
+          confirmDestructive: true,
+        }),
+      });
       const data = (await res.json().catch(() => null)) as {
+        success?: boolean;
+        operationId?: string;
         fileTree?: FileTreeNode[];
-        error?: string;
+        error?: string | { code?: string; message?: string };
       } | null;
 
-      if (!res.ok || !data?.fileTree) {
-        setTreeError(data?.error || "Unable to delete entry.");
+      if (!res.ok || data?.success === false || !data?.fileTree) {
+        const errCode = typeof data?.error === "object" ? data.error?.code : undefined;
+        const errMsg =
+          typeof data?.error === "string"
+            ? data.error
+            : data?.error?.message || "Unable to delete entry.";
+        setTreeError(errMsg);
+        notifyFileOpError(opName, targetPath, errCode, errMsg);
+        pushActivity({
+          operation: "delete_file",
+          path: targetPath,
+          status: errCode === "VERSION_CONFLICT" ? "conflict" : "error",
+          message: errMsg,
+        });
         return;
       }
 
@@ -941,7 +1627,13 @@ export function ProjectWorkspaceShell({
         }
         return copy;
       });
-
+      setFileFingerprints((prev) => {
+        const copy = { ...prev };
+        for (const key of Object.keys(copy)) {
+          if (matchesDeleted(key)) delete copy[key];
+        }
+        return copy;
+      });
       setDrafts((prev) => {
         const copy = { ...prev };
         for (const key of Object.keys(copy)) {
@@ -949,10 +1641,261 @@ export function ProjectWorkspaceShell({
         }
         return copy;
       });
+
+      setHistoryRefreshToken((n) => n + 1);
+      pushActivity({
+        operation: "delete_file",
+        path: targetPath,
+        status: "success",
+        operationId: data.operationId,
+        message: formatFileOpSuccessMessage(opName, targetPath),
+      });
+      notifyFileOpSuccess({
+        operation: opName,
+        path: targetPath,
+        operationId: data.operationId,
+        reversible: type === "file",
+      });
     } catch {
-      setTreeError("Network error while deleting entry.");
+      const msg = "Network error while deleting entry.";
+      setTreeError(msg);
+      notifyFileOpError(opName, targetPath, "INTERNAL_ERROR", msg);
     } finally {
       setDeletingPath(null);
+    }
+  };
+
+  const startRename = (filePath: string) => {
+    if (!isEditable) return;
+    setRenamingPath(filePath);
+    setRenameValue(filePath);
+    setTreeError(null);
+    window.setTimeout(() => {
+      renameInputRef.current?.focus();
+      renameInputRef.current?.select();
+    }, 0);
+  };
+
+  const cancelRename = () => {
+    setRenamingPath(null);
+    setRenameValue("");
+  };
+
+  const submitRename = async () => {
+    if (!isEditable || !renamingPath || renameBusy) return;
+    const oldPath = renamingPath;
+    const newPath = renameValue.trim();
+    if (!newPath || newPath === oldPath) {
+      cancelRename();
+      return;
+    }
+
+    setRenameBusy(true);
+    setTreeError(null);
+    try {
+      const expectedFp = fileFingerprints[oldPath] ?? undefined;
+
+      if (project.source === "LOCAL") {
+        const localAdapter = new LocalFileOperationAdapter(project.id);
+        const result = await localAdapter.renameFile(oldPath, newPath, {
+          type: "file",
+          expectedFingerprint: expectedFp,
+        });
+
+        if (!result.success) {
+          if (result.error?.code === "SOURCE_DISCONNECTED") {
+            setTreeError("Reconnect your local folder first to rename files.");
+            setLocalReconnect({
+              needed: true,
+              hasSavedHandle: true,
+              folderName: project.localFolderName || project.name,
+            });
+          } else {
+            setTreeError(result.error?.message || "Unable to rename file.");
+          }
+          notifyFileOpError("rename_file", oldPath, result.error?.code, result.error?.message);
+          pushActivity({
+            operation: "rename_file",
+            path: oldPath,
+            newPath,
+            status: result.error?.code === "VERSION_CONFLICT" ? "conflict" : "error",
+            message: result.error?.message || `Failed to rename "${oldPath}".`,
+          });
+          logLocalHistory({
+            operation: "rename_file",
+            status: result.error?.code === "VERSION_CONFLICT" ? "conflict" : "failed",
+            path: oldPath,
+            newPath,
+            summary: result.error?.message || `Failed to rename "${oldPath}".`,
+            errorCode: result.error?.code ?? null,
+            errorMessage: result.error?.message ?? null,
+          });
+          return;
+        }
+
+        const renamedTo = result.newPath || newPath;
+        const nextFp = result.currentVersion ?? null;
+        setEntries((prev) =>
+          prev
+            .map((n) =>
+              n.path === oldPath
+                ? { ...n, path: renamedTo, name: renamedTo.split("/").pop() || renamedTo }
+                : n
+            )
+            .sort((a, b) => a.path.localeCompare(b.path))
+        );
+        setOpenTabs((prev) => prev.map((p) => (p === oldPath ? renamedTo : p)));
+        if (activeTab === oldPath) setActiveTab(renamedTo);
+        setFileCache((prev) => {
+          const copy = { ...prev };
+          if (copy[oldPath]) {
+            copy[renamedTo] = { ...copy[oldPath], path: renamedTo };
+            delete copy[oldPath];
+          }
+          return copy;
+        });
+        setFileFingerprints((prev) => {
+          const copy = { ...prev };
+          if (copy[oldPath] !== undefined) {
+            copy[renamedTo] = nextFp ?? copy[oldPath];
+            delete copy[oldPath];
+          }
+          return copy;
+        });
+        setDrafts((prev) => {
+          const copy = { ...prev };
+          if (copy[oldPath] !== undefined) {
+            copy[renamedTo] = copy[oldPath];
+            delete copy[oldPath];
+          }
+          return copy;
+        });
+
+        logLocalHistory({
+          operation: "rename_file",
+          status: "applied",
+          path: oldPath,
+          newPath: renamedTo,
+          summary: formatFileOpSuccessMessage("rename_file", oldPath, renamedTo),
+          previousFingerprint: result.previousVersion ?? null,
+          newFingerprint: nextFp,
+          diffStats: {
+            addedLines: 0,
+            removedLines: 0,
+            modifiedLines: 0,
+            hunkCount: 0,
+            isRename: true,
+          },
+        });
+        pushActivity({
+          operation: "rename_file",
+          path: oldPath,
+          newPath: renamedTo,
+          status: "success",
+          message: formatFileOpSuccessMessage("rename_file", oldPath, renamedTo),
+        });
+        notifyFileOpSuccess({
+          operation: "rename_file",
+          path: oldPath,
+          newPath: renamedTo,
+          previousFingerprint: result.previousVersion ?? null,
+          expectedCurrentFingerprint: nextFp,
+        });
+        cancelRename();
+        return;
+      }
+
+      const res = await fetch(`/api/projects/${project.id}/files/rename`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          oldPath,
+          newPath,
+          type: "file",
+          expectedFingerprint: expectedFp,
+          confirmMutation: true,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        success?: boolean;
+        newPath?: string;
+        currentVersion?: string | null;
+        operationId?: string;
+        fileTree?: FileTreeNode[];
+        error?: string | { code?: string; message?: string };
+      } | null;
+
+      if (!res.ok || data?.success === false || !data?.fileTree) {
+        const errCode = typeof data?.error === "object" ? data.error?.code : undefined;
+        const errMsg =
+          typeof data?.error === "string"
+            ? data.error
+            : data?.error?.message || "Unable to rename file.";
+        setTreeError(errMsg);
+        notifyFileOpError("rename_file", oldPath, errCode, errMsg);
+        pushActivity({
+          operation: "rename_file",
+          path: oldPath,
+          newPath,
+          status: errCode === "VERSION_CONFLICT" ? "conflict" : "error",
+          message: errMsg,
+        });
+        return;
+      }
+
+      const renamedTo = data.newPath || newPath;
+      const nextFp = data.currentVersion ?? null;
+      setEntries(data.fileTree);
+      setOpenTabs((prev) => prev.map((p) => (p === oldPath ? renamedTo : p)));
+      if (activeTab === oldPath) setActiveTab(renamedTo);
+      setFileCache((prev) => {
+        const copy = { ...prev };
+        if (copy[oldPath]) {
+          copy[renamedTo] = { ...copy[oldPath], path: renamedTo };
+          delete copy[oldPath];
+        }
+        return copy;
+      });
+      setFileFingerprints((prev) => {
+        const copy = { ...prev };
+        if (copy[oldPath] !== undefined) {
+          copy[renamedTo] = nextFp ?? copy[oldPath];
+          delete copy[oldPath];
+        }
+        return copy;
+      });
+      setDrafts((prev) => {
+        const copy = { ...prev };
+        if (copy[oldPath] !== undefined) {
+          copy[renamedTo] = copy[oldPath];
+          delete copy[oldPath];
+        }
+        return copy;
+      });
+
+      setHistoryRefreshToken((n) => n + 1);
+      pushActivity({
+        operation: "rename_file",
+        path: oldPath,
+        newPath: renamedTo,
+        status: "success",
+        operationId: data.operationId,
+        message: formatFileOpSuccessMessage("rename_file", oldPath, renamedTo),
+      });
+      notifyFileOpSuccess({
+        operation: "rename_file",
+        path: oldPath,
+        newPath: renamedTo,
+        operationId: data.operationId,
+        expectedCurrentFingerprint: nextFp,
+      });
+      cancelRename();
+    } catch {
+      const msg = "Network error while renaming file.";
+      setTreeError(msg);
+      notifyFileOpError("rename_file", oldPath, "INTERNAL_ERROR", msg);
+    } finally {
+      setRenameBusy(false);
     }
   };
 
@@ -1143,10 +2086,47 @@ export function ProjectWorkspaceShell({
       }
 
       const isActive = activeTab === node.path;
+      const isRenaming = renamingPath === node.path;
       const nodeDirty =
         isEditable &&
         drafts[node.path] !== undefined &&
         drafts[node.path] !== fileCache[node.path]?.content;
+
+      if (isRenaming && isEditable) {
+        return (
+          <form
+            key={node.path}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitRename();
+            }}
+            style={{ paddingLeft: paddingLeft + 12 }}
+            className="flex items-center gap-1 rounded-lg bg-[#faf9f6] py-1 pr-1"
+          >
+            <ExplorerFileIcon name={node.name} />
+            <input
+              ref={renameInputRef}
+              type="text"
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") cancelRename();
+              }}
+              disabled={renameBusy}
+              aria-label={`Rename ${node.name}`}
+              className="min-w-0 flex-1 rounded border border-[#111110]/30 bg-white px-1.5 py-0.5 font-mono text-[11.5px] text-[#111110] focus:border-[#111110] focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={cancelRename}
+              aria-label="Cancel rename"
+              className="rounded p-0.5 text-[#8b8980] hover:bg-[#f3f2ed] hover:text-[#111110]"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </form>
+        );
+      }
 
       return (
         <div
@@ -1178,19 +2158,34 @@ export function ProjectWorkspaceShell({
             )}
           </button>
           {isEditable && (
-            <button
-              type="button"
-              onClick={() => void handleDeleteEntry(node.path, "file")}
-              disabled={deletingPath === node.path}
-              title={`Delete ${node.path}`}
-              aria-label={`Delete ${node.name}`}
-              className={`mr-1 shrink-0 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-40 ${isActive
-                ? "text-[#b5b2a8] hover:bg-white/15 hover:text-white"
-                : "text-[#8b8980] hover:bg-[#fbeceb] hover:text-[#8f2d27]"
-                }`}
-            >
-              <Trash2 className="h-3 w-3" />
-            </button>
+            <div className="mr-1 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+              <button
+                type="button"
+                onClick={() => startRename(node.path)}
+                disabled={deletingPath === node.path || renameBusy}
+                title={`Rename ${node.path}`}
+                aria-label={`Rename ${node.name}`}
+                className={`rounded p-1 disabled:opacity-40 ${isActive
+                  ? "text-[#b5b2a8] hover:bg-white/15 hover:text-white"
+                  : "text-[#8b8980] hover:bg-white hover:text-[#111110]"
+                  }`}
+              >
+                <Pencil className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDeleteEntry(node.path, "file")}
+                disabled={deletingPath === node.path}
+                title={`Delete ${node.path}`}
+                aria-label={`Delete ${node.name}`}
+                className={`rounded p-1 disabled:opacity-40 ${isActive
+                  ? "text-[#b5b2a8] hover:bg-white/15 hover:text-white"
+                  : "text-[#8b8980] hover:bg-[#fbeceb] hover:text-[#8f2d27]"
+                  }`}
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            </div>
           )}
         </div>
       );
@@ -1650,22 +2645,43 @@ export function ProjectWorkspaceShell({
                     delete copy[affectedPath];
                     return copy;
                   });
+                  setDrafts((prev) => {
+                    const copy = { ...prev };
+                    delete copy[affectedPath];
+                    return copy;
+                  });
+                  if (openTabs.includes(affectedPath)) {
+                    void refreshOpenFileContent(affectedPath);
+                  }
                 }
                 setHistoryRefreshToken((n) => n + 1);
+                const msg = affectedPath
+                  ? formatFileOpSuccessMessage("revert_change", affectedPath)
+                  : "Changes reverted";
                 pushActivity({
                   operation: "revert_change",
                   path: affectedPath || "/",
                   status: "rolled_back",
-                  message: `Rolled back change on "${affectedPath || "project"}".`,
+                  message: msg,
                 });
                 addToast({
-                  title: "Change reverted",
-                  message: affectedPath
-                    ? `Rolled back "${affectedPath}" and verified.`
-                    : "Change reverted and verified.",
+                  dedupeKey: buildFileOpDedupeKey(
+                    "rollback",
+                    affectedPath || "/",
+                    "rolled_back"
+                  ),
+                  message: msg,
                   type: "success",
-                  duration: 3000,
+                  duration: 3500,
                 });
+              }}
+              onRollbackError={(message, isConflict) => {
+                notifyFileOpError(
+                  "revert_change",
+                  "history",
+                  isConflict ? "VERSION_CONFLICT" : "ROLLBACK_UNAVAILABLE",
+                  message
+                );
               }}
             />
           ) : activeTab === "__overview__" ? (

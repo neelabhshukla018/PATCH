@@ -6,9 +6,11 @@ import {
   Bell,
   CheckCircle2,
   Info,
+  Loader2,
+  RotateCcw,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -24,13 +26,16 @@ export type ToastPosition =
 
 export interface Toast {
   id: string;
+  dedupeKey?: string;
   title?: string;
   message: string;
   type?: ToastType;
   duration?: number;
   action?: {
     label: string;
-    onClick: () => void;
+    onClick: () => void | Promise<void>;
+    icon?: "undo";
+    keepOpenOnClick?: boolean;
   };
 }
 
@@ -64,7 +69,10 @@ export function AnimatedToastProvider({
           ? crypto.randomUUID()
           : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
       setToasts((prev) => {
-        const newToasts = [...prev, { ...toast, id }];
+        const filtered = toast.dedupeKey
+          ? prev.filter((t) => t.dedupeKey !== toast.dedupeKey)
+          : prev;
+        const newToasts = [...filtered, { ...toast, id }];
         return newToasts.slice(-maxToasts);
       });
       return id;
@@ -131,133 +139,175 @@ interface ToastItemProps {
 
 function ToastItem({ toast, index, onRemove, isTop, isLeft }: ToastItemProps) {
   const { type = "default", title, message, duration = 4500, action } = toast;
+  const shouldReduceMotion = useReducedMotion();
+  const [actionPending, setActionPending] = React.useState(false);
+  const actionPendingRef = React.useRef(false);
 
   React.useEffect(() => {
-    if (duration > 0) {
-      const timer = window.setTimeout(onRemove, duration);
-      return () => window.clearTimeout(timer);
-    }
-  }, [duration, onRemove]);
+    if (duration <= 0 || actionPending) return;
+    const timer = window.setTimeout(() => {
+      if (!actionPendingRef.current) onRemove();
+    }, duration);
+    return () => window.clearTimeout(timer);
+  }, [duration, onRemove, actionPending]);
 
-  // Strict monochrome black & white icon treatment
+  const handleActionClick = async () => {
+    if (!action || actionPendingRef.current) return;
+    actionPendingRef.current = true;
+    setActionPending(true);
+    try {
+      await action.onClick();
+    } finally {
+      actionPendingRef.current = false;
+      setActionPending(false);
+      if (!action.keepOpenOnClick) {
+        onRemove();
+      }
+    }
+  };
+
+  // Subtle PATCH workspace semantic icon treatment
   const icons: Record<ToastType, React.ReactNode> = {
     success: (
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#111110] text-white">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#edf5e4] text-[#3f6b18]">
         <CheckCircle2 className="h-3.5 w-3.5" />
       </span>
     ),
     error: (
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#111110] text-white ring-2 ring-[#111110]/20">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#fbeceb] text-[#8f2d27]">
         <AlertCircle className="h-3.5 w-3.5" />
       </span>
     ),
     warning: (
-      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#111110] bg-white text-[#111110]">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#fcf2dc] text-[#8a5d00]">
         <AlertTriangle className="h-3.5 w-3.5" />
       </span>
     ),
     info: (
-      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#111110]/25 bg-[#f4f4f2] text-[#111110]">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#111110]/15 bg-[#f4f4f2] text-[#525252]">
         <Info className="h-3.5 w-3.5" />
       </span>
     ),
     default: (
-      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#111110]/15 bg-[#f4f4f2] text-[#525252]">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#111110]/15 bg-[#f4f4f2] text-[#525252]">
         <Bell className="h-3.5 w-3.5" />
       </span>
     ),
   };
 
   const accentBorderColors: Record<ToastType, string> = {
-    success: "border-l-[#111110]",
-    error: "border-l-[#111110]",
-    warning: "border-l-[#525252]",
+    success: "border-l-[#3f6b18]",
+    error: "border-l-[#8f2d27]",
+    warning: "border-l-[#8a5d00]",
     info: "border-l-[#8b8980]",
     default: "border-l-[#d4d4d0]",
   };
 
   const progressBarColors: Record<ToastType, string> = {
-    success: "bg-[#111110]",
-    error: "bg-[#111110]",
-    warning: "bg-[#525252]",
-    info: "bg-[#737373]",
-    default: "bg-[#a3a3a3]",
+    success: "bg-[#3f6b18]/60",
+    error: "bg-[#8f2d27]/60",
+    warning: "bg-[#8a5d00]/60",
+    info: "bg-[#8b8980]/50",
+    default: "bg-[#a3a3a3]/50",
   };
 
-  return (
-    <motion.div
-      layout
-      role={type === "error" ? "alert" : "status"}
-      initial={{ opacity: 0, y: isTop ? -20 : 20, scale: 0.9 }}
-      animate={{
+  const motionInitial = shouldReduceMotion
+    ? { opacity: 0 }
+    : { opacity: 0, y: isTop ? -12 : 12, scale: 0.96 };
+
+  const motionAnimate = shouldReduceMotion
+    ? { opacity: 1, transition: { duration: 0.15 } }
+    : {
         opacity: 1,
         y: 0,
         scale: 1,
         transition: {
-          type: "spring",
-          stiffness: 500,
-          damping: 30,
-          delay: index * 0.05,
+          type: "spring" as const,
+          stiffness: 460,
+          damping: 32,
+          delay: Math.min(index * 0.03, 0.09),
         },
-      }}
-      exit={{
+      };
+
+  const motionExit = shouldReduceMotion
+    ? { opacity: 0, transition: { duration: 0.12 } }
+    : {
         opacity: 0,
-        scale: 0.9,
-        x: isLeft ? -100 : 100,
-        transition: { duration: 0.2 },
-      }}
+        scale: 0.96,
+        x: isLeft ? -32 : 32,
+        transition: { duration: 0.16, ease: "easeOut" as const },
+      };
+
+  return (
+    <motion.div
+      layout={!shouldReduceMotion}
+      role={type === "error" || type === "warning" ? "alert" : "status"}
+      initial={motionInitial}
+      animate={motionAnimate}
+      exit={motionExit}
       className={cn(
-        "pointer-events-auto relative w-full min-w-[300px] max-w-[400px] overflow-hidden rounded-xl border border-[#111110]/12 border-l-[3px] bg-white p-4 text-[#111110] shadow-[0_18px_40px_-14px_rgba(17,17,16,0.18),0_2px_8px_-2px_rgba(17,17,16,0.06)]",
+        "pointer-events-auto relative w-full min-w-[280px] max-w-[380px] overflow-hidden rounded-xl border border-[#111110]/12 border-l-[3px] bg-white/95 px-3.5 py-2.5 text-[#111110] shadow-[0_12px_28px_-12px_rgba(17,17,16,0.18),0_2px_6px_-2px_rgba(17,17,16,0.06)] backdrop-blur-sm",
         accentBorderColors[type]
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2.5">
         <div className="mt-0.5 shrink-0">{icons[type]}</div>
         <div className="min-w-0 flex-1">
-          {title && (
-            <p className="text-sm font-semibold leading-snug tracking-tight text-[#111110]">
-              {title}
-            </p>
-          )}
-          <p
-            className={cn(
-              "text-sm leading-relaxed text-[#525252]",
-              title && "mt-0.5 text-[13px]"
-            )}
-          >
-            {message}
-          </p>
-          {action && (
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              {title && (
+                <p className="text-[12.5px] font-semibold leading-snug tracking-tight text-[#111110]">
+                  {title}
+                </p>
+              )}
+              <p
+                className={cn(
+                  "break-words text-[12px] leading-relaxed text-[#4a4943]",
+                  title && "mt-0.5"
+                )}
+              >
+                {message}
+              </p>
+            </div>
             <button
               type="button"
-              onClick={() => {
-                action.onClick();
-                onRemove();
-              }}
-              className="mt-2.5 inline-flex items-center rounded-md bg-[#111110] px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-[#2a2a28]"
+              onClick={onRemove}
+              disabled={actionPending}
+              aria-label="Dismiss notification"
+              className="shrink-0 rounded-md p-0.5 text-[#8b8980] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110] disabled:opacity-40"
             >
-              {action.label}
+              <X className="h-3.5 w-3.5" />
             </button>
+          </div>
+          {action && (
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleActionClick()}
+                disabled={actionPending}
+                className="inline-flex items-center gap-1 rounded-md bg-[#111110] px-2.5 py-1 text-[11px] font-medium text-[#faf9f6] transition-colors hover:bg-[#2a2a28] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {actionPending ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : action.icon === "undo" ? (
+                  <RotateCcw className="h-3 w-3" />
+                ) : null}
+                {actionPending ? "Undoing..." : action.label}
+              </button>
+            </div>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label="Dismiss notification"
-          className="shrink-0 rounded-md p-1 text-[#737373] transition-colors hover:bg-[#f4f4f2] hover:text-[#111110]"
-        >
-          <X className="h-4 w-4" />
-        </button>
       </div>
 
-      {/* Linear countdown progress bar */}
-      {duration > 0 && (
+      {/* Subtle countdown progress bar (hidden when reduced motion is enabled) */}
+      {duration > 0 && !actionPending && !shouldReduceMotion && (
         <motion.div
+          key={`${toast.id}-progress`}
           initial={{ scaleX: 1 }}
           animate={{ scaleX: 0 }}
           transition={{ duration: duration / 1000, ease: "linear" }}
           className={cn(
-            "absolute right-0 bottom-0 left-0 h-[2px] origin-left",
+            "absolute right-0 bottom-0 left-0 h-[1.5px] origin-left",
             progressBarColors[type]
           )}
         />

@@ -238,6 +238,37 @@ export async function rollbackFileOperation(input: {
       });
       nextTree = renamePathInTree(currentTree, record.newPath, record.path, "file");
       rollbackAction = `Renamed "${record.newPath}" back to "${record.path}".`;
+    } else if (record.operation === "CREATE_DIRECTORY") {
+      const prefix = `${record.path}/`;
+      const hasTreeChildren = currentTree.some((node) =>
+        node.path.startsWith(prefix)
+      );
+      const childFiles = await tx.projectFile.findMany({
+        where: {
+          projectId: input.projectId,
+          path: { startsWith: prefix },
+        },
+        select: { id: true },
+      });
+
+      if (hasTreeChildren || childFiles.length > 0) {
+        throw new FileOperationError(
+          "VERSION_CONFLICT",
+          `Cannot undo folder creation: "${record.path}" is not empty.`,
+          409
+        );
+      }
+
+      nextTree = removePathFromTree(currentTree, record.path, "dir");
+      const dirStillPresent = nextTree.some((node) => node.path === record.path);
+      if (dirStillPresent) {
+        throw new FileOperationError(
+          "INTERNAL_ERROR",
+          `Rollback verification failed: folder "${record.path}" still present.`,
+          500
+        );
+      }
+      rollbackAction = `Removed empty folder "${record.path}".`;
     } else {
       throw new FileOperationError(
         "ROLLBACK_UNAVAILABLE",

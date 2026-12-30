@@ -21,6 +21,7 @@ interface FileHistoryPanelProps {
   activityEvents: OperationActivityEvent[];
   refreshToken?: number;
   onRollbackSuccess?: (fileTree?: FileTreeNode[], path?: string) => void;
+  onRollbackError?: (message: string, isConflict?: boolean) => void;
 }
 
 const OP_LABELS: Record<FileOperationHistoryItem["operation"], string> = {
@@ -50,6 +51,7 @@ export function FileHistoryPanel({
   activityEvents,
   refreshToken = 0,
   onRollbackSuccess,
+  onRollbackError,
 }: FileHistoryPanelProps) {
   const [history, setHistory] = useState<FileOperationHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -129,20 +131,25 @@ export function FileHistoryPanel({
       const data = (await res.json().catch(() => ({}))) as {
         success?: boolean;
         fileTree?: FileTreeNode[];
-        error?: string | { message?: string };
+        error?: string | { code?: string; message?: string };
       };
       if (!res.ok || data.success === false) {
+        const errCode = typeof data.error === "object" ? data.error?.code : undefined;
         const msg =
           typeof data.error === "string"
             ? data.error
             : data.error?.message || "Rollback failed.";
-        throw new Error(msg);
+        setError(msg);
+        onRollbackError?.(msg, errCode === "VERSION_CONFLICT");
+        return;
       }
       setConfirmingId(null);
       await loadHistory();
       onRollbackSuccess?.(data.fileTree, item.newPath || item.path);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Rollback failed.");
+      const msg = err instanceof Error ? err.message : "Rollback failed.";
+      setError(msg);
+      onRollbackError?.(msg, false);
     } finally {
       setRollingBackId(null);
     }
