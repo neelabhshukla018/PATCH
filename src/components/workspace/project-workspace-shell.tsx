@@ -1,30 +1,147 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
+  Check,
+  ChevronDown,
+  ChevronRight,
   Code2,
+  Copy,
   ExternalLink,
-  FileCode2,
   Folder,
   FolderTree,
   GitBranch,
+  Loader2,
   Plus,
+  Search,
   Sparkles,
+  X,
 } from "lucide-react";
 import { GitHubIcon } from "@/components/auth/auth-icons";
+import {
+  ExplorerFileIcon,
+  ExplorerFolderIcon,
+} from "@/components/workspace/file-icons";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
-import type { ProjectDTO } from "@/lib/project-types";
+import type { FileTreeNode, ProjectDTO } from "@/lib/project-types";
 
 interface ProjectWorkspaceShellProps {
   user: WorkspaceUserSummary;
   project: ProjectDTO;
 }
 
+interface TreeItem {
+  name: string;
+  path: string;
+  type: "file" | "dir";
+  children: TreeItem[];
+}
+
+interface LoadedFile {
+  path: string;
+  content: string;
+  size: number;
+  isBinary: boolean;
+  truncated: boolean;
+}
+
+function buildNestedTree(flat: FileTreeNode[]): TreeItem[] {
+  const root: TreeItem[] = [];
+  const dirMap = new Map<string, TreeItem>();
+
+  const ensureDir = (dirPath: string): TreeItem => {
+    const existing = dirMap.get(dirPath);
+    if (existing) return existing;
+
+    const parts = dirPath.split("/");
+    const name = parts[parts.length - 1] || dirPath;
+    const node: TreeItem = { name, path: dirPath, type: "dir", children: [] };
+    dirMap.set(dirPath, node);
+
+    if (parts.length === 1) {
+      root.push(node);
+    } else {
+      const parentPath = parts.slice(0, -1).join("/");
+      const parent = ensureDir(parentPath);
+      parent.children.push(node);
+    }
+    return node;
+  };
+
+  for (const entry of flat) {
+    if (entry.type === "dir") {
+      ensureDir(entry.path);
+    } else {
+      const parts = entry.path.split("/");
+      const name = parts[parts.length - 1] || entry.name;
+      const fileNode: TreeItem = {
+        name,
+        path: entry.path,
+        type: "file",
+        children: [],
+      };
+      if (parts.length === 1) {
+        root.push(fileNode);
+      } else {
+        const parentPath = parts.slice(0, -1).join("/");
+        const parent = ensureDir(parentPath);
+        parent.children.push(fileNode);
+      }
+    }
+  }
+
+  const sortRecursive = (items: TreeItem[]) => {
+    items.sort((a, b) => {
+      if (a.type !== b.type) return a.type === "dir" ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+    for (const item of items) {
+      if (item.children.length > 0) sortRecursive(item.children);
+    }
+  };
+
+  sortRecursive(root);
+  return root;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function ProjectWorkspaceShell({
   user,
   project,
 }: ProjectWorkspaceShellProps) {
+  const entries = useMemo(() => project.fileTree ?? [], [project.fileTree]);
+  const configFiles = project.configFiles ?? [];
+  const languageEntries = project.languages
+    ? Object.entries(project.languages).sort((a, b) => b[1] - a[1])
+    : [];
+
+  const nestedTree = useMemo(() => buildNestedTree(entries), [entries]);
+  const [treeFilter, setTreeFilter] = useState("");
+  const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => {
+    const initial = new Set<string>();
+    for (const item of nestedTree) {
+      if (item.type === "dir" && (item.name === "src" || item.name === "app")) {
+        initial.add(item.path);
+      }
+    }
+    return initial;
+  });
+
+  const [openTabs, setOpenTabs] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<string>("__overview__");
+  const [fileCache, setFileCache] = useState<Record<string, LoadedFile>>({});
+  const [loadingPath, setLoadingPath] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
   const sourceLabel =
     project.source === "GITHUB"
       ? "GitHub"
@@ -41,11 +158,138 @@ export function ProjectWorkspaceShell({
       <Plus className="h-3.5 w-3.5" />
     );
 
-  const entries = project.fileTree ?? [];
-  const configFiles = project.configFiles ?? [];
-  const languageEntries = project.languages
-    ? Object.entries(project.languages).sort((a, b) => b[1] - a[1])
-    : [];
+  const toggleDir = (dirPath: string) => {
+    setExpandedDirs((prev) => {
+      const next = new Set(prev);
+      if (next.has(dirPath)) next.delete(dirPath);
+      else next.add(dirPath);
+      return next;
+    });
+  };
+
+  const handleOpenFile = async (filePath: string) => {
+    setActiveTab(filePath);
+    setFileError(null);
+    setOpenTabs((prev) => (prev.includes(filePath) ? prev : [...prev, filePath]));
+
+    if (fileCache[filePath]) {
+      return;
+    }
+
+    if (project.source !== "GITHUB") {
+      setFileError(
+        "Live file reading is currently available for GitHub-imported projects."
+      );
+      return;
+    }
+
+    setLoadingPath(filePath);
+    try {
+      const params = new URLSearchParams({ path: filePath });
+      const res = await fetch(
+        `/api/projects/${project.id}/file?${params.toString()}`,
+        { cache: "no-store" }
+      );
+      const data = (await res.json().catch(() => null)) as {
+        file?: LoadedFile;
+        error?: string;
+      } | null;
+
+      if (!res.ok || !data?.file) {
+        setFileError(data?.error || "Unable to load file content.");
+        return;
+      }
+
+      setFileCache((prev) => ({ ...prev, [filePath]: data.file as LoadedFile }));
+    } catch {
+      setFileError("Network error while reading file.");
+    } finally {
+      setLoadingPath(null);
+    }
+  };
+
+  const handleCloseTab = (filePath: string) => {
+    setOpenTabs((prev) => {
+      const next = prev.filter((p) => p !== filePath);
+      if (activeTab === filePath) {
+        setActiveTab(next.length > 0 ? next[next.length - 1] : "__overview__");
+        setFileError(null);
+      }
+      return next;
+    });
+  };
+
+  const activeFile =
+    activeTab !== "__overview__" ? fileCache[activeTab] ?? null : null;
+
+  const handleCopyContent = async () => {
+    if (!activeFile?.content) return;
+    try {
+      await navigator.clipboard.writeText(activeFile.content);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
+  const filteredFiles = useMemo(() => {
+    const query = treeFilter.trim().toLowerCase();
+    if (!query) return null;
+    return entries.filter(
+      (entry) =>
+        entry.type === "file" && entry.path.toLowerCase().includes(query)
+    );
+  }, [entries, treeFilter]);
+
+  const renderTreeNodes = (nodes: TreeItem[], depth = 0) =>
+    nodes.map((node) => {
+      const paddingLeft = 10 + depth * 14;
+      if (node.type === "dir") {
+        const isExpanded = expandedDirs.has(node.path);
+        return (
+          <div key={node.path}>
+            <button
+              type="button"
+              onClick={() => toggleDir(node.path)}
+              style={{ paddingLeft }}
+              className="flex w-full items-center gap-1.5 rounded-lg py-1 pr-2 text-left font-mono text-[11.5px] text-[#3b3a36] transition-colors hover:bg-[#f3f2ed]"
+            >
+              {isExpanded ? (
+                <ChevronDown className="h-3 w-3 shrink-0 text-[#8b8980]" />
+              ) : (
+                <ChevronRight className="h-3 w-3 shrink-0 text-[#8b8980]" />
+              )}
+              <ExplorerFolderIcon name={node.name} open={isExpanded} />
+              <span className="truncate">{node.name}</span>
+            </button>
+            {isExpanded && node.children.length > 0 && (
+              <div>{renderTreeNodes(node.children, depth + 1)}</div>
+            )}
+          </div>
+        );
+      }
+
+      const isActive = activeTab === node.path;
+      return (
+        <button
+          key={node.path}
+          type="button"
+          onClick={() => void handleOpenFile(node.path)}
+          style={{ paddingLeft: paddingLeft + 16 }}
+          className={`flex w-full items-center gap-1.5 rounded-lg py-1 pr-2 text-left font-mono text-[11.5px] transition-colors ${
+            isActive
+              ? "bg-[#111110] text-[#faf9f6]"
+              : "text-[#3b3a36] hover:bg-[#f3f2ed]"
+          }`}
+        >
+          <ExplorerFileIcon name={node.name} />
+          <span className="truncate">{node.name}</span>
+        </button>
+      );
+    });
+
+  const codeLines = activeFile ? activeFile.content.split("\n") : [];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#faf9f6] text-[#111110]">
@@ -57,10 +301,10 @@ export function ProjectWorkspaceShell({
 
       {/* Project Identity Bar */}
       <div className="border-b border-[#e8e6df] bg-white/80">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="truncate font-serif text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[30px]">
+              <h1 className="truncate font-serif text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[28px]">
                 {project.name}
               </h1>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e4e2da] bg-[#faf9f6] px-2.5 py-0.5 text-[11.5px] font-medium text-[#5c5b55]">
@@ -74,7 +318,7 @@ export function ProjectWorkspaceShell({
               )}
             </div>
 
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11.5px] text-[#5c5b55]">
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11.5px] text-[#5c5b55]">
               {project.repoOwner && project.repoName && (
                 <span>
                   {project.repoOwner}/{project.repoName}
@@ -117,12 +361,12 @@ export function ProjectWorkspaceShell({
         </div>
       </div>
 
-      {/* Future-ready 3-pane Workspace Shell */}
-      <main className="mx-auto grid w-full max-w-7xl flex-1 gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[260px_1fr_320px] lg:px-8">
-        {/* Pane 1: File Explorer */}
+      {/* 3-pane Workspace */}
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 gap-4 px-4 py-4 sm:px-6 lg:h-[calc(100vh-146px)] lg:grid-cols-[270px_minmax(0,1fr)_300px] lg:px-8">
+        {/* Pane 1: Collapsible File Explorer */}
         <section
           aria-label="File explorer"
-          className="flex flex-col overflow-hidden rounded-[20px] border border-[#e8e6df] bg-white"
+          className="flex min-h-[280px] flex-col overflow-hidden rounded-[20px] border border-[#e8e6df] bg-white"
         >
           <div className="flex items-center justify-between border-b border-[#f0eee8] px-4 py-3">
             <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#111110]">
@@ -134,110 +378,247 @@ export function ProjectWorkspaceShell({
             </span>
           </div>
 
-          <div className="patch-scroll max-h-[420px] flex-1 overflow-y-auto p-3 lg:max-h-none">
-            {entries.length > 0 ? (
-              <ul className="space-y-0.5 font-mono text-[11.5px]">
-                {entries.slice(0, 60).map((entry) => (
-                  <li
-                    key={entry.path}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1 text-[#3b3a36] hover:bg-[#faf9f6]"
-                  >
-                    {entry.type === "dir" ? (
-                      <Folder className="h-3.5 w-3.5 shrink-0 text-[#8b8980]" />
-                    ) : (
-                      <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#5c5b55]" />
-                    )}
-                    <span className="truncate">{entry.path}</span>
-                  </li>
-                ))}
-                {entries.length > 60 && (
-                  <li className="px-2 pt-2 text-[11px] text-[#8b8980]">
-                    + {entries.length - 60} more indexed entries
-                  </li>
-                )}
-              </ul>
+          {entries.length > 0 && (
+            <div className="border-b border-[#f0eee8] p-2.5">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8b8980]" />
+                <input
+                  type="search"
+                  value={treeFilter}
+                  onChange={(e) => setTreeFilter(e.target.value)}
+                  placeholder="Filter files..."
+                  className="w-full rounded-lg border border-[#e8e6df] bg-[#faf9f6] py-1.5 pl-8 pr-2.5 font-mono text-[11.5px] text-[#111110] placeholder:text-[#8b8980] focus:border-[#111110] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="patch-scroll max-h-[420px] flex-1 overflow-y-auto p-2 lg:max-h-none">
+            {filteredFiles !== null ? (
+              filteredFiles.length > 0 ? (
+                <div className="space-y-0.5">
+                  {filteredFiles.map((entry) => {
+                    const isActive = activeTab === entry.path;
+                    return (
+                      <button
+                        key={entry.path}
+                        type="button"
+                        onClick={() => void handleOpenFile(entry.path)}
+                        className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-mono text-[11.5px] transition-colors ${
+                          isActive
+                            ? "bg-[#111110] text-[#faf9f6]"
+                            : "text-[#3b3a36] hover:bg-[#f3f2ed]"
+                        }`}
+                      >
+                        <ExplorerFileIcon name={entry.name} />
+                        <span className="truncate">{entry.path}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="px-2 py-4 text-center font-mono text-[11.5px] text-[#8b8980]">
+                  No matching files
+                </p>
+              )
+            ) : nestedTree.length > 0 ? (
+              <div className="space-y-0.5">{renderTreeNodes(nestedTree)}</div>
             ) : (
               <div className="rounded-xl border border-dashed border-[#d8d5cb] bg-[#faf9f6] p-4 text-center text-[12px] leading-relaxed text-[#5c5b55]">
-                Full interactive file explorer and editor will live here once
-                connected to the coding runtime.
+                No indexed files found for this project yet.
               </div>
             )}
           </div>
         </section>
 
-        {/* Pane 2: Editor / Codebase Overview */}
+        {/* Pane 2: Tabbed Editor / Overview */}
         <section
-          aria-label="Code editor and overview"
-          className="flex flex-col overflow-hidden rounded-[20px] border border-[#e8e6df] bg-white"
+          aria-label="Code viewer and overview"
+          className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[20px] border border-[#e8e6df] bg-white"
         >
-          <div className="flex items-center justify-between border-b border-[#f0eee8] px-4 py-3">
-            <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#111110]">
-              <Code2 className="h-3.5 w-3.5 text-[#5c5b55]" />
-              Editor Canvas
-            </div>
-            <span className="rounded-full bg-[#faf9f6] px-2.5 py-0.5 font-mono text-[10px] text-[#8b8980]">
-              Read-only shell
-            </span>
+          {/* Tabs bar */}
+          <div className="patch-scroll flex items-center gap-1 overflow-x-auto border-b border-[#f0eee8] bg-[#faf9f6]/60 px-2 py-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("__overview__");
+                setFileError(null);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                activeTab === "__overview__"
+                  ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
+                  : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
+              }`}
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              Overview
+            </button>
+
+            {openTabs.map((tabPath) => {
+              const name = tabPath.split("/").pop() || tabPath;
+              const isActive = activeTab === tabPath;
+              return (
+                <div
+                  key={tabPath}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-lg pl-2.5 pr-1 py-1 text-[12px] font-mono transition-colors ${
+                    isActive
+                      ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
+                      : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tabPath);
+                      setFileError(null);
+                    }}
+                    className="inline-flex max-w-[160px] items-center gap-1.5 truncate"
+                    title={tabPath}
+                  >
+                    <ExplorerFileIcon name={name} className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCloseTab(tabPath)}
+                    aria-label={`Close ${name}`}
+                    className="rounded p-0.5 text-[#8b8980] hover:bg-[#f3f2ed] hover:text-[#111110]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="flex flex-1 flex-col gap-6 p-6">
-            <div className="space-y-2">
-              <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#8b8980]">
-                Initial codebase overview
-              </div>
-              <p className="max-w-2xl text-[14px] leading-relaxed text-[#3b3a36]">
-                {project.codebaseOverview ||
-                  "Project metadata has been saved. The interactive editor and live diff viewer will be enabled in the next workspace phase."}
-              </p>
-            </div>
-
-            {configFiles.length > 0 && (
+          {activeTab === "__overview__" ? (
+            <div className="patch-scroll flex flex-1 flex-col gap-6 overflow-y-auto p-6">
               <div className="space-y-2">
                 <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#8b8980]">
-                  Detected configuration files
+                  Initial codebase overview
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {configFiles.map((file) => (
-                    <span
-                      key={file}
-                      className="rounded-full border border-[#e8e6df] bg-[#faf9f6] px-3 py-1 font-mono text-[11.5px] text-[#111110]"
-                    >
-                      {file}
-                    </span>
-                  ))}
-                </div>
+                <p className="max-w-2xl text-[14px] leading-relaxed text-[#3b3a36]">
+                  {project.codebaseOverview ||
+                    "Project metadata has been saved. Select any file from the Explorer to inspect its source code."}
+                </p>
               </div>
-            )}
 
-            {languageEntries.length > 0 && (
-              <div className="space-y-2">
-                <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#8b8980]">
-                  Languages detected
+              {configFiles.length > 0 && (
+                <div className="space-y-2">
+                  <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#8b8980]">
+                    Detected configuration files
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {configFiles.map((file) => (
+                      <button
+                        key={file}
+                        type="button"
+                        onClick={() => void handleOpenFile(file)}
+                        className="rounded-full border border-[#e8e6df] bg-[#faf9f6] px-3 py-1 font-mono text-[11.5px] text-[#111110] transition-colors hover:border-[#111110] hover:bg-white"
+                      >
+                        {file}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {languageEntries.slice(0, 6).map(([language]) => (
-                    <span
-                      key={language}
-                      className="rounded-full bg-[#f3f2ed] px-3 py-1 font-mono text-[11.5px] text-[#3b3a36]"
-                    >
-                      {language}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
+              )}
 
-            <div className="mt-auto rounded-2xl border border-dashed border-[#d8d5cb] bg-[#faf9f6] p-5 text-[13px] leading-relaxed text-[#5c5b55]">
-              <div className="font-medium text-[#111110]">
-                Code editor &amp; diff canvas placeholder
+              {languageEntries.length > 0 && (
+                <div className="space-y-2">
+                  <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#8b8980]">
+                    Languages detected
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {languageEntries.slice(0, 6).map(([language]) => (
+                      <span
+                        key={language}
+                        className="rounded-full bg-[#f3f2ed] px-3 py-1 font-mono text-[11.5px] text-[#3b3a36]"
+                      >
+                        {language}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-auto rounded-2xl border border-dashed border-[#d8d5cb] bg-[#faf9f6] p-4 text-[13px] leading-relaxed text-[#5c5b55]">
+                Click any file in the Explorer (or a config pill above) to open
+                it in read-only mode.
               </div>
-              <p className="mt-1">
-                This shell is ready for file tabs, syntax-highlighted editing,
-                inline diff review, and terminal output. No files are modified
-                during project onboarding.
+            </div>
+          ) : loadingPath === activeTab ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-[#5c5b55]">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <span className="font-mono text-xs">Loading {activeTab}...</span>
+            </div>
+          ) : fileError ? (
+            <div className="m-6 flex items-start gap-2.5 rounded-2xl border border-[#f2d0cd] bg-[#fbeceb] p-4 text-[13px] text-[#8f2d27]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{fileError}</span>
+            </div>
+          ) : activeFile?.isBinary ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-[#5c5b55]">
+              <p className="text-[14px] font-medium text-[#111110]">
+                Binary file preview unavailable
+              </p>
+              <p className="font-mono text-[12px] text-[#8b8980]">
+                {activeFile.path} · {formatBytes(activeFile.size)}
               </p>
             </div>
-          </div>
+          ) : activeFile?.truncated ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-[#5c5b55]">
+              <p className="text-[14px] font-medium text-[#111110]">
+                File is too large to preview inline
+              </p>
+              <p className="font-mono text-[12px] text-[#8b8980]">
+                {activeFile.path} · {formatBytes(activeFile.size)} (512 KB limit)
+              </p>
+            </div>
+          ) : activeFile ? (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="flex items-center justify-between gap-2 border-b border-[#f0eee8] px-4 py-2 font-mono text-[11px] text-[#8b8980]">
+                <span className="truncate">{activeFile.path}</span>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span>{codeLines.length} lines</span>
+                  <span>{formatBytes(activeFile.size)}</span>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyContent()}
+                    className="inline-flex items-center gap-1 rounded-md border border-[#e8e6df] bg-[#faf9f6] px-2 py-0.5 text-[10.5px] font-medium text-[#111110] hover:bg-[#f3f2ed]"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="h-3 w-3 text-[#4f7e21]" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="patch-scroll flex-1 overflow-auto bg-[#faf9f6]/55 p-4 font-mono text-[12px] leading-[1.65]">
+                <table className="w-full border-collapse">
+                  <tbody>
+                    {codeLines.map((line, index) => (
+                      <tr key={index} className="align-top">
+                        <td className="select-none pr-4 text-right text-[#a7a49a]">
+                          {index + 1}
+                        </td>
+                        <td className="whitespace-pre text-[#1b1a18]">
+                          {line || " "}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null}
         </section>
 
         {/* Pane 3: AI Agent Panel */}
@@ -267,7 +648,7 @@ export function ProjectWorkspaceShell({
             </div>
 
             <div className="rounded-2xl border border-[#e8e6df] bg-[#faf9f6] p-3.5 font-mono text-[11.5px] text-[#8b8980]">
-              Agent runtime not enabled in this onboarding milestone.
+              Read-only viewer active. Agent editing is the next milestone.
             </div>
           </div>
         </section>

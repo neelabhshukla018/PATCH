@@ -794,3 +794,80 @@ export async function inspectGitHubRepository(params: {
     };
   });
 }
+
+export interface RepositoryFileContent {
+  path: string;
+  content: string;
+  size: number;
+  sha: string;
+  isBinary: boolean;
+  truncated: boolean;
+}
+
+const MAX_READABLE_FILE_BYTES = 512 * 1024; // 512 KB
+
+/**
+ * Strictly read-only file read for the workspace code viewer.
+ */
+export async function getGitHubFileContent(params: {
+  installationId: bigint;
+  owner: string;
+  repo: string;
+  branch: string;
+  path: string;
+}): Promise<RepositoryFileContent> {
+  return withInstallationToken(params.installationId, async (token) => {
+    const ownerEnc = encodeURIComponent(params.owner);
+    const repoEnc = encodeURIComponent(params.repo);
+    const pathEnc = params.path
+      .split("/")
+      .map((segment) => encodeURIComponent(segment))
+      .join("/");
+
+    const data = await githubFetch<{
+      type?: string;
+      size?: number;
+      sha?: string;
+      encoding?: string;
+      content?: string;
+      path?: string;
+    }>(
+      `/repos/${ownerEnc}/${repoEnc}/contents/${pathEnc}?ref=${encodeURIComponent(params.branch)}`,
+      token
+    );
+
+    if (data.type !== "file") {
+      throw new GitHubApiError("Selected path is not a file.", 400, "NOT_A_FILE");
+    }
+
+    const size = data.size ?? 0;
+    if (size > MAX_READABLE_FILE_BYTES) {
+      return {
+        path: data.path || params.path,
+        content: "",
+        size,
+        sha: data.sha || "",
+        isBinary: false,
+        truncated: true,
+      };
+    }
+
+    const buffer =
+      data.content && data.encoding === "base64"
+        ? Buffer.from(data.content, "base64")
+        : Buffer.alloc(0);
+
+    // Simple binary sniff: check for null bytes in the first 4KB
+    const sample = buffer.subarray(0, 4096);
+    const isBinary = sample.includes(0);
+
+    return {
+      path: data.path || params.path,
+      content: isBinary ? "" : buffer.toString("utf8"),
+      size,
+      sha: data.sha || "",
+      isBinary,
+      truncated: false,
+    };
+  });
+}
