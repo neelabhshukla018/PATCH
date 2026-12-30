@@ -147,7 +147,7 @@ export function WorkspaceDashboard({
 
       <WorkspaceHeader user={user} sectionLabel="Workspace" transparent />
 
-      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-7 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-9 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
         <WelcomeSection
           displayName={displayName}
           isReturningUser={isReturningUser}

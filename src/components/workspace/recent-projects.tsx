@@ -23,7 +23,7 @@ export function RecentProjects({
   onDelete,
 }: RecentProjectsProps) {
   return (
-    <section aria-labelledby="recent-projects-heading" className="space-y-2.5">
+    <section aria-labelledby="recent-projects-heading" className="space-y-4">
       <div className="flex items-end justify-between gap-4">
         <div>
           <h2
