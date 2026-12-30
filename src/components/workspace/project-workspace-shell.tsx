@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -69,6 +69,7 @@ import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-m
 import {
   createLocalProjectEntry,
   deleteLocalProjectEntry,
+  getActiveLocalHandle,
   hasActiveLocalHandle,
   readLocalProjectFile,
   requestSavedLocalHandlePermission,
@@ -239,6 +240,8 @@ export function ProjectWorkspaceShell({
   const refreshingExplorerRef = useRef(false);
   const refreshRequestIdRef = useRef(0);
   const mutationSeqRef = useRef(0);
+  const lastSilentRefreshAtRef = useRef(0);
+  const [localSyncActive, setLocalSyncActive] = useState(false);
   const [refreshConflicts, setRefreshConflicts] = useState<
     Record<string, EditorRefreshConflict>
   >({});
@@ -2096,9 +2099,12 @@ export function ProjectWorkspaceShell({
     }
   };
 
-  const handleRefreshExplorerFiles = async () => {
+  const handleRefreshExplorerFiles = async (options?: { silent?: boolean }) => {
+    const silent = Boolean(options?.silent);
     if (project.source === "GITHUB") {
-      await handleRefreshGitHubTree();
+      if (!silent) {
+        await handleRefreshGitHubTree();
+      }
       return;
     }
     if (refreshingExplorerRef.current) return;
@@ -2108,11 +2114,14 @@ export function ProjectWorkspaceShell({
     const startedAtMutationSeq = mutationSeqRef.current;
 
     refreshingExplorerRef.current = true;
-    setRefreshingExplorer(true);
-    setTreeError(null);
+    if (!silent) {
+      setRefreshingExplorer(true);
+      setTreeError(null);
+    }
 
     try {
-      const previousEntries = entries;
+      const currentState = latestExplorerStateRef.current;
+      const previousEntries = currentState.entries;
       let nextTree: FileTreeNode[] = [];
       let truncated = false;
 
@@ -2129,6 +2138,7 @@ export function ProjectWorkspaceShell({
             result.error?.message || "Unable to refresh local folder.";
 
           if (isDisconnected) {
+            setLocalSyncActive(false);
             setExplorerReconnectBanner({
               message,
               hasSavedHandle: Boolean(details?.hasSavedHandle),
@@ -2139,21 +2149,24 @@ export function ProjectWorkspaceShell({
               hasSavedHandle: Boolean(details?.hasSavedHandle),
               folderName: details?.folderName ?? project.localFolderName ?? project.name,
             });
-          } else {
+          } else if (!silent) {
             setTreeError(message);
           }
-          addToast({
-            title: isDisconnected
-              ? "Local folder access required"
-              : "Failed to refresh files",
-            message,
-            type: isDisconnected ? "warning" : "error",
-            duration: 5000,
-          });
+          if (!silent) {
+            addToast({
+              title: isDisconnected
+                ? "Local folder access required"
+                : "Failed to refresh files",
+              message,
+              type: isDisconnected ? "warning" : "error",
+              duration: 5000,
+            });
+          }
           return;
         }
 
         setExplorerReconnectBanner(null);
+        setLocalSyncActive(true);
         const normalized = normalizeExplorerTree(result.fileTree ?? []);
         nextTree = normalized.fileTree;
         truncated = normalized.truncated;
@@ -2174,13 +2187,15 @@ export function ProjectWorkspaceShell({
         if (!res.ok || !Array.isArray(data?.structure?.fileTree)) {
           const message =
             data?.error || "Unable to refresh project files from database.";
-          setTreeError(message);
-          addToast({
-            title: "Failed to refresh files",
-            message,
-            type: "error",
-            duration: 4500,
-          });
+          if (!silent) {
+            setTreeError(message);
+            addToast({
+              title: "Failed to refresh files",
+              message,
+              type: "error",
+              duration: 4500,
+            });
+          }
           return;
         }
 
@@ -2206,6 +2221,7 @@ export function ProjectWorkspaceShell({
       setExpandedDirs((prev) => pruneExpandedDirs(prev, nextTree));
 
       // Reconcile open editor tabs safely without ever discarding unsaved drafts.
+      const tabsSnapshot = latestExplorerStateRef.current.openTabs;
       const nextFilePaths = new Set(
         nextTree.filter((n) => n.type === "file").map((n) => n.path)
       );
@@ -2216,7 +2232,7 @@ export function ProjectWorkspaceShell({
       > = {};
 
       await Promise.all(
-        openTabs.map(async (tabPath) => {
+        tabsSnapshot.map(async (tabPath) => {
           if (!nextFilePaths.has(tabPath)) {
             refreshedFiles[tabPath] = { status: "deleted" };
             return;
@@ -2276,11 +2292,12 @@ export function ProjectWorkspaceShell({
         return;
       }
 
+      const freshState = latestExplorerStateRef.current;
       const evaluation = evaluateOpenTabRefresh({
-        openTabs,
-        fileCache,
-        drafts,
-        fileFingerprints,
+        openTabs: freshState.openTabs,
+        fileCache: freshState.fileCache,
+        drafts: freshState.drafts,
+        fileFingerprints: freshState.fileFingerprints,
         refreshedFiles,
       });
 
@@ -2292,7 +2309,7 @@ export function ProjectWorkspaceShell({
         const deletedSet = new Set(evaluation.deletedCleanTabs);
         setOpenTabs((prev) => {
           const remaining = prev.filter((p) => !deletedSet.has(p));
-          if (deletedSet.has(activeTab)) {
+          if (deletedSet.has(freshState.activeTab)) {
             setActiveTab(
               remaining.length > 0 ? remaining[remaining.length - 1] : "__overview__"
             );
@@ -2315,7 +2332,7 @@ export function ProjectWorkspaceShell({
       const conflictPaths = Object.keys(evaluation.conflicts);
       setRefreshConflicts((prev) => {
         const next = { ...prev };
-        for (const path of openTabs) {
+        for (const path of freshState.openTabs) {
           if (evaluation.conflicts[path]) {
             next[path] = evaluation.conflicts[path];
           } else if (refreshedFiles[path] && next[path]) {
@@ -2325,6 +2342,17 @@ export function ProjectWorkspaceShell({
         }
         return next;
       });
+
+      const summaryParts: string[] = [];
+      if (diff.added.length > 0) summaryParts.push(`+${diff.added.length} added`);
+      if (diff.deleted.length > 0) summaryParts.push(`-${diff.deleted.length} deleted`);
+      if (diff.modified.length > 0 || evaluation.changedCleanTabs.length > 0) {
+        const updatedCount = Math.max(
+          diff.modified.length,
+          evaluation.changedCleanTabs.length
+        );
+        summaryParts.push(`${updatedCount} updated`);
+      }
 
       if (conflictPaths.length > 0) {
         addToast({
@@ -2336,46 +2364,176 @@ export function ProjectWorkspaceShell({
           type: "warning",
           duration: 6000,
         });
-      } else {
-        const summaryParts: string[] = [];
-        if (diff.added.length > 0) summaryParts.push(`+${diff.added.length} added`);
-        if (diff.deleted.length > 0) summaryParts.push(`-${diff.deleted.length} deleted`);
-        if (diff.modified.length > 0 || evaluation.changedCleanTabs.length > 0) {
-          const updatedCount = Math.max(
-            diff.modified.length,
-            evaluation.changedCleanTabs.length
-          );
-          summaryParts.push(`${updatedCount} updated`);
-        }
+      } else if (!silent || summaryParts.length > 0) {
         const sourceName =
           project.source === "LOCAL" ? "local folder" : "database";
         addToast({
-          title: truncated ? "Files refreshed (truncated)" : "Files refreshed",
+          title: silent
+            ? "Local folder synced"
+            : truncated
+              ? "Files refreshed (truncated)"
+              : "Files refreshed",
           message:
             summaryParts.length > 0
               ? `Synced ${nextTree.length} entries from ${sourceName} (${summaryParts.join(", ")}).`
               : `Synced ${nextTree.length} entries from ${sourceName}. Up to date.`,
           type: truncated ? "info" : "success",
-          duration: 3200,
+          duration: silent ? 2600 : 3200,
         });
       }
     } catch (err) {
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : "Unexpected error while refreshing files.";
-      setTreeError(message);
-      addToast({
-        title: "Failed to refresh files",
-        message,
-        type: "error",
-        duration: 4500,
-      });
+      if (!silent) {
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : "Unexpected error while refreshing files.";
+        setTreeError(message);
+        addToast({
+          title: "Failed to refresh files",
+          message,
+          type: "error",
+          duration: 4500,
+        });
+      }
     } finally {
       refreshingExplorerRef.current = false;
-      setRefreshingExplorer(false);
+      if (!silent) {
+        setRefreshingExplorer(false);
+      }
     }
   };
+
+  // Keep refs updated so background watchers never read stale state closures.
+  const latestExplorerStateRef = useRef({
+    entries,
+    openTabs,
+    fileCache,
+    drafts,
+    fileFingerprints,
+    activeTab,
+  });
+  const refreshExplorerRef = useRef(handleRefreshExplorerFiles);
+  useEffect(() => {
+    latestExplorerStateRef.current = {
+      entries,
+      openTabs,
+      fileCache,
+      drafts,
+      fileFingerprints,
+      activeTab,
+    };
+  }, [entries, openTabs, fileCache, drafts, fileFingerprints, activeTab]);
+  useEffect(() => {
+    refreshExplorerRef.current = handleRefreshExplorerFiles;
+  });
+
+  // Automatically sync Local Project filesystem changes to PATCH seamlessly:
+  // 1. Native FileSystemObserver when available in the browser (near-instant).
+  // 2. Window focus / tab visibility auto-sync when switching back from desktop.
+  // 3. Quiet 3s background poll while visible & connected as universal fallback.
+  useEffect(() => {
+    if (project.source !== "LOCAL" || explorerReconnectBanner !== null) {
+      return;
+    }
+
+    let cancelled = false;
+    let debounceTimer: number | null = null;
+    let observer: {
+      observe: (
+        handle: unknown,
+        options?: { recursive?: boolean }
+      ) => Promise<void>;
+      disconnect: () => void;
+    } | null = null;
+
+    const triggerSilentRefresh = (force = false) => {
+      if (cancelled || document.visibilityState !== "visible") return;
+      if (refreshingExplorerRef.current || creatingBusy || renameBusy || deletingPath || savingPath) {
+        return;
+      }
+      const now = Date.now();
+      if (!force && now - lastSilentRefreshAtRef.current < 1000) return;
+      lastSilentRefreshAtRef.current = now;
+      void refreshExplorerRef.current({ silent: true });
+    };
+
+    const scheduleDebouncedRefresh = () => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        triggerSilentRefresh(true);
+      }, 350);
+    };
+
+    // Attempt native FileSystemObserver for instant OS-level notifications
+    const activeHandle = getActiveLocalHandle(project.id);
+    const ObserverCtor = (
+      window as unknown as {
+        FileSystemObserver?: new (
+          callback: (records: unknown[]) => void
+        ) => {
+          observe: (
+            handle: unknown,
+            options?: { recursive?: boolean }
+          ) => Promise<void>;
+          disconnect: () => void;
+        };
+      }
+    ).FileSystemObserver;
+
+    if (activeHandle && typeof ObserverCtor === "function") {
+      try {
+        observer = new ObserverCtor(() => {
+          scheduleDebouncedRefresh();
+        });
+        void observer
+          .observe(activeHandle, { recursive: true })
+          .catch(() => {
+            // Silently fall back to focus + polling if observer isn't supported for this handle
+            observer?.disconnect();
+            observer = null;
+          });
+      } catch {
+        observer = null;
+      }
+    }
+
+    // Immediate sync when returning to the PATCH browser tab from desktop/editor
+    const onFocus = () => triggerSilentRefresh(false);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        triggerSilentRefresh(false);
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    // Universal quiet background poll (3s) so external file/folder creation appears
+    // even in browsers without FileSystemObserver.
+    const pollInterval = window.setInterval(() => {
+      triggerSilentRefresh(false);
+    }, 3000);
+
+    return () => {
+      cancelled = true;
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      window.clearInterval(pollInterval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      observer?.disconnect();
+    };
+  }, [
+    project.id,
+    project.source,
+    localSyncActive,
+    explorerReconnectBanner,
+    creatingBusy,
+    renameBusy,
+    deletingPath,
+    savingPath,
+  ]);
 
   const handleRefreshGitHubTree = async () => {
     if (project.source !== "GITHUB" || refreshingGitHubRef.current) return;

@@ -371,6 +371,17 @@ export function hasActiveLocalHandle(projectId: string): boolean {
   return source?.kind === "handle";
 }
 
+/**
+ * Returns the active in-memory FileSystemDirectoryHandle for a local project
+ * (used by browser FileSystemObserver for automatic external change detection).
+ */
+export function getActiveLocalHandle(
+  projectId: string
+): FileSystemDirectoryHandleLike | null {
+  const source = memoryStore.get(projectId);
+  return source?.kind === "handle" ? source.handle : null;
+}
+
 export async function writeProjectSnapshotToFolder(
   projectId: string,
   rootHandle: FileSystemDirectoryHandleLike,
