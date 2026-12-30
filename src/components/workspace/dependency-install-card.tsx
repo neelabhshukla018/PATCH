@@ -9,10 +9,12 @@ import {
   Loader2,
   Square,
   Terminal,
+  X,
   XCircle,
 } from "lucide-react";
 import {
   consumeExecutionSseStream,
+  dismissLiveExecution,
   publishExecutionRecord,
   publishExecutionStreamEvent,
   type LiveExecutionSnapshot,
@@ -226,13 +228,11 @@ export function DependencyInstallCard({
       )}
 
       {snapshot.status === "awaiting_approval" && (
-        <p className="mt-2 text-[11.5px] text-[#6d4a00]">
-          Dependency installation requires explicit approval. Timeout policy:{" "}
-          <span className="font-mono">{timeoutMins}m</span> (runs with{" "}
-          <code className="rounded bg-[#f3f2ed] px-1 font-mono text-[10.5px]">
+        <p className="mt-2 text-[11px] text-[#6d4a00]">
+          Approval required · <span className="font-mono">{timeoutMins}m</span> timeout ·{" "}
+          <code className="rounded bg-[#f3f2ed] px-1 font-mono text-[10px]">
             --ignore-scripts
           </code>
-          ).
         </p>
       )}
 
@@ -304,17 +304,17 @@ export function DependencyInstallCard({
       )}
 
       {/* Actions */}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           {snapshot.status === "awaiting_approval" && (
             <button
               type="button"
               onClick={() => void handleApprove()}
               disabled={approving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1b1a17] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#33312c] disabled:opacity-50"
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[#111110] px-3 text-[11px] font-medium text-white transition hover:bg-[#2a2925] disabled:opacity-50"
             >
               {approving && <Loader2 className="h-3 w-3 animate-spin" />}
-              Approve & Install
+              Approve
             </button>
           )}
           {(snapshot.status === "awaiting_approval" || isActive) && (
@@ -322,10 +322,22 @@ export function DependencyInstallCard({
               type="button"
               onClick={() => void handleCancel()}
               disabled={cancelling}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#d7d4cb] bg-white px-2.5 py-1 text-[11px] font-medium text-[#8f2d27] hover:bg-[#fbeceb] disabled:opacity-50"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#d7d4cb] bg-white px-2.5 text-[11px] font-medium text-[#8f2d27] transition hover:bg-[#fbeceb] disabled:opacity-50"
             >
               <Square className="h-2.5 w-2.5" />
-              Cancel Installation
+              Cancel
+            </button>
+          )}
+          {isTerminal && (
+            <button
+              type="button"
+              onClick={() =>
+                dismissLiveExecution(snapshot.projectId, snapshot.executionId)
+              }
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#d7d4cb] bg-white px-2.5 text-[11px] font-medium text-[#4a4943] transition hover:bg-[#f3f2ed]"
+            >
+              <X className="h-3 w-3" />
+              Clear
             </button>
           )}
         </div>
@@ -337,7 +349,7 @@ export function DependencyInstallCard({
             className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[#5c5b55] hover:text-[#111110]"
           >
             <Terminal className="h-3 w-3" />
-            Open Terminal
+            Terminal
           </button>
         )}
       </div>

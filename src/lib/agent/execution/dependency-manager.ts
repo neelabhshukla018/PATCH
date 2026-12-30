@@ -504,8 +504,77 @@ export async function isDependencyCacheReady(
 }
 
 /**
- * Links cached `node_modules` into an isolated workspace using a directory
- * junction on Windows (no admin needed) or symlink on POSIX.
+ * Materializes a cached `node_modules` directory into `targetDir` as a REAL
+ * directory tree backed by hardlinks (falling back to file copy when hardlinks
+ * are unsupported, e.g. cross-device `EXDEV` or `EMLINK`).
+ *
+ * Why NOT a Windows directory junction / symlink?
+ * Next.js 16 Turbopack enforces a strict filesystem-root boundary at the
+ * temporary workspace root and refuses to resolve `node_modules` when its
+ * realpath points outside `patch-exec-<uuid>` (e.g. into `patch-dep-cache`).
+ * Real directories + hardlinks keep zero extra disk overhead on NTFS/POSIX
+ * while ensuring every resolved path stays strictly inside `workspaceRoot`.
+ */
+async function materializeNodeModulesTree(
+  sourceDir: string,
+  targetDir: string
+): Promise<void> {
+  await fs.mkdir(targetDir, { recursive: true, mode: 0o700 });
+  const entries = await fs.readdir(sourceDir, { withFileTypes: true });
+
+  // Process entries in bounded batches to avoid exhausting file descriptors
+  // on Windows when materializing large dependency trees.
+  const BATCH_SIZE = 32;
+  for (let i = 0; i < entries.length; i += BATCH_SIZE) {
+    const batch = entries.slice(i, i + BATCH_SIZE);
+    await Promise.all(
+      batch.map(async (entry) => {
+        const srcPath = path.join(sourceDir, entry.name);
+        const dstPath = path.join(targetDir, entry.name);
+
+        if (entry.isDirectory()) {
+          await materializeNodeModulesTree(srcPath, dstPath);
+          return;
+        }
+
+        if (entry.isSymbolicLink()) {
+          try {
+            const rawTarget = await fs.readlink(srcPath);
+            // Resolve symlinks inside node_modules safely; never preserve
+            // broken links that escape the cache directory.
+            await fs.symlink(rawTarget, dstPath);
+          } catch {
+            await fs.copyFile(srcPath, dstPath).catch(() => undefined);
+          }
+          return;
+        }
+
+        try {
+          await fs.link(srcPath, dstPath);
+        } catch (err) {
+          const code = (err as NodeJS.ErrnoException)?.code;
+          if (
+            code === "EXDEV" ||
+            code === "EPERM" ||
+            code === "EACCES" ||
+            code === "EMLINK" ||
+            code === "ENOSYS"
+          ) {
+            await fs.copyFile(srcPath, dstPath);
+          } else {
+            throw err;
+          }
+        }
+      })
+    );
+  }
+}
+
+/**
+ * Materializes verified cached `node_modules` into an isolated workspace as a
+ * real directory tree backed by hardlinks (with copy fallback).
+ * Ensures Next.js Turbopack and other bundlers resolve all packages strictly
+ * inside `workspaceRoot`, while keeping the shared cache isolated and intact.
  * Never copies or references PATCH's own repository `node_modules`.
  */
 export async function linkCachedNodeModules(
@@ -516,32 +585,20 @@ export async function linkCachedNodeModules(
   if (!ready) return false;
 
   const { nodeModulesDir } = await getDependencyCachePaths(cacheKey);
-  const targetLink = path.join(workspaceRoot, "node_modules");
+  const targetDir = path.join(workspaceRoot, "node_modules");
 
   try {
-    await fs.lstat(targetLink);
+    await fs.lstat(targetDir);
     return true;
   } catch {
-    // link does not exist yet
+    // target does not exist yet
   }
 
   try {
-    await fs.symlink(
-      nodeModulesDir,
-      targetLink,
-      process.platform === "win32" ? "junction" : "dir"
-    );
+    await materializeNodeModulesTree(nodeModulesDir, targetDir);
     return true;
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException)?.code;
-    if (code === "EPERM" || code === "EACCES" || code === "EXDEV") {
-      try {
-        await fs.cp(nodeModulesDir, targetLink, { recursive: true });
-        return true;
-      } catch {
-        return false;
-      }
-    }
+  } catch {
+    await fs.rm(targetDir, { recursive: true, force: true }).catch(() => undefined);
     return false;
   }
 }

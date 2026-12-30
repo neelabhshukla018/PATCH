@@ -30,14 +30,15 @@ import {
   subscribeLiveExecutions,
   subscribeReadinessRefresh,
 } from "@/lib/agent/execution/client-execution-bus";
-import type {
-  CommandExecutionDetailDTO,
-  CommandExecutionStatus,
-  CommandExecutionSummaryDTO,
-  CommandPreset,
-  ExecutionCapabilities,
-  ExecutionEnvironmentInfo,
-  ExecutionStreamEvent,
+import {
+  isDependencyInstallCommand,
+  type CommandExecutionDetailDTO,
+  type CommandExecutionStatus,
+  type CommandExecutionSummaryDTO,
+  type CommandPreset,
+  type ExecutionCapabilities,
+  type ExecutionEnvironmentInfo,
+  type ExecutionStreamEvent,
 } from "@/lib/agent/execution/execution-types";
 
 interface TerminalPanelProps {
@@ -990,25 +991,36 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
           </div>
         )}
 
-        {activeExecution?.status === "awaiting_approval" && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ead9b5] bg-[#fcf2dc]/80 px-4 py-3 text-[12px] text-[#6d4a00]">
-            <div className="min-w-0 space-y-0.5">
-              <p className="font-semibold text-[#5b3d00]">
-                Approval required before running
-              </p>
-              <p className="truncate font-mono text-[11.5px]">
-                {activeExecution.displayCommand}
-              </p>
-              <p className="text-[11px] opacity-90">
-                This command is classified as mutating/script execution and requires explicit server-side approval.
-              </p>
+        {activeExecution?.status === "awaiting_approval" &&
+          !isDependencyInstallCommand(
+            activeExecution.command,
+            activeExecution.arguments
+          ) && (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#e6dec8] bg-[#fcfaf3] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(17,17,16,0.03)]">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#f6ecd2] text-[#8a5d00]">
+                <Lock className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[12px] font-semibold text-[#1b1a17]">
+                    Approval required
+                  </span>
+                  <code className="max-w-full truncate rounded bg-[#f1efe8] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#3b3a36]">
+                    {activeExecution.displayCommand}
+                  </code>
+                </div>
+                <p className="text-[11px] text-[#7a766a]">
+                  Mutating script · runs in isolated temp workspace
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => void handleCancel(activeExecution.id)}
                 disabled={cancellingId === activeExecution.id}
-                className="rounded-lg border border-[#d7d4cb] bg-white px-3 py-1.5 text-[12px] font-medium text-[#4a4943] hover:bg-[#f3f2ed]"
+                className="inline-flex h-7 items-center rounded-lg border border-[#d7d4cb] bg-white px-2.5 text-[11.5px] font-medium text-[#4a4943] transition hover:bg-[#f3f2ed] disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1016,12 +1028,12 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
                 type="button"
                 onClick={() => void handleApproveAndRun(activeExecution.id)}
                 disabled={approvingId === activeExecution.id}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1b1a17] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#33312c] disabled:opacity-50"
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[#111110] px-3 text-[11.5px] font-medium text-white transition hover:bg-[#2a2925] disabled:opacity-50"
               >
                 {approvingId === activeExecution.id && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-3 w-3 animate-spin" />
                 )}
-                Approve & Run
+                Approve
               </button>
             </div>
           </div>

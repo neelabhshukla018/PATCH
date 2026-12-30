@@ -175,6 +175,7 @@ interface ActiveProcessEntry {
   child: ChildProcess;
   cancelRequested: boolean;
   timedOut: boolean;
+  exited: boolean;
   startedAt: number;
 }
 
@@ -183,13 +184,15 @@ const activeProcesses = new Map<string, ActiveProcessEntry>();
 /**
  * Terminates a child process safely without leaving orphaned sub-processes.
  */
-function killProcessTree(child: ChildProcess): void {
-  if (!child.pid) return;
+function killProcessTree(child: ChildProcess, entry?: ActiveProcessEntry): void {
+  if (!child.pid || entry?.exited || child.exitCode !== null) return;
   try {
     if (process.platform === "win32") {
       const fallbackKill = () => {
         try {
-          if (!child.killed) child.kill("SIGKILL");
+          if (!entry?.exited && child.exitCode === null && !child.killed) {
+            child.kill("SIGKILL");
+          }
         } catch {
           // ignore
         }
@@ -217,7 +220,9 @@ function killProcessTree(child: ChildProcess): void {
     child.kill("SIGTERM");
     setTimeout(() => {
       try {
-        if (!child.killed) child.kill("SIGKILL");
+        if (!entry?.exited && child.exitCode === null && !child.killed) {
+          child.kill("SIGKILL");
+        }
       } catch {
         // ignore
       }
@@ -248,7 +253,7 @@ export function cancelActiveExecution(
     return false;
   }
   entry.cancelRequested = true;
-  killProcessTree(entry.child);
+  killProcessTree(entry.child, entry);
   return true;
 }
 
@@ -371,13 +376,15 @@ export function runManagedProcess(
       child,
       cancelRequested: false,
       timedOut: false,
+      exited: false,
       startedAt,
     };
     activeProcesses.set(input.executionId, entry);
 
     const onAbort = () => {
+      if (entry.exited) return;
       entry.cancelRequested = true;
-      killProcessTree(child);
+      killProcessTree(child, entry);
     };
 
     if (input.signal) {
@@ -389,21 +396,30 @@ export function runManagedProcess(
     }
 
     const timer = setTimeout(() => {
+      if (entry.exited) return;
       entry.timedOut = true;
-      killProcessTree(child);
+      killProcessTree(child, entry);
     }, input.timeoutMs);
     timer.unref?.();
 
     const finish = (result: ManagedProcessResult) => {
       if (settled) return;
       settled = true;
+      entry.exited = true;
       clearTimeout(timer);
       if (input.signal) {
         input.signal.removeEventListener("abort", onAbort);
       }
+      child.stdout?.removeAllListeners("data");
+      child.stderr?.removeAllListeners("data");
       activeProcesses.delete(input.executionId);
       resolve(result);
     };
+
+    child.on("exit", () => {
+      entry.exited = true;
+      clearTimeout(timer);
+    });
 
     child.stdout?.on("data", (buf: Buffer) => {
       if (stdoutTruncated) return;

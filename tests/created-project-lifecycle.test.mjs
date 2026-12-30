@@ -204,7 +204,7 @@ test("templates: Next.js + TypeScript generates complete valid starter files and
 
   const nextTpl = getProjectTemplate("nextjs");
   assert.ok(nextTpl);
-  assert.equal(nextTpl.templateVersion, "2.0.0");
+  assert.equal(nextTpl.templateVersion, "2.1.0");
 
   const paths = nextTpl.fileTree.map((n) => n.path);
   for (const required of [

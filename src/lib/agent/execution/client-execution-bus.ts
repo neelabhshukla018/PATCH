@@ -309,6 +309,16 @@ export function publishExecutionStreamEvent(
   }
 }
 
+export function dismissLiveExecution(
+  projectId: string,
+  executionId: string
+): void {
+  const state = projectStates.get(projectId);
+  if (!state || !state.snapshots.has(executionId)) return;
+  state.snapshots.delete(executionId);
+  notifyListeners(state);
+}
+
 export function getLiveInstallExecutions(
   projectId: string
 ): LiveExecutionSnapshot[] {

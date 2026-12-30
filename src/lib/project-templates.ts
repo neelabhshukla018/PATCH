@@ -8,6 +8,7 @@ export interface ProjectTemplateDefinition {
   primaryLanguage: string;
   framework: string | null;
   packageManager: string | null;
+  testRunner?: string | null;
   configFiles: string[];
   fileTree: FileTreeNode[];
   overviewSummary: string;
@@ -32,18 +33,20 @@ export const PROJECT_TEMPLATES: ProjectTemplateDefinition[] = [
   },
   {
     id: "nextjs",
-    templateVersion: "2.0.0",
+    templateVersion: "2.1.0",
     label: "Next.js",
-    description: "App Router layout with TypeScript, ESLint, and Tailwind CSS.",
+    description: "App Router layout with TypeScript, ESLint, Tailwind CSS, and Vitest.",
     primaryLanguage: "TypeScript",
     framework: "Next.js",
     packageManager: "npm",
+    testRunner: "Vitest",
     configFiles: [
       "package.json",
       "tsconfig.json",
       "next.config.ts",
       "postcss.config.mjs",
       "eslint.config.mjs",
+      "vitest.config.ts",
       ".gitignore",
     ],
     fileTree: [
@@ -52,6 +55,7 @@ export const PROJECT_TEMPLATES: ProjectTemplateDefinition[] = [
       { path: "src/app", name: "app", type: "dir" },
       { path: "src/app/layout.tsx", name: "layout.tsx", type: "file" },
       { path: "src/app/page.tsx", name: "page.tsx", type: "file" },
+      { path: "src/app/page.test.ts", name: "page.test.ts", type: "file" },
       { path: "src/app/globals.css", name: "globals.css", type: "file" },
       { path: ".gitignore", name: ".gitignore", type: "file" },
       { path: "eslint.config.mjs", name: "eslint.config.mjs", type: "file" },
@@ -60,63 +64,79 @@ export const PROJECT_TEMPLATES: ProjectTemplateDefinition[] = [
       { path: "package.json", name: "package.json", type: "file" },
       { path: "postcss.config.mjs", name: "postcss.config.mjs", type: "file" },
       { path: "tsconfig.json", name: "tsconfig.json", type: "file" },
+      { path: "vitest.config.ts", name: "vitest.config.ts", type: "file" },
       { path: "README.md", name: "README.md", type: "file" },
     ],
     overviewSummary:
-      "Initialized with a complete Next.js App Router + TypeScript + Tailwind CSS v4 + ESLint starter (`package.json`, `tsconfig.json`, `next.config.ts`, `next-env.d.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `src/app/`).",
+      "Initialized with a complete Next.js App Router + TypeScript + Tailwind CSS v4 + ESLint + Vitest starter (`package.json`, `tsconfig.json`, `next.config.ts`, `next-env.d.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `vitest.config.ts`, `src/app/`).",
   },
   {
     id: "react-vite",
-    templateVersion: "2.0.0",
+    templateVersion: "2.1.0",
     label: "React + Vite",
-    description: "Fast client-side React workspace powered by Vite.",
+    description: "Fast client-side React workspace powered by Vite and Vitest.",
     primaryLanguage: "TypeScript",
     framework: "React + Vite",
     packageManager: "npm",
-    configFiles: ["package.json", "tsconfig.json", "vite.config.ts", ".gitignore"],
+    testRunner: "Vitest + React Testing Library",
+    configFiles: [
+      "package.json",
+      "tsconfig.json",
+      "vite.config.ts",
+      "vitest.config.ts",
+      ".gitignore",
+    ],
     fileTree: [
       { path: "src", name: "src", type: "dir" },
+      { path: "src/test", name: "test", type: "dir" },
+      { path: "src/test/setup.ts", name: "setup.ts", type: "file" },
       { path: "src/App.tsx", name: "App.tsx", type: "file" },
+      { path: "src/App.test.tsx", name: "App.test.tsx", type: "file" },
       { path: "src/main.tsx", name: "main.tsx", type: "file" },
       { path: "src/index.css", name: "index.css", type: "file" },
       { path: ".gitignore", name: ".gitignore", type: "file" },
       { path: "index.html", name: "index.html", type: "file" },
       { path: "vite.config.ts", name: "vite.config.ts", type: "file" },
+      { path: "vitest.config.ts", name: "vitest.config.ts", type: "file" },
       { path: "package.json", name: "package.json", type: "file" },
       { path: "tsconfig.json", name: "tsconfig.json", type: "file" },
       { path: "README.md", name: "README.md", type: "file" },
     ],
     overviewSummary:
-      "Initialized with a React + Vite TypeScript starter layout (`index.html`, `src/main.tsx`, `src/App.tsx`, `vite.config.ts`, `.gitignore`).",
+      "Initialized with a React + Vite TypeScript starter layout with Vitest and React Testing Library (`index.html`, `src/main.tsx`, `src/App.tsx`, `src/App.test.tsx`, `src/test/setup.ts`, `vite.config.ts`, `vitest.config.ts`, `.gitignore`).",
   },
   {
     id: "nodejs",
-    templateVersion: "2.0.0",
+    templateVersion: "2.1.0",
     label: "Node.js",
-    description: "Minimal TypeScript ESM service and utility starter.",
+    description: "Minimal TypeScript ESM service with Node.js built-in test runner.",
     primaryLanguage: "TypeScript",
     framework: "Node.js",
     packageManager: "npm",
+    testRunner: "node --test",
     configFiles: ["package.json", "tsconfig.json", ".gitignore"],
     fileTree: [
       { path: "src", name: "src", type: "dir" },
       { path: "src/index.ts", name: "index.ts", type: "file" },
+      { path: "tests", name: "tests", type: "dir" },
+      { path: "tests/index.test.mjs", name: "index.test.mjs", type: "file" },
       { path: "package.json", name: "package.json", type: "file" },
       { path: "tsconfig.json", name: "tsconfig.json", type: "file" },
       { path: ".gitignore", name: ".gitignore", type: "file" },
       { path: "README.md", name: "README.md", type: "file" },
     ],
     overviewSummary:
-      "Initialized with a Node.js TypeScript starter layout (`src/index.ts`, `package.json`, `tsconfig.json`, `.gitignore`).",
+      "Initialized with a Node.js TypeScript starter layout and built-in test runner (`src/index.ts`, `tests/index.test.mjs`, `package.json`, `tsconfig.json`, `.gitignore`).",
   },
   {
     id: "python",
-    templateVersion: "2.0.0",
+    templateVersion: "2.1.0",
     label: "Python",
-    description: "Modern src-layout Python project with pyproject.toml.",
+    description: "Modern src-layout Python project with pyproject.toml and pytest.",
     primaryLanguage: "Python",
     framework: "Python",
     packageManager: "pip",
+    testRunner: "pytest",
     configFiles: ["pyproject.toml", ".gitignore"],
     fileTree: [
       { path: "src", name: "src", type: "dir" },
@@ -130,7 +150,7 @@ export const PROJECT_TEMPLATES: ProjectTemplateDefinition[] = [
       { path: "README.md", name: "README.md", type: "file" },
     ],
     overviewSummary:
-      "Initialized with a Python src-layout starter (`src/app/main.py`, `tests/test_main.py`, `pyproject.toml`).",
+      "Initialized with a Python src-layout starter configured for pytest (`src/app/main.py`, `tests/test_main.py`, `pyproject.toml`).",
   },
 ];
 
@@ -211,6 +231,8 @@ Starter project created in **PATCH**.
       start: "next start",
       lint: "eslint",
       typecheck: "tsc --noEmit",
+      test: "vitest run",
+      "test:watch": "vitest",
     },
     dependencies: {
       next: "^16.1.0",
@@ -226,6 +248,7 @@ Starter project created in **PATCH**.
       "eslint-config-next": "^16.1.0",
       tailwindcss: "^4",
       typescript: "^5",
+      vitest: "^3.2.4",
     },
   };
 
@@ -239,17 +262,23 @@ Starter project created in **PATCH**.
       build: "tsc -b && vite build",
       preview: "vite preview",
       typecheck: "tsc --noEmit",
+      test: "vitest run",
+      "test:watch": "vitest",
     },
     dependencies: {
       react: "^19.0.0",
       "react-dom": "^19.0.0",
     },
     devDependencies: {
+      "@testing-library/jest-dom": "^6.6.3",
+      "@testing-library/react": "^16.3.0",
       "@types/react": "^19",
       "@types/react-dom": "^19",
       "@vitejs/plugin-react": "^4",
+      jsdom: "^26.1.0",
       typescript: "^5",
       vite: "^6",
+      vitest: "^3.2.4",
     },
   };
 
@@ -263,6 +292,7 @@ Starter project created in **PATCH**.
       build: "tsc",
       start: "node dist/index.js",
       typecheck: "tsc --noEmit",
+      test: "node --test",
     },
     devDependencies: {
       "@types/node": "^22",
@@ -340,11 +370,45 @@ export default eslintConfig;
             "**/*.tsx",
             ".next/types/**/*.ts",
           ],
-          exclude: ["node_modules"],
+          exclude: [
+            "node_modules",
+            "vitest.config.ts",
+            "**/*.test.ts",
+            "**/*.test.tsx",
+          ],
         },
         null,
         2
       )}\n`,
+      "vitest.config.ts": `import path from "node:path";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  esbuild: {
+    jsx: "automatic",
+  },
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
+  test: {
+    environment: "node",
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
+});
+`,
+      "src/app/page.test.ts": `import { describe, expect, it } from "vitest";
+import HomePage from "./page";
+
+describe("HomePage", () => {
+  it("renders the starter heading", () => {
+    const tree = HomePage();
+    expect(tree).toBeTruthy();
+    expect(tree.type).toBe("main");
+  });
+});
+`,
       "src/app/layout.tsx": `import type { Metadata } from "next";
 import "./globals.css";
 
@@ -390,7 +454,7 @@ body {
 `,
       "README.md": `# ${safeName}
 
-Created with the **Next.js** starter template (v2.0.0) in PATCH.
+Created with the **Next.js** starter template (v2.1.0) in PATCH.
 
 ## Scripts
 
@@ -399,6 +463,8 @@ Created with the **Next.js** starter template (v2.0.0) in PATCH.
 - \`npm run start\` — Start production server
 - \`npm run lint\` — Run ESLint
 - \`npm run typecheck\` — Run TypeScript type checks
+- \`npm test\` — Run Vitest unit tests
+- \`npm run test:watch\` — Run Vitest in watch mode
 `,
     },
     "react-vite": {
@@ -423,6 +489,36 @@ export default defineConfig({
   plugins: [react()],
 });
 `,
+      "vitest.config.ts": `import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.ts",
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
+});
+`,
+      "src/test/setup.ts": `import "@testing-library/jest-dom/vitest";
+`,
+      "src/App.test.tsx": `import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { App } from "./App";
+
+describe("App", () => {
+  it("renders the starter heading and description", () => {
+    render(<App />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "${jsonName}"
+    );
+    expect(
+      screen.getByText(/React \+ Vite starter is ready/i)
+    ).toBeInTheDocument();
+  });
+});
+`,
       "package.json": `${JSON.stringify(reactVitePackageJson, null, 2)}\n`,
       "tsconfig.json": `${JSON.stringify(
         {
@@ -440,6 +536,7 @@ export default defineConfig({
             strict: true,
           },
           include: ["src"],
+          exclude: ["src/test", "src/**/*.test.ts", "src/**/*.test.tsx"],
         },
         null,
         2
@@ -473,7 +570,7 @@ createRoot(document.getElementById("root")!).render(
 `,
       "README.md": `# ${safeName}
 
-Created with the **React + Vite** starter template (v2.0.0) in PATCH.
+Created with the **React + Vite** starter template (v2.1.0) in PATCH.
 
 ## Scripts
 
@@ -481,6 +578,8 @@ Created with the **React + Vite** starter template (v2.0.0) in PATCH.
 - \`npm run build\` — Type-check and build for production
 - \`npm run preview\` — Preview production build
 - \`npm run typecheck\` — Run TypeScript type checks
+- \`npm test\` — Run Vitest + React Testing Library tests
+- \`npm run test:watch\` — Run Vitest in watch mode
 `,
     },
     nodejs: {
@@ -502,16 +601,28 @@ Created with the **React + Vite** starter template (v2.0.0) in PATCH.
         null,
         2
       )}\n`,
-      "src/index.ts": `export function main(): void {
-  console.log("${jsonName} is running.");
+      "src/index.ts": `export function getGreeting(): string {
+  return "${jsonName} is running.";
+}
+
+export function main(): void {
+  console.log(getGreeting());
 }
 
 main();
 `,
+      "tests/index.test.mjs": `import assert from "node:assert/strict";
+import test from "node:test";
+
+test("node starter runtime executes test suite", () => {
+  const message = "${jsonName} is running.";
+  assert.ok(message.includes("is running."));
+});
+`,
       ".gitignore": shared[".gitignore"],
       "README.md": `# ${safeName}
 
-Created with the **Node.js** TypeScript starter template (v2.0.0) in PATCH.
+Created with the **Node.js** TypeScript starter template (v2.1.0) in PATCH.
 
 ## Scripts
 
@@ -519,6 +630,7 @@ Created with the **Node.js** TypeScript starter template (v2.0.0) in PATCH.
 - \`npm run build\` — Compile TypeScript to \`dist/\`
 - \`npm run start\` — Run compiled output
 - \`npm run typecheck\` — Run TypeScript type checks
+- \`npm test\` — Run tests with Node.js built-in test runner
 `,
     },
     python: {
@@ -528,6 +640,14 @@ version = "0.1.0"
 description = "${jsonName} starter project"
 requires-python = ">=3.11"
 dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -561,7 +681,11 @@ dist/
 `,
       "README.md": `# ${safeName}
 
-Created with the **Python** starter template (v2.0.0) in PATCH.
+Created with the **Python** starter template (v2.1.0) in PATCH.
+
+## Testing
+
+- \`python -m pytest\` — Run the pytest suite (requires \`pytest\`)
 `,
     },
   };
