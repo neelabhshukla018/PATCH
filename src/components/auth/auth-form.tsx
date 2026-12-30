@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
@@ -63,6 +63,35 @@ export function AuthForm({ mode, providers }: AuthFormProps) {
   const activeError = activeNotice ? null : (error ?? urlErrorMessage);
 
   const isBusy = loadingMethod !== null;
+  const intentPromiseRef = useRef<Promise<boolean> | null>(null);
+  const intentReadyRef = useRef(false);
+
+  // Pre-set the signed auth intent cookie on mount and prefetch /verify-email
+  // so OAuth and email transitions skip an extra sequential round-trip.
+  useEffect(() => {
+    let active = true;
+    intentReadyRef.current = false;
+
+    const request = fetch("/api/auth/intent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ intent: mode }),
+    })
+      .then((res) => {
+        if (active && res.ok) {
+          intentReadyRef.current = true;
+        }
+        return res.ok;
+      })
+      .catch(() => false);
+
+    intentPromiseRef.current = request;
+    router.prefetch("/verify-email");
+
+    return () => {
+      active = false;
+    };
+  }, [mode, router]);
 
   const handleOAuth = async (provider: "google" | "github") => {
     if (isBusy) return;
@@ -71,14 +100,21 @@ export function AuthForm({ mode, providers }: AuthFormProps) {
     setLoadingMethod(provider);
 
     try {
-      // Persist server-signed registration intent cookie before OAuth redirect
-      const intentRes = await fetch("/api/auth/intent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ intent: mode }),
-      });
+      // Ensure server-signed registration intent cookie is set; usually already done on mount
+      let intentOk = intentReadyRef.current;
+      if (!intentOk && intentPromiseRef.current) {
+        intentOk = await intentPromiseRef.current;
+      }
+      if (!intentOk) {
+        const intentRes = await fetch("/api/auth/intent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ intent: mode }),
+        });
+        intentOk = intentRes.ok;
+      }
 
-      if (!intentRes.ok) {
+      if (!intentOk) {
         setError("Unable to initialize sign-in. Please try again.");
         setLoadingMethod(null);
         return;

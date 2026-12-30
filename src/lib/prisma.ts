@@ -25,8 +25,9 @@ function createPgPool(): Pool {
   const pool = new Pool({
     connectionString: getConnectionString(),
     max: 10,
-    idleTimeoutMillis: 30_000,
+    idleTimeoutMillis: 60_000,
     connectionTimeoutMillis: 10_000,
+    keepAlive: true,
   });
 
   pool.on("error", (error) => {

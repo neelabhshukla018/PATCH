@@ -52,10 +52,11 @@ export function VerifyEmailForm() {
       setHydrated(true);
       if (storedEmail) {
         inputRefs.current[0]?.focus();
+        router.prefetch(storedMode === "signup" ? "/onboarding" : "/workspace");
       }
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -79,7 +80,7 @@ export function VerifyEmailForm() {
       setIsVerifying(true);
 
       try {
-        const { error: verifyError } = await authClient.signIn.emailOtp({
+        const { data, error: verifyError } = await authClient.signIn.emailOtp({
           email,
           otp: otpValue,
         });
@@ -95,7 +96,17 @@ export function VerifyEmailForm() {
         setVerified(true);
         setStatusMessage("Email verified. Taking you to PATCH...");
         clearPendingVerificationEmail();
-        router.replace("/auth/callback");
+
+        // /api/auth/email/start already enforced strict login vs signup separation,
+        // so navigate directly instead of hopping through /auth/callback.
+        const signedInUser = data?.user as
+          | { onboardingCompleted?: boolean }
+          | undefined;
+        const nextRoute =
+          signedInUser?.onboardingCompleted === true
+            ? "/workspace"
+            : "/onboarding";
+        router.replace(nextRoute);
       } catch (err) {
         setError(
           getFriendlyAuthError(

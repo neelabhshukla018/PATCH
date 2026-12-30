@@ -1,11 +1,28 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth, type Session } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
-export async function getServerSession(): Promise<Session | null> {
+const SESSION_COOKIE_MARKERS = [
+  "better-auth.session_token=",
+  "__Secure-better-auth.session_token=",
+];
+
+function hasSessionCookieHeader(cookieHeader: string | null): boolean {
+  if (!cookieHeader) return false;
+  return SESSION_COOKIE_MARKERS.some((marker) => cookieHeader.includes(marker));
+}
+
+export const getServerSession = cache(async (): Promise<Session | null> => {
   const requestHeaders = await headers();
+
+  // Fast-path unauthenticated requests without invoking Better Auth / DB
+  if (!hasSessionCookieHeader(requestHeaders.get("cookie"))) {
+    return null;
+  }
+
   try {
     const session = await auth.api.getSession({
       headers: requestHeaders,
@@ -18,7 +35,7 @@ export async function getServerSession(): Promise<Session | null> {
     );
     return null;
   }
-}
+});
 
 export interface PatchProfile {
   id: string;
@@ -32,29 +49,58 @@ export interface PatchProfile {
   createdAt: Date;
 }
 
-export async function getCurrentUserProfile(): Promise<PatchProfile | null> {
-  const session = await getServerSession();
-  if (!session?.user?.id) {
-    return null;
+export const getCurrentUserProfile = cache(
+  async (): Promise<PatchProfile | null> => {
+    const session = await getServerSession();
+    if (!session?.user?.id) {
+      return null;
+    }
+
+    // Reuse cached session user fields once onboarding is complete to avoid
+    // a redundant remote DB round-trip on every auth redirect and page load.
+    const u = session.user as Partial<PatchProfile> & {
+      id: string;
+      email: string;
+      name?: string;
+      emailVerified?: boolean;
+      createdAt?: Date | string;
+    };
+
+    if (u.onboardingCompleted === true) {
+      return {
+        id: u.id,
+        name: u.name ?? "",
+        email: u.email,
+        emailVerified: Boolean(u.emailVerified),
+        image: u.image ?? null,
+        username: u.username ?? null,
+        primaryUseCase: u.primaryUseCase ?? null,
+        onboardingCompleted: true,
+        createdAt:
+          u.createdAt instanceof Date
+            ? u.createdAt
+            : new Date(u.createdAt ?? Date.now()),
+      };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        emailVerified: true,
+        image: true,
+        username: true,
+        primaryUseCase: true,
+        onboardingCompleted: true,
+        createdAt: true,
+      },
+    });
+
+    return user;
   }
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      emailVerified: true,
-      image: true,
-      username: true,
-      primaryUseCase: true,
-      onboardingCompleted: true,
-      createdAt: true,
-    },
-  });
-
-  return user;
-}
+);
 
 export async function requireAuthenticatedUser(): Promise<PatchProfile> {
   const user = await getCurrentUserProfile();

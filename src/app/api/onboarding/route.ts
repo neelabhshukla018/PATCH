@@ -84,7 +84,25 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({ user: updated });
+    const response = NextResponse.json({ user: updated });
+
+    // Invalidate Better Auth's cookieCache so the next navigation reads the
+    // updated onboardingCompleted flag and profile fields immediately.
+    const isProduction = process.env.NODE_ENV === "production";
+    for (const cookieName of [
+      "better-auth.session_data",
+      "__Secure-better-auth.session_data",
+    ]) {
+      response.cookies.set(cookieName, "", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isProduction,
+        path: "/",
+        maxAge: 0,
+      });
+    }
+
+    return response;
   } catch (error) {
     console.error(
       "[onboarding] Failed to save profile:",

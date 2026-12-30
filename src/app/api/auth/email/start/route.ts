@@ -38,6 +38,18 @@ export async function POST(request: Request) {
 
     const email = parsed.data.email.toLowerCase();
     const { mode } = parsed.data;
+    const env = getAuthEnv();
+
+    if (!env.resendApiKey) {
+      return NextResponse.json(
+        {
+          code: "NOT_CONFIGURED",
+          error:
+            "Email delivery is not configured yet. Add RESEND_API_KEY in your environment.",
+        },
+        { status: 502 }
+      );
+    }
 
     const existingUser = await prisma.user.findUnique({
       where: { email },
@@ -64,7 +76,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const env = getAuthEnv();
     const signedIntent = signAuthIntent(mode, env.betterAuthSecret);
 
     // Send OTP via Better Auth's emailOTP plugin so hashing, expiry,

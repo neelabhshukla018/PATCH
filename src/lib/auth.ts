@@ -90,8 +90,7 @@ export const auth = betterAuth({
     enabled: true,
     window: 60,
     max: 60,
-    storage: "database",
-    modelName: "rateLimit",
+    storage: "memory",
     customRules: {
       "/email-otp/send-verification-otp": {
         window: 60,
