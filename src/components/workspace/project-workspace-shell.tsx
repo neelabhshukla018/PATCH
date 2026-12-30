@@ -571,13 +571,50 @@ export function ProjectWorkspaceShell({
     errorCode?: string | null;
     errorMessage?: string | null;
   }) => {
+    const sanitizedPayload = {
+      ...payload,
+      summary: payload.summary.slice(0, 300),
+      errorMessage: payload.errorMessage ? payload.errorMessage.slice(0, 500) : payload.errorMessage,
+    };
     void fetch(`/api/projects/${project.id}/files/history`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(sanitizedPayload),
     })
-      .then(() => setHistoryRefreshToken((n) => n + 1))
-      .catch(() => {});
+      .then(async (res) => {
+        if (!res.ok) {
+          const data = (await res.json().catch(() => null)) as {
+            error?: string;
+            code?: string;
+          } | null;
+          const errMsg =
+            data?.error || `Failed to record file operation history (HTTP ${res.status}).`;
+          console.error("[files/history] Failed to persist local audit log:", errMsg);
+          addToast({
+            dedupeKey: `history-persist-error:${payload.operation}:${payload.path}`,
+            title: "History audit log failed",
+            message: errMsg,
+            type: "warning",
+            duration: 5000,
+          });
+          return;
+        }
+        setHistoryRefreshToken((n) => n + 1);
+      })
+      .catch((err) => {
+        const errMsg =
+          err instanceof Error
+            ? err.message
+            : "Network error while recording file operation history.";
+        console.error("[files/history] Failed to persist local audit log:", errMsg);
+        addToast({
+          dedupeKey: `history-persist-error:${payload.operation}:${payload.path}`,
+          title: "History audit log failed",
+          message: errMsg,
+          type: "warning",
+          duration: 5000,
+        });
+      });
   };
 
   const refreshOpenFileContent = async (filePath: string) => {
@@ -1347,6 +1384,14 @@ export function ProjectWorkspaceShell({
             path: filePath,
             status: result.error?.code === "VERSION_CONFLICT" ? "conflict" : "error",
             message: result.error?.message || `Failed to save "${filePath}".`,
+          });
+          logLocalHistory({
+            operation: "edit_file",
+            status: result.error?.code === "VERSION_CONFLICT" ? "conflict" : "failed",
+            path: filePath,
+            summary: result.error?.message || `Failed to save "${filePath}".`,
+            errorCode: result.error?.code ?? null,
+            errorMessage: result.error?.message ?? null,
           });
           return;
         }

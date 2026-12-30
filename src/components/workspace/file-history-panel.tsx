@@ -235,6 +235,10 @@ export function FileHistoryPanel({
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Loading operation history...
             </div>
+          ) : error && history.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#ecc8c5] bg-white px-4 py-10 text-center text-[12px] text-[#8f2d27]">
+              Unable to load persisted operation log. Click Refresh to try again.
+            </div>
           ) : history.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#d7d4cb] bg-white px-4 py-10 text-center text-[12px] text-[#8b8980]">
               No file mutations have been recorded yet for this project.
