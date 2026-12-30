@@ -10,12 +10,18 @@ import type {
 import { fromDbProjectSource } from "@/lib/projects/types";
 import {
   DEFAULT_HISTORY_LIMIT,
+  MAX_COMMAND_TIMEOUT_MS,
   MAX_HISTORY_LIMIT,
+  MIN_COMMAND_TIMEOUT_MS,
   type CommandExecutionDetailDTO,
   type CommandExecutionStatus,
   type CommandExecutionSummaryDTO,
   type CommandRiskLevel,
 } from "@/lib/agent/execution/execution-types";
+import {
+  toSafeDurationMs,
+  toSafePgInteger,
+} from "@/lib/agent/execution/process-manager";
 
 export function toDbExecutionStatus(
   status: CommandExecutionStatus
@@ -120,6 +126,10 @@ export async function createExecutionRecord(input: {
   errorMessage?: string | null;
   metadata?: Record<string, unknown> | null;
 }): Promise<CommandExecutionDetailDTO> {
+  const safeTimeoutMs = Math.min(
+    Math.max(toSafePgInteger(input.timeoutMs) ?? MIN_COMMAND_TIMEOUT_MS, MIN_COMMAND_TIMEOUT_MS),
+    MAX_COMMAND_TIMEOUT_MS
+  );
   const row = await prisma.commandExecution.create({
     data: {
       projectId: input.projectId,
@@ -136,8 +146,8 @@ export async function createExecutionRecord(input: {
       riskLevel: toDbRiskLevel(input.riskLevel),
       status: toDbExecutionStatus(input.status),
       requiresApproval: input.requiresApproval,
-      timeoutMs: input.timeoutMs,
-      errorCode: input.errorCode ?? null,
+      timeoutMs: safeTimeoutMs,
+      errorCode: input.errorCode ? input.errorCode.slice(0, 128) : null,
       errorMessage: input.errorMessage ?? null,
       metadata: (input.metadata ?? undefined) as Prisma.InputJsonValue | undefined,
     },
@@ -219,7 +229,11 @@ export async function recordExecutionApproval(
   userId: string
 ): Promise<CommandExecutionDetailDTO> {
   const row = await prisma.commandExecution.update({
-    where: { id: executionId },
+    where: {
+      id: executionId,
+      userId,
+      status: "AWAITING_APPROVAL",
+    },
     data: {
       approvedAt: new Date(),
       approvedByUserId: userId,
@@ -264,18 +278,25 @@ export async function finalizeExecutionRecord(input: {
   errorMessage: string | null;
   metadata?: Record<string, unknown> | null;
 }): Promise<CommandExecutionDetailDTO> {
+  const safeExitCode = toSafePgInteger(input.exitCode);
+  const safeDurationMs = toSafeDurationMs(input.durationMs);
+  const safeSignal =
+    typeof input.signal === "string" ? input.signal.slice(0, 64) : null;
+  const safeErrorCode =
+    typeof input.errorCode === "string" ? input.errorCode.slice(0, 128) : null;
+
   const row = await prisma.commandExecution.update({
     where: { id: input.executionId },
     data: {
       status: toDbExecutionStatus(input.status),
-      exitCode: input.exitCode,
-      signal: input.signal,
+      exitCode: safeExitCode,
+      signal: safeSignal,
       stdout: input.stdout,
       stderr: input.stderr,
       stdoutTruncated: input.stdoutTruncated,
       stderrTruncated: input.stderrTruncated,
-      durationMs: input.durationMs,
-      errorCode: input.errorCode,
+      durationMs: safeDurationMs,
+      errorCode: safeErrorCode,
       errorMessage: input.errorMessage,
       completedAt: new Date(),
       ...(input.status === "cancelled" ? { cancelledAt: new Date() } : {}),

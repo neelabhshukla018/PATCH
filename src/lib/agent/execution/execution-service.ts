@@ -451,6 +451,7 @@ export async function* executePreparedCommandStream(input: {
     notifyWaiter = null;
   };
 
+  let result: Awaited<ReturnType<typeof runManagedProcess>>;
   try {
     workspace = await provider.prepareWorkspace(ctx);
     const resolvedCwd = await resolveWorkspaceCwd(
@@ -471,11 +472,11 @@ export async function* executePreparedCommandStream(input: {
         pushEvent({ type: "stdout", executionId: execution.id, chunk, truncated }),
       onStderr: (chunk, truncated) =>
         pushEvent({ type: "stderr", executionId: execution.id, chunk, truncated }),
-    }).then((result) => {
+    }).then((processResult) => {
       finished = true;
       notifyWaiter?.();
       notifyWaiter = null;
-      return result;
+      return processResult;
     });
 
     while (!finished || queuedEvents.length > 0) {
@@ -489,36 +490,17 @@ export async function* executePreparedCommandStream(input: {
       });
     }
 
-    const result = await runPromise;
-    const finalized = await finalizeExecutionRecord({
-      executionId: execution.id,
-      status: result.status,
-      exitCode: result.exitCode,
-      signal: result.signal,
-      stdout: result.stdout,
-      stderr: result.stderr,
-      stdoutTruncated: result.stdoutTruncated,
-      stderrTruncated: result.stderrTruncated,
-      durationMs: result.durationMs,
-      errorCode: result.errorCode,
-      errorMessage: result.errorMessage,
-      metadata: {
-        materializedFileCount: workspace.fileCount,
-        materializedBytes: workspace.totalBytes,
-        skippedSensitiveCount: workspace.skippedSensitiveCount,
-        skippedLargeCount: workspace.skippedLargeCount,
-      },
-    });
-
-    await syncLinkedTaskAfterExecution(finalized);
-    yield { type: "done", execution: finalized };
-    return finalized;
+    result = await runPromise;
   } catch (error) {
     const message =
       error instanceof ExecutionError
         ? error.message
-        : "Unable to execute command in isolated workspace.";
+        : "Unable to prepare isolated workspace or launch command.";
     const code = error instanceof ExecutionError ? error.code : "INTERNAL_ERROR";
+    console.error(
+      "[execution/stream] Workspace/process error:",
+      error instanceof Error ? error.message : "unknown error"
+    );
 
     const finalized = await finalizeExecutionRecord({
       executionId: execution.id,
@@ -540,6 +522,72 @@ export async function* executePreparedCommandStream(input: {
   } finally {
     if (workspace) {
       await workspace.cleanup();
+    }
+  }
+
+  try {
+    const finalized = await finalizeExecutionRecord({
+      executionId: execution.id,
+      status: result.status,
+      exitCode: result.exitCode,
+      signal: result.signal,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      stdoutTruncated: result.stdoutTruncated,
+      stderrTruncated: result.stderrTruncated,
+      durationMs: result.durationMs,
+      errorCode: result.errorCode,
+      errorMessage: result.errorMessage,
+      metadata: {
+        materializedFileCount: workspace.fileCount,
+        materializedBytes: workspace.totalBytes,
+        skippedSensitiveCount: workspace.skippedSensitiveCount,
+        skippedLargeCount: workspace.skippedLargeCount,
+        ...(result.diagnostics ? { diagnostics: result.diagnostics } : {}),
+      },
+    });
+
+    await syncLinkedTaskAfterExecution(finalized);
+    yield { type: "done", execution: finalized };
+    return finalized;
+  } catch (persistError) {
+    const persistMsg =
+      persistError instanceof Error ? persistError.message : "unknown error";
+    console.error(
+      "[execution/stream] Failed to persist execution result:",
+      persistMsg
+    );
+    const fallbackErrorMessage =
+      result.errorMessage ??
+      "Command finished, but its result could not be persisted to execution history.";
+    const fallbackCode = result.errorCode ?? "PERSISTENCE_ERROR";
+
+    try {
+      const fallback = await finalizeExecutionRecord({
+        executionId: execution.id,
+        status: result.status === "completed" ? "completed" : "failed",
+        exitCode: null,
+        signal: null,
+        stdout: result.stdout,
+        stderr: result.stderr,
+        stdoutTruncated: result.stdoutTruncated,
+        stderrTruncated: result.stderrTruncated,
+        durationMs: result.durationMs,
+        errorCode: fallbackCode,
+        errorMessage: fallbackErrorMessage,
+      });
+      await syncLinkedTaskAfterExecution(fallback);
+      yield { type: "done", execution: fallback };
+      return fallback;
+    } catch {
+      yield {
+        type: "error",
+        executionId: execution.id,
+        code: "INTERNAL_ERROR",
+        message: fallbackErrorMessage,
+        status: 500,
+      };
+      throw new ExecutionError("INTERNAL_ERROR", fallbackErrorMessage, 500);
     }
   }
 }
@@ -598,7 +646,19 @@ export async function approveExecution(input: {
       409
     );
   }
-  return recordExecutionApproval(existing.id, input.userId);
+  try {
+    return await recordExecutionApproval(existing.id, input.userId);
+  } catch (error) {
+    console.error(
+      "[execution/approve] Failed to persist approval:",
+      error instanceof Error ? error.message : "unknown error"
+    );
+    throw new ExecutionError(
+      "INTERNAL_ERROR",
+      "Unable to persist command approval in execution history.",
+      500
+    );
+  }
 }
 
 /**

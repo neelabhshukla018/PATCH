@@ -6,34 +6,186 @@ import type { RuntimeProbeResult } from "@/lib/agent/execution/execution-types";
 
 const PROBE_TIMEOUT_MS = 3_000;
 
+export interface ShellFreeInvocationResult {
+  executable: string;
+  args: string[];
+  exists: boolean;
+  resolutionErrorCode?: "EXECUTABLE_NOT_FOUND" | "UNSUPPORTED_WINDOWS_SHIM";
+  resolutionErrorMessage?: string;
+}
+
+export interface ResolveInvocationOptions {
+  platform?: NodeJS.Platform;
+  execPath?: string;
+  env?: NodeJS.ProcessEnv;
+  existsSync?: (targetPath: string) => boolean;
+}
+
+function searchPathForExecutable(
+  command: string,
+  platform: NodeJS.Platform,
+  env: NodeJS.ProcessEnv,
+  existsSync: (targetPath: string) => boolean
+): string | null {
+  const pathValue = env.PATH ?? env.Path ?? "";
+  if (!pathValue) return null;
+
+  const separator = platform === "win32" ? ";" : ":";
+  const dirs = pathValue.split(separator).map((d) => d.trim()).filter(Boolean);
+
+  if (platform === "win32") {
+    // Prefer native executables over .cmd/.bat shims so shell: false stays safe
+    const extensions = [".exe", ".com", ".cmd", ".bat"];
+    for (const dir of dirs) {
+      for (const ext of extensions) {
+        const candidate = path.win32.join(dir, `${command}${ext}`);
+        if (existsSync(candidate)) {
+          return candidate;
+        }
+      }
+      const exact = path.win32.join(dir, command);
+      if (existsSync(exact)) {
+        return exact;
+      }
+    }
+    return null;
+  }
+
+  for (const dir of dirs) {
+    const candidate = path.posix.join(dir, command);
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function resolveWindowsNpmScript(
+  scriptName: "npm-cli.js" | "npx-cli.js",
+  execPath: string,
+  env: NodeJS.ProcessEnv,
+  existsSync: (targetPath: string) => boolean
+): string | null {
+  const nodeDir = path.win32.dirname(execPath);
+  const candidates: string[] = [
+    path.win32.join(nodeDir, "node_modules", "npm", "bin", scriptName),
+  ];
+
+  const pathValue = env.PATH ?? env.Path ?? "";
+  for (const dir of pathValue.split(";").map((d) => d.trim()).filter(Boolean)) {
+    const candidate = path.win32.join(dir, "node_modules", "npm", "bin", scriptName);
+    if (!candidates.includes(candidate)) {
+      candidates.push(candidate);
+    }
+  }
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 /**
- * Resolves a Windows npm/npx/pnpm/yarn shim to its JS CLI script so we can
- * invoke it cleanly via `process.execPath` with `shell: false` (avoiding
- * Node.js CVE-2024-27980 EINVAL errors on `.cmd` files).
+ * Resolves a command to a shell-free executable invocation.
+ * On Windows, resolves `npm` and `npx` to their JavaScript CLI entry points
+ * (`npm-cli.js` / `npx-cli.js`) invoked via `process.execPath` with `shell: false`,
+ * avoiding CVE-2024-27980 EINVAL errors on `.cmd` shims while verifying existence.
  */
 export function resolveShellFreeInvocation(
   command: string,
-  args: string[]
-): { executable: string; args: string[] } {
-  if (process.platform === "win32") {
-    const nodeDir = path.dirname(process.execPath);
-    if (command === "npm") {
-      const npmCli = path.join(nodeDir, "node_modules", "npm", "bin", "npm-cli.js");
-      if (fs.existsSync(npmCli)) {
-        return { executable: process.execPath, args: [npmCli, ...args] };
+  args: string[],
+  options?: ResolveInvocationOptions
+): ShellFreeInvocationResult {
+  const platform = options?.platform ?? process.platform;
+  const execPath = options?.execPath ?? process.execPath;
+  const env = options?.env ?? process.env;
+  const existsSync = options?.existsSync ?? fs.existsSync;
+  const normalizedCommand = command.trim().toLowerCase();
+
+  if (platform === "win32") {
+    if (normalizedCommand === "node") {
+      if (!existsSync(execPath)) {
+        return {
+          executable: execPath,
+          args,
+          exists: false,
+          resolutionErrorCode: "EXECUTABLE_NOT_FOUND",
+          resolutionErrorMessage:
+            'Node.js runtime executable could not be found on the execution host.',
+        };
       }
+      return { executable: execPath, args, exists: true };
     }
-    if (command === "npx") {
-      const npxCli = path.join(nodeDir, "node_modules", "npm", "bin", "npx-cli.js");
-      if (fs.existsSync(npxCli)) {
-        return { executable: process.execPath, args: [npxCli, ...args] };
+
+    if (normalizedCommand === "npm" || normalizedCommand === "npx") {
+      const cliScript = normalizedCommand === "npm" ? "npm-cli.js" : "npx-cli.js";
+      const cliPath = resolveWindowsNpmScript(cliScript, execPath, env, existsSync);
+      if (cliPath && existsSync(execPath)) {
+        return { executable: execPath, args: [cliPath, ...args], exists: true };
       }
+      return {
+        executable: normalizedCommand,
+        args,
+        exists: false,
+        resolutionErrorCode: "EXECUTABLE_NOT_FOUND",
+        resolutionErrorMessage: `Unable to locate "${normalizedCommand}" CLI entry point (${cliScript}) on the Windows execution host.`,
+      };
     }
-    if (command === "node") {
-      return { executable: process.execPath, args };
+
+    const found = searchPathForExecutable(normalizedCommand, platform, env, existsSync);
+    if (!found) {
+      return {
+        executable: normalizedCommand,
+        args,
+        exists: false,
+        resolutionErrorCode: "EXECUTABLE_NOT_FOUND",
+        resolutionErrorMessage: `Executable "${normalizedCommand}" is not installed on the execution host.`,
+      };
     }
+
+    const lowerFound = found.toLowerCase();
+    if (lowerFound.endsWith(".cmd") || lowerFound.endsWith(".bat")) {
+      return {
+        executable: found,
+        args,
+        exists: true,
+        resolutionErrorCode: "UNSUPPORTED_WINDOWS_SHIM",
+        resolutionErrorMessage: `Executable "${normalizedCommand}" resolves to a Windows batch shim (${path.win32.basename(found)}) which cannot be safely launched with shell: false.`,
+      };
+    }
+
+    return { executable: found, args, exists: true };
   }
-  return { executable: command, args };
+
+  if (normalizedCommand === "node") {
+    return {
+      executable: execPath,
+      args,
+      exists: existsSync(execPath),
+      ...(existsSync(execPath)
+        ? {}
+        : {
+            resolutionErrorCode: "EXECUTABLE_NOT_FOUND" as const,
+            resolutionErrorMessage:
+              "Node.js runtime executable could not be found on the execution host.",
+          }),
+    };
+  }
+
+  const found = searchPathForExecutable(normalizedCommand, platform, env, existsSync);
+  if (found) {
+    return { executable: found, args, exists: true };
+  }
+
+  return {
+    executable: normalizedCommand,
+    args,
+    exists: false,
+    resolutionErrorCode: "EXECUTABLE_NOT_FOUND",
+    resolutionErrorMessage: `Executable "${normalizedCommand}" is not installed on the execution host.`,
+  };
 }
 
 function probeBinary(
@@ -43,6 +195,10 @@ function probeBinary(
   return new Promise((resolve) => {
     try {
       const target = resolveShellFreeInvocation(name, args);
+      if (!target.exists || target.resolutionErrorCode) {
+        resolve({ name, available: false, version: null });
+        return;
+      }
       execFile(
         target.executable,
         target.args,

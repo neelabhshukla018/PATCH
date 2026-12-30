@@ -578,3 +578,351 @@ test("API auth & agent tool registry: rejects unauthenticated calls and register
     "list_execution_history",
   ]);
 });
+
+test("Windows executable resolution: resolves npm/npx CLI scripts safely and detects missing binaries or .cmd shims", () => {
+  const loader = createTsLoader({ "server-only": {} });
+  const { resolveShellFreeInvocation } = loader.load(
+    "src/lib/agent/execution/environment-detector.ts"
+  );
+
+  const fakeNode = "C:\\Program Files\\nodejs\\node.exe";
+  const fakeNpmCli = "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js";
+  const fakeNpxCli = "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npx-cli.js";
+  const existing = new Set([fakeNode, fakeNpmCli, fakeNpxCli]);
+
+  const npmRes = resolveShellFreeInvocation("npm", ["--version"], {
+    platform: "win32",
+    execPath: fakeNode,
+    env: {},
+    existsSync: (p) => existing.has(p),
+  });
+  assert.equal(npmRes.exists, true);
+  assert.equal(npmRes.executable, fakeNode);
+  assert.deepEqual(npmRes.args, [fakeNpmCli, "--version"]);
+  assert.equal(npmRes.resolutionErrorCode, undefined);
+
+  const npxRes = resolveShellFreeInvocation("npx", ["prisma", "validate"], {
+    platform: "win32",
+    execPath: fakeNode,
+    env: {},
+    existsSync: (p) => existing.has(p),
+  });
+  assert.equal(npxRes.exists, true);
+  assert.equal(npxRes.executable, fakeNode);
+  assert.deepEqual(npxRes.args, [fakeNpxCli, "prisma", "validate"]);
+
+  const nodeRes = resolveShellFreeInvocation("node", ["--version"], {
+    platform: "win32",
+    execPath: fakeNode,
+    env: {},
+    existsSync: (p) => existing.has(p),
+  });
+  assert.equal(nodeRes.exists, true);
+  assert.equal(nodeRes.executable, fakeNode);
+  assert.deepEqual(nodeRes.args, ["--version"]);
+
+  // Missing npm CLI returns structured EXECUTABLE_NOT_FOUND instead of spawning raw "npm"
+  const missingNpm = resolveShellFreeInvocation("npm", ["--version"], {
+    platform: "win32",
+    execPath: fakeNode,
+    env: {},
+    existsSync: (p) => p === fakeNode,
+  });
+  assert.equal(missingNpm.exists, false);
+  assert.equal(missingNpm.resolutionErrorCode, "EXECUTABLE_NOT_FOUND");
+
+  // Unwrapped .cmd shim is rejected for shell: false safety
+  const cmdShim = resolveShellFreeInvocation("pnpm", ["--version"], {
+    platform: "win32",
+    execPath: fakeNode,
+    env: { PATH: "C:\\tools" },
+    existsSync: (p) => p === "C:\\tools\\pnpm.cmd",
+  });
+  assert.equal(cmdShim.resolutionErrorCode, "UNSUPPORTED_WINDOWS_SHIM");
+});
+
+test("integer overflow & OS error normalization: prevents PostgreSQL INTEGER overflow for 4294963238 / -4058", async () => {
+  const store = createInMemoryPrisma();
+  const projectId = crypto.randomUUID();
+  const userId = crypto.randomUUID();
+
+  // Enforce PostgreSQL signed 32-bit INTEGER bounds on the mock DB update
+  const origUpdate = store.client.commandExecution.update;
+  store.client.commandExecution.update = async (args) => {
+    for (const field of ["exitCode", "durationMs", "timeoutMs"]) {
+      const val = args.data[field];
+      if (val !== undefined && val !== null) {
+        if (!Number.isInteger(val) || val < -2147483648 || val > 2147483647) {
+          throw new Error(
+            `Value out of range for the type: value "${val}" is out of range for type integer`
+          );
+        }
+      }
+    }
+    return origUpdate(args);
+  };
+
+  const loader = createTsLoader({
+    "server-only": {},
+    "@/lib/prisma": { prisma: store.client },
+  });
+  const {
+    normalizeProcessExitCode,
+    toSafePgInteger,
+    toSafeDurationMs,
+  } = loader.load("src/lib/agent/execution/process-manager.ts");
+  const { createExecutionRecord, finalizeExecutionRecord } = loader.load(
+    "src/lib/agent/execution/execution-history.ts"
+  );
+
+  // Windows wrapped unsigned 32-bit DWORD for libuv ENOENT (-4058)
+  const wrapped = normalizeProcessExitCode(4294963238, "win32");
+  assert.equal(wrapped.exitCode, null);
+  assert.equal(wrapped.rawExitCode, 4294963238);
+  assert.equal(wrapped.signedExitCode, -4058);
+  assert.equal(wrapped.osErrorCode, "ENOENT");
+  assert.equal(wrapped.wasOutOfRange, true);
+
+  // Direct negative OS error code
+  const neg = normalizeProcessExitCode(-4058, "win32");
+  assert.equal(neg.exitCode, -4058);
+  assert.equal(neg.osErrorCode, "ENOENT");
+
+  // Normal exit codes
+  assert.equal(normalizeProcessExitCode(0, "win32").exitCode, 0);
+  assert.equal(normalizeProcessExitCode(1, "win32").exitCode, 1);
+
+  // Boundary helpers
+  assert.equal(toSafePgInteger(4294963238), null);
+  assert.equal(toSafePgInteger(-2147483649), null);
+  assert.equal(toSafePgInteger(2147483647), 2147483647);
+  assert.equal(toSafeDurationMs(-10), 0);
+  assert.equal(toSafeDurationMs(999999999999), 2147483647);
+
+  // Persisting out-of-range exitCode through execution-history must NEVER throw
+  const created = await createExecutionRecord({
+    projectId,
+    userId,
+    source: "CREATED",
+    provider: "created-isolated",
+    command: "npm",
+    args: ["run", "build"],
+    displayCommand: "npm run build",
+    workingDirectory: ".",
+    riskLevel: "mutating",
+    status: "running",
+    requiresApproval: true,
+    timeoutMs: 30_000,
+  });
+
+  const finalized = await finalizeExecutionRecord({
+    executionId: created.id,
+    status: "failed",
+    exitCode: 4294963238, // deliberately raw overflow value
+    signal: null,
+    stdout: "",
+    stderr: "npm error code ENOENT",
+    stdoutTruncated: false,
+    stderrTruncated: false,
+    durationMs: 42,
+    errorCode: "OS_ENOENT",
+    errorMessage: "Process failed with OS error ENOENT (code -4058).",
+  });
+  assert.equal(finalized.exitCode, null);
+  assert.equal(finalized.status, "failed");
+  assert.equal(finalized.errorCode, "OS_ENOENT");
+  assert.equal(finalized.stderr, "npm error code ENOENT");
+});
+
+test("process-manager: handles missing executable (ENOENT) without throwing or faking success", async () => {
+  const loader = createTsLoader({ "server-only": {} });
+  const { runManagedProcess } = loader.load(
+    "src/lib/agent/execution/process-manager.ts"
+  );
+
+  const result = await runManagedProcess({
+    executionId: crypto.randomUUID(),
+    userId: crypto.randomUUID(),
+    command: "definitely-not-a-real-binary-patch-xyz",
+    args: ["--version"],
+    cwd: os.tmpdir(),
+    workspaceRoot: os.tmpdir(),
+    timeoutMs: 5_000,
+  });
+
+  assert.equal(result.status, "failed");
+  assert.equal(result.exitCode, null);
+  assert.equal(result.errorCode, "EXECUTABLE_NOT_FOUND");
+  assert.match(result.errorMessage ?? "", /not installed/i);
+});
+
+test("approval lifecycle & real npm execution: npm --version, npm run build (missing pkg & valid pkg), and DB failure handling", async () => {
+  const userId = crypto.randomUUID();
+  const projectId = crypto.randomUUID();
+  const store = createInMemoryPrisma();
+
+  // Enforce PostgreSQL INTEGER range on mock updates
+  const origUpdate = store.client.commandExecution.update;
+  store.client.commandExecution.update = async (args) => {
+    const val = args.data.exitCode;
+    if (val !== undefined && val !== null) {
+      if (!Number.isInteger(val) || val < -2147483648 || val > 2147483647) {
+        throw new Error(`Value out of range for the type: value "${val}" is out of range for type integer`);
+      }
+    }
+    return origUpdate(args);
+  };
+
+  store.projects.set(projectId, {
+    id: projectId,
+    userId,
+    source: "CREATED",
+    name: "Approval Test Project",
+    packageManager: "npm",
+    framework: "node",
+    primaryLanguage: "JavaScript",
+    defaultBranch: null,
+    selectedBranch: null,
+    fileTree: [],
+    githubInstallation: null,
+  });
+
+  const loader = createTsLoader({
+    "server-only": {},
+    "@/lib/prisma": { prisma: store.client },
+  });
+  const service = loader.load("src/lib/agent/execution/execution-service.ts");
+
+  // 1. npm --version succeeds
+  const npmVer = await service.createValidatedExecution({
+    userId,
+    projectId,
+    command: "npm",
+    args: ["--version"],
+  });
+  const npmVerDone = await service.executePreparedCommand({
+    userId,
+    projectId,
+    executionId: npmVer.execution.id,
+  });
+  assert.equal(npmVerDone.status, "completed");
+  assert.equal(npmVerDone.exitCode, 0);
+  assert.match(npmVerDone.stdout.trim(), /^\d+\.\d+/);
+
+  // 2. npm run build WITHOUT package.json -> awaiting_approval -> approve -> FAILED (NO Prisma overflow!)
+  const missingPkgBuild = await service.createValidatedExecution({
+    userId,
+    projectId,
+    command: "npm",
+    args: ["run", "build"],
+  });
+  assert.equal(missingPkgBuild.execution.status, "awaiting_approval");
+  const approvedMissing = await service.approveExecution({
+    userId,
+    projectId,
+    executionId: missingPkgBuild.execution.id,
+  });
+  assert.ok(approvedMissing.approvedAt);
+  const missingDone = await service.executePreparedCommand({
+    userId,
+    projectId,
+    executionId: approvedMissing.id,
+  });
+  assert.equal(missingDone.status, "failed");
+  assert.equal(missingDone.exitCode, process.platform === "win32" ? null : missingDone.exitCode);
+  assert.match(missingDone.stderr, /ENOENT|package\.json/i);
+  assert.equal(
+    missingDone.errorMessage?.includes("Unable to execute command in isolated workspace"),
+    false
+  );
+
+  // 3. npm run build WITH valid package.json -> awaiting_approval -> approve -> COMPLETED
+  store.projectFiles.set("pkg", {
+    projectId,
+    path: "package.json",
+    content: JSON.stringify({
+      name: "approval-test-project",
+      version: "1.0.0",
+      scripts: { build: "node -e \"console.log('BUILD_OK')\"" },
+    }),
+    size: 120,
+  });
+  const validBuild = await service.createValidatedExecution({
+    userId,
+    projectId,
+    command: "npm",
+    args: ["run", "build"],
+  });
+  assert.equal(validBuild.execution.status, "awaiting_approval");
+  const approvedValid = await service.approveExecution({
+    userId,
+    projectId,
+    executionId: validBuild.execution.id,
+  });
+  const validDone = await service.executePreparedCommand({
+    userId,
+    projectId,
+    executionId: approvedValid.id,
+  });
+  assert.equal(validDone.status, "completed");
+  assert.equal(validDone.exitCode, 0);
+  assert.match(validDone.stdout, /BUILD_OK/);
+
+  // 4. Approval DB failure returns error and never misleading success
+  const failApproval = await service.createValidatedExecution({
+    userId,
+    projectId,
+    command: "npm",
+    args: ["run", "build"],
+  });
+  const prevUpdate = store.client.commandExecution.update;
+  store.client.commandExecution.update = async () => {
+    throw new Error("Simulated DB failure during approval");
+  };
+  await assert.rejects(
+    () =>
+      service.approveExecution({
+        userId,
+        projectId,
+        executionId: failApproval.execution.id,
+      }),
+    /Unable to persist command approval/i
+  );
+  store.client.commandExecution.update = prevUpdate;
+
+  // Also verify approve HTTP route returns 500 on DB failure (not 200)
+  const routeLoader = createTsLoader({
+    "server-only": {},
+    "@/lib/prisma": {
+      prisma: {
+        ...store.client,
+        commandExecution: {
+          ...store.client.commandExecution,
+          update: async () => {
+            throw new Error("DB down");
+          },
+        },
+      },
+    },
+    "@/lib/session": { getServerSession: async () => ({ user: { id: userId } }) },
+  });
+  const approveRoute = routeLoader.load(
+    "src/app/api/projects/[projectId]/execution/[executionId]/approve/route.ts"
+  );
+  const res = await approveRoute.POST(
+    new Request(
+      `http://localhost/api/projects/${projectId}/execution/${failApproval.execution.id}/approve`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmApproval: true, stream: true }),
+      }
+    ),
+    { params: Promise.resolve({ projectId, executionId: failApproval.execution.id }) }
+  );
+  assert.equal(res.status, 500);
+
+  // History contains all records
+  const hist = await service.getProjectExecutionHistory({ userId, projectId });
+  assert.equal(hist.total, 4);
+});
