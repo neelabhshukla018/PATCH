@@ -157,14 +157,14 @@ export function FinalCta({ onOpenAuth }: FinalCtaProps) {
             <button
               type="button"
               onClick={() => onOpenAuth("start")}
-              className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#111110] px-7 py-3.5 text-[14px] font-medium text-[#faf9f6] shadow-[0_14px_30px_-12px_rgba(17,17,16,0.45)] transition-all hover:bg-[#242422] sm:w-auto"
+              className="group inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#111110] px-7 py-3.5 text-[14px] font-medium text-[#faf9f6] shadow-[0_14px_30px_-12px_rgba(17,17,16,0.45)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#242422] hover:shadow-[0_20px_38px_-12px_rgba(17,17,16,0.55)] active:translate-y-0 active:scale-[0.98] sm:w-auto"
             >
               Get started free
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5" />
             </button>
             <a
               href="#product"
-              className="inline-flex w-full items-center justify-center rounded-full border border-[#e2e0d8] bg-white px-7 py-3.5 text-[14px] font-medium text-[#111110] pill-shadow transition-colors hover:bg-[#f6f5f1] sm:w-auto"
+              className="inline-flex w-full cursor-pointer items-center justify-center rounded-full border border-[#e2e0d8] bg-white px-7 py-3.5 text-[14px] font-medium text-[#111110] pill-shadow transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#d3d0c6] hover:bg-[#f6f5f1] active:translate-y-0 active:scale-[0.98] sm:w-auto"
             >
               Explore Patch°
             </a>

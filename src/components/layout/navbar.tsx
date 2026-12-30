@@ -82,7 +82,7 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
             type="button"
             onClick={() => onOpenAuth("signin")}
             className={cn(
-              "rounded-full px-4 py-2 text-[13px] font-medium transition-colors hover:text-[#111110]",
+              "cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium transition-all duration-300 ease-out hover:bg-[#111110]/5 hover:text-[#111110] active:scale-[0.98]",
               scrolled ? "text-[#5c5b55]" : "text-[#111110]/85"
             )}
           >
@@ -91,10 +91,10 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
           <button
             type="button"
             onClick={() => onOpenAuth("start")}
-            className="group inline-flex items-center gap-1.5 rounded-full bg-[#111110] px-5 py-2.5 text-[13px] font-medium text-[#faf9f6] shadow-[0_8px_20px_-8px_rgba(17,17,16,0.45)] transition-all duration-200 hover:bg-[#242422] hover:shadow-[0_12px_24px_-8px_rgba(17,17,16,0.5)]"
+            className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#111110] px-5 py-2.5 text-[13px] font-medium text-[#faf9f6] shadow-[0_8px_20px_-8px_rgba(17,17,16,0.45)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#242422] hover:shadow-[0_14px_28px_-8px_rgba(17,17,16,0.52)] active:translate-y-0 active:scale-[0.98]"
           >
             Sign Up
-            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </button>
         </div>
 
@@ -139,7 +139,7 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                     setMobileOpen(false);
                     onOpenAuth("signin");
                   }}
-                  className="rounded-full border border-[#e2e0d8] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#111110] transition-colors hover:bg-[#f3f2ed]"
+                  className="cursor-pointer rounded-full border border-[#e2e0d8] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[#111110] transition-all duration-300 ease-out hover:bg-[#f3f2ed] active:scale-[0.98]"
                 >
                   Sign In
                 </button>
@@ -149,10 +149,10 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                     setMobileOpen(false);
                     onOpenAuth("start");
                   }}
-                  className="inline-flex items-center justify-center gap-1 rounded-full bg-[#111110] px-4 py-2.5 text-[13.5px] font-medium text-[#faf9f6] transition-colors hover:bg-[#242422]"
+                  className="group inline-flex cursor-pointer items-center justify-center gap-1 rounded-full bg-[#111110] px-4 py-2.5 text-[13.5px] font-medium text-[#faf9f6] transition-all duration-300 ease-out hover:bg-[#242422] active:scale-[0.98]"
                 >
                   Sign Up
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </button>
               </div>
             </div>

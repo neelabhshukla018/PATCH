@@ -295,16 +295,16 @@ export function Hero({ onOpenAuth }: HeroProps) {
             <button
               type="button"
               onClick={() => onOpenAuth?.("start")}
-              className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#111110] px-7 py-3.5 text-[14px] font-medium text-[#faf9f6] shadow-[0_14px_30px_-12px_rgba(17,17,16,0.5)] transition-all duration-200 hover:bg-[#242422] hover:shadow-[0_18px_36px_-12px_rgba(17,17,16,0.55)] sm:w-auto"
+              className="group inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#111110] px-7 py-3.5 text-[14px] font-medium text-[#faf9f6] shadow-[0_14px_30px_-12px_rgba(17,17,16,0.5)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#242422] hover:shadow-[0_20px_38px_-12px_rgba(17,17,16,0.58)] active:translate-y-0 active:scale-[0.98] sm:w-auto"
             >
               Get Started
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5" />
             </button>
 
             <button
               type="button"
               onClick={() => setReelOpen(true)}
-              className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-[#e4e2da] bg-white px-6 py-3.5 text-[14px] font-medium text-[#111110] pill-shadow transition-all duration-200 hover:border-[#d3d0c6] hover:bg-[#f7f6f2] sm:w-auto"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#e4e2da] bg-white px-6 py-3.5 text-[14px] font-medium text-[#111110] pill-shadow transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-[#d3d0c6] hover:bg-[#f7f6f2] active:translate-y-0 active:scale-[0.98] sm:w-auto"
             >
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#111110] text-white">
                 <Play className="ml-0.5 h-2.5 w-2.5 fill-current" />

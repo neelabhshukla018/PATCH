@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { CheckCircle2, FileCode2, GitBranch, Terminal } from "lucide-react";
+import { CheckCircle2, FileCode2, Terminal } from "lucide-react";
 import { PatchLogo } from "@/components/ui/patch-logo";
 import { CloudShader } from "@/components/ui/cloud-shader";
 import { MacTrafficLights } from "@/components/ui/mac-window-frame";
@@ -111,14 +111,10 @@ export function AuthShowcase() {
         >
           <PatchLogo size="sm" variant="dark" />
         </Link>
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/70 px-3 py-1 font-mono text-[11px] font-medium text-[#2c2b27] backdrop-blur-md pill-shadow">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#4f7e21]" />
-          Calm workspace
-        </span>
       </div>
 
       {/* Center Editorial Headline + Floating macOS Diff Window */}
-      <div className="relative z-10 my-8 flex flex-col gap-7">
+      <div className="relative z-10 my-auto flex flex-col gap-7 py-8">
         <div className="max-w-md space-y-3">
           <h2 className="font-serif text-[38px] font-normal leading-[1.03] tracking-[-0.025em] text-[#111110] xl:text-[44px]">
             Less chaos.
@@ -214,17 +210,6 @@ export function AuthShowcase() {
             </button>
           ))}
         </div>
-      </div>
-
-      {/* Bottom meta strip */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#111110]/10 pt-5 text-[12px] text-[#5c5b55]">
-        <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
-          <GitBranch className="h-3.5 w-3.5 text-[#111110]" />
-          {active.branch}
-        </span>
-        <span className="rounded-full bg-[#ddf272]/90 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-[#2b3407]">
-          Protected by Better Auth
-        </span>
       </div>
     </div>
   );
