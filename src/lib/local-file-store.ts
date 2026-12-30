@@ -22,13 +22,29 @@ export type LocalFileReadResponse =
     }
   | { status: "error"; error: string };
 
+interface FileSystemWritableStreamLike {
+  write(data: string): Promise<void>;
+  close(): Promise<void>;
+}
+
+interface FileSystemFileHandleWithWrite {
+  getFile(): Promise<File>;
+  createWritable?: () => Promise<FileSystemWritableStreamLike>;
+}
+
 interface FileSystemDirectoryHandleWithRead extends FileSystemDirectoryHandleLike {
   getDirectoryHandle(
-    name: string
+    name: string,
+    options?: { create?: boolean }
   ): Promise<FileSystemDirectoryHandleWithRead>;
-  getFileHandle(name: string): Promise<{
-    getFile(): Promise<File>;
-  }>;
+  getFileHandle(
+    name: string,
+    options?: { create?: boolean }
+  ): Promise<FileSystemFileHandleWithWrite>;
+  removeEntry?: (
+    name: string,
+    options?: { recursive?: boolean }
+  ) => Promise<void>;
   requestPermission?: (descriptor?: {
     mode?: "read" | "readwrite";
   }) => Promise<PermissionState>;
@@ -426,6 +442,295 @@ export async function readLocalProjectFile(
     return {
       status: "error",
       error: `Unable to read "${filePath}" from your local folder.`,
+    };
+  }
+}
+
+export type LocalWriteResult<T = void> =
+  | { status: "ok"; data: T }
+  | { status: "needs_reconnect"; hasSavedHandle: boolean; folderName?: string }
+  | { status: "error"; error: string };
+
+function normalizeLocalPath(raw: string): string | null {
+  const normalized = raw
+    .replace(/\\/g, "/")
+    .replace(/^\/+|\/+$/g, "")
+    .replace(/\/+/g, "/")
+    .trim();
+  if (!normalized || normalized.length > 500) return null;
+  const parts = normalized.split("/");
+  for (const part of parts) {
+    if (!part || part === "." || part === "..") return null;
+  }
+  return parts.join("/");
+}
+
+async function resolveWritableHandle(
+  projectId: string
+): Promise<LocalWriteResult<FileSystemDirectoryHandleWithRead>> {
+  let source = memoryStore.get(projectId);
+
+  if (!source) {
+    const persisted = await loadPersistedHandle(projectId);
+    if (!persisted) {
+      return { status: "needs_reconnect", hasSavedHandle: false };
+    }
+    source = {
+      kind: "handle",
+      handle: persisted,
+      folderName: persisted.name,
+    };
+    memoryStore.set(projectId, source);
+  }
+
+  if (source.kind === "files") {
+    return {
+      status: "error",
+      error:
+        "Editing local files requires the File System Access API (showDirectoryPicker). Enable brave://flags/#file-system-access-api in Brave or use Chrome/Edge/Arc, then reconnect the folder.",
+    };
+  }
+
+  try {
+    const currentPermission = source.handle.queryPermission
+      ? await source.handle.queryPermission({ mode: "readwrite" })
+      : "prompt";
+
+    if (currentPermission !== "granted") {
+      if (!source.handle.requestPermission) {
+        return {
+          status: "error",
+          error: "Browser does not support write permission requests for this folder.",
+        };
+      }
+      const nextPermission = await source.handle.requestPermission({
+        mode: "readwrite",
+      });
+      if (nextPermission !== "granted") {
+        return {
+          status: "error",
+          error:
+            "Write permission was denied. Allow edit access when prompted to save changes to disk.",
+        };
+      }
+    }
+
+    return { status: "ok", data: source.handle };
+  } catch {
+    return {
+      status: "needs_reconnect",
+      hasSavedHandle: true,
+      folderName: source.folderName,
+    };
+  }
+}
+
+export async function writeLocalProjectFile(
+  projectId: string,
+  rawPath: string,
+  content: string
+): Promise<LocalWriteResult<LocalFileResult>> {
+  const filePath = normalizeLocalPath(rawPath);
+  if (!filePath) {
+    return { status: "error", error: "Invalid file path." };
+  }
+
+  const fileName = filePath.split("/").pop() || filePath;
+  if (isSensitiveFileName(fileName)) {
+    return {
+      status: "error",
+      error: "Writing sensitive files (.env, private keys) is blocked for security.",
+    };
+  }
+
+  const size = new TextEncoder().encode(content).length;
+  if (size > MAX_PREVIEW_BYTES) {
+    return {
+      status: "error",
+      error: "File exceeds the 512 KB inline save limit.",
+    };
+  }
+
+  const handleResult = await resolveWritableHandle(projectId);
+  if (handleResult.status !== "ok") return handleResult;
+
+  try {
+    const parts = filePath.split("/");
+    let currentDir = handleResult.data;
+    for (let i = 0; i < parts.length - 1; i++) {
+      currentDir = await currentDir.getDirectoryHandle(parts[i], {
+        create: true,
+      });
+    }
+
+    const fileHandle = await currentDir.getFileHandle(parts[parts.length - 1], {
+      create: true,
+    });
+
+    if (!fileHandle.createWritable) {
+      return {
+        status: "error",
+        error: "Your browser does not support writing files via createWritable().",
+      };
+    }
+
+    const writable = await fileHandle.createWritable();
+    await writable.write(content);
+    await writable.close();
+
+    return {
+      status: "ok",
+      data: {
+        path: filePath,
+        content,
+        size,
+        isBinary: false,
+        truncated: false,
+      },
+    };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "NotAllowedError") {
+      return {
+        status: "error",
+        error: "Write permission was denied for this file.",
+      };
+    }
+    return {
+      status: "error",
+      error:
+        err instanceof Error && err.message
+          ? `Unable to save "${filePath}": ${err.message}`
+          : `Unable to save "${filePath}" to disk.`,
+    };
+  }
+}
+
+export async function createLocalProjectEntry(
+  projectId: string,
+  rawPath: string,
+  type: "file" | "dir"
+): Promise<LocalWriteResult<{ createdPath: string; file?: LocalFileResult }>> {
+  const targetPath = normalizeLocalPath(rawPath);
+  if (!targetPath) {
+    return {
+      status: "error",
+      error: "Please enter a valid relative file or folder path.",
+    };
+  }
+
+  const entryName = targetPath.split("/").pop() || targetPath;
+  if (type === "file" && isSensitiveFileName(entryName)) {
+    return {
+      status: "error",
+      error: "Creating sensitive files (.env, private keys) is blocked for security.",
+    };
+  }
+
+  const handleResult = await resolveWritableHandle(projectId);
+  if (handleResult.status !== "ok") return handleResult;
+
+  try {
+    const parts = targetPath.split("/");
+    let currentDir = handleResult.data;
+
+    if (type === "dir") {
+      for (const seg of parts) {
+        currentDir = await currentDir.getDirectoryHandle(seg, { create: true });
+      }
+      return { status: "ok", data: { createdPath: targetPath } };
+    }
+
+    for (let i = 0; i < parts.length - 1; i++) {
+      currentDir = await currentDir.getDirectoryHandle(parts[i], {
+        create: true,
+      });
+    }
+
+    const fileHandle = await currentDir.getFileHandle(parts[parts.length - 1], {
+      create: true,
+    });
+    const existingFile = await fileHandle.getFile();
+    const content = await existingFile.text();
+    const size = existingFile.size;
+
+    return {
+      status: "ok",
+      data: {
+        createdPath: targetPath,
+        file: {
+          path: targetPath,
+          content,
+          size,
+          isBinary: false,
+          truncated: false,
+        },
+      },
+    };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "NotAllowedError") {
+      return {
+        status: "error",
+        error: "Write permission was denied for this folder.",
+      };
+    }
+    return {
+      status: "error",
+      error:
+        err instanceof Error && err.message
+          ? `Unable to create "${targetPath}": ${err.message}`
+          : `Unable to create "${targetPath}".`,
+    };
+  }
+}
+
+export async function deleteLocalProjectEntry(
+  projectId: string,
+  rawPath: string,
+  type: "file" | "dir"
+): Promise<LocalWriteResult<{ deletedPath: string }>> {
+  const targetPath = normalizeLocalPath(rawPath);
+  if (!targetPath) {
+    return { status: "error", error: "Invalid path." };
+  }
+
+  const handleResult = await resolveWritableHandle(projectId);
+  if (handleResult.status !== "ok") return handleResult;
+
+  try {
+    const parts = targetPath.split("/");
+    let parentDir = handleResult.data;
+    for (let i = 0; i < parts.length - 1; i++) {
+      parentDir = await parentDir.getDirectoryHandle(parts[i]);
+    }
+
+    if (!parentDir.removeEntry) {
+      return {
+        status: "error",
+        error: "Your browser does not support deleting entries via removeEntry().",
+      };
+    }
+
+    await parentDir.removeEntry(parts[parts.length - 1], {
+      recursive: type === "dir",
+    });
+
+    return { status: "ok", data: { deletedPath: targetPath } };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "NotFoundError") {
+      return { status: "ok", data: { deletedPath: targetPath } };
+    }
+    if (err instanceof DOMException && err.name === "NotAllowedError") {
+      return {
+        status: "error",
+        error: "Write permission was denied for this folder.",
+      };
+    }
+    return {
+      status: "error",
+      error:
+        err instanceof Error && err.message
+          ? `Unable to delete "${targetPath}": ${err.message}`
+          : `Unable to delete "${targetPath}".`,
     };
   }
 }

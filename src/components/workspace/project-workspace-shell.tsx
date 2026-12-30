@@ -32,10 +32,13 @@ import {
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
 import {
+  createLocalProjectEntry,
+  deleteLocalProjectEntry,
   readLocalProjectFile,
   requestSavedLocalHandlePermission,
   setLocalProjectFiles,
   setLocalProjectHandle,
+  writeLocalProjectFile,
 } from "@/lib/local-file-store";
 import {
   classifyDirectoryPickerError,
@@ -133,7 +136,7 @@ export function ProjectWorkspaceShell({
   user,
   project,
 }: ProjectWorkspaceShellProps) {
-  const isEditable = project.source === "CREATED";
+  const isEditable = project.source === "CREATED" || project.source === "LOCAL";
   const [entries, setEntries] = useState<FileTreeNode[]>(
     () => project.fileTree ?? []
   );
@@ -451,6 +454,77 @@ export function ProjectWorkspaceShell({
     setCreatingBusy(true);
     setTreeError(null);
     try {
+      if (project.source === "LOCAL") {
+        const result = await createLocalProjectEntry(
+          project.id,
+          raw,
+          creatingMode
+        );
+        if (result.status === "needs_reconnect") {
+          setTreeError("Reconnect your local folder first to create files or folders.");
+          setLocalReconnect({
+            needed: true,
+            hasSavedHandle: result.hasSavedHandle,
+            folderName: result.folderName,
+          });
+          return;
+        }
+        if (result.status !== "ok") {
+          setTreeError(result.error);
+          return;
+        }
+
+        const createdPath = result.data.createdPath;
+        const parts = createdPath.split("/");
+        setEntries((prev) => {
+          const map = new Map(prev.map((n) => [n.path, n]));
+          for (let i = 1; i < parts.length; i++) {
+            const p = parts.slice(0, i).join("/");
+            if (!map.has(p)) {
+              map.set(p, {
+                path: p,
+                name: p.split("/").pop() || p,
+                type: "dir",
+              });
+            }
+          }
+          map.set(createdPath, {
+            path: createdPath,
+            name: createdPath.split("/").pop() || createdPath,
+            type: creatingMode,
+            ...(creatingMode === "file" ? { size: result.data.file?.size ?? 0 } : {}),
+          });
+          return Array.from(map.values()).sort((a, b) =>
+            a.path.localeCompare(b.path)
+          );
+        });
+
+        setExpandedDirs((prev) => {
+          const next = new Set(prev);
+          for (let i = 1; i < parts.length; i++) {
+            next.add(parts.slice(0, i).join("/"));
+          }
+          if (creatingMode === "dir") next.add(createdPath);
+          return next;
+        });
+
+        if (creatingMode === "file" && result.data.file) {
+          setFileCache((prev) => ({
+            ...prev,
+            [createdPath]: result.data.file as LoadedFile,
+          }));
+          setOpenTabs((prev) =>
+            prev.includes(createdPath) ? prev : [...prev, createdPath]
+          );
+          setActiveTab(createdPath);
+          setFileError(null);
+        }
+
+        setCreatingMode(null);
+        setCreatingPath("");
+        return;
+      }
+
       const res = await fetch(`/api/projects/${project.id}/file`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -519,6 +593,38 @@ export function ProjectWorkspaceShell({
     setSavingPath(filePath);
     setFileError(null);
     try {
+      if (project.source === "LOCAL") {
+        const result = await writeLocalProjectFile(
+          project.id,
+          filePath,
+          nextContent
+        );
+        if (result.status === "needs_reconnect") {
+          setLocalReconnect({
+            needed: true,
+            hasSavedHandle: result.hasSavedHandle,
+            folderName: result.folderName,
+          });
+          return;
+        }
+        if (result.status !== "ok") {
+          setFileError(result.error);
+          return;
+        }
+
+        setFileCache((prev) => ({ ...prev, [filePath]: result.data }));
+        setDrafts((prev) => {
+          const copy = { ...prev };
+          delete copy[filePath];
+          return copy;
+        });
+        setSavedNotice(filePath);
+        window.setTimeout(() => {
+          setSavedNotice((curr) => (curr === filePath ? null : curr));
+        }, 1800);
+        return;
+      }
+
       const res = await fetch(`/api/projects/${project.id}/file`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -566,6 +672,54 @@ export function ProjectWorkspaceShell({
     setDeletingPath(targetPath);
     setTreeError(null);
     try {
+      const matchesDeleted = (p: string) =>
+        p === targetPath || (type === "dir" && p.startsWith(`${targetPath}/`));
+
+      if (project.source === "LOCAL") {
+        const result = await deleteLocalProjectEntry(
+          project.id,
+          targetPath,
+          type
+        );
+        if (result.status === "needs_reconnect") {
+          setTreeError("Reconnect your local folder first to delete entries.");
+          setLocalReconnect({
+            needed: true,
+            hasSavedHandle: result.hasSavedHandle,
+            folderName: result.folderName,
+          });
+          return;
+        }
+        if (result.status !== "ok") {
+          setTreeError(result.error);
+          return;
+        }
+
+        setEntries((prev) => prev.filter((n) => !matchesDeleted(n.path)));
+        setOpenTabs((prev) => {
+          const next = prev.filter((p) => !matchesDeleted(p));
+          if (activeTab !== "__overview__" && matchesDeleted(activeTab)) {
+            setActiveTab(next.length > 0 ? next[next.length - 1] : "__overview__");
+          }
+          return next;
+        });
+        setFileCache((prev) => {
+          const copy = { ...prev };
+          for (const key of Object.keys(copy)) {
+            if (matchesDeleted(key)) delete copy[key];
+          }
+          return copy;
+        });
+        setDrafts((prev) => {
+          const copy = { ...prev };
+          for (const key of Object.keys(copy)) {
+            if (matchesDeleted(key)) delete copy[key];
+          }
+          return copy;
+        });
+        return;
+      }
+
       const params = new URLSearchParams({ path: targetPath, type });
       const res = await fetch(
         `/api/projects/${project.id}/file?${params.toString()}`,
@@ -582,8 +736,6 @@ export function ProjectWorkspaceShell({
       }
 
       setEntries(data.fileTree);
-      const matchesDeleted = (p: string) =>
-        p === targetPath || (type === "dir" && p.startsWith(`${targetPath}/`));
 
       setOpenTabs((prev) => {
         const next = prev.filter((p) => !matchesDeleted(p));
