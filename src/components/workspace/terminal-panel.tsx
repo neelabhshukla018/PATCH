@@ -5,15 +5,22 @@ import {
   CheckCircle2,
   Clock,
   Eraser,
+  FlaskConical,
   Loader2,
+  Lock,
   Play,
   RefreshCw,
   ShieldAlert,
-  ShieldCheck,
   Square,
   Terminal,
   XCircle,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ExplorerFileIcon,
+  LanguageIcon,
+  PackageManagerIcon,
+} from "@/components/workspace/file-icons";
 import { parseStructuredCommandInput } from "@/lib/agent/execution/command-policy";
 import type {
   CommandExecutionDetailDTO,
@@ -54,6 +61,81 @@ function formatDuration(ms: number | null | undefined): string {
   return `${(ms / 1000).toFixed(2)}s`;
 }
 
+function formatRuntimeVersion(version: string | null | undefined): string {
+  if (!version) return "";
+  return version
+    .trim()
+    .replace(/^git\s+version\s+/i, "")
+    .replace(/^python\s+/i, "")
+    .replace(/^node\s+/i, "")
+    .replace(/^v(?=\d)/i, "")
+    .replace(/\.windows\.\d+$/i, "");
+}
+
+function RuntimeBrandIcon({
+  name,
+  className = "h-3.5 w-3.5 shrink-0",
+}: {
+  name: string;
+  className?: string;
+}) {
+  const key = name.trim().toLowerCase();
+
+  if (key === "node" || key === "node.js" || key === "nodejs") {
+    return <LanguageIcon language="node" className={className} />;
+  }
+  if (key === "npm" || key === "pnpm" || key === "yarn" || key === "bun") {
+    return <PackageManagerIcon manager={key} className={className} />;
+  }
+  if (key === "git") {
+    return <ExplorerFileIcon name=".gitignore" className={className} />;
+  }
+  if (key === "python" || key === "python3" || key === "py") {
+    return <LanguageIcon language="python" className={className} />;
+  }
+  if (key === "prisma") {
+    return <ExplorerFileIcon name="schema.prisma" className={className} />;
+  }
+  if (key === "eslint") {
+    return <ExplorerFileIcon name="eslint.config.mjs" className={className} />;
+  }
+  if (key === "tsc" || key === "typescript") {
+    return <LanguageIcon language="typescript" className={className} />;
+  }
+
+  return <Terminal className={`${className} text-[#5c5b55]`} />;
+}
+
+function PresetBrandIcon({
+  preset,
+  className = "h-3.5 w-3.5 shrink-0",
+}: {
+  preset: CommandPreset;
+  className?: string;
+}) {
+  const id = preset.id.toLowerCase();
+  const cmd = preset.command.toLowerCase();
+  const argStr = preset.args.join(" ").toLowerCase();
+
+  if (id.includes("typecheck") || argStr.includes("tsc")) {
+    return <LanguageIcon language="typescript" className={className} />;
+  }
+  if (id.includes("lint") || argStr.includes("eslint")) {
+    return <ExplorerFileIcon name="eslint.config.mjs" className={className} />;
+  }
+  if (id.includes("prisma") || argStr.includes("prisma")) {
+    return <ExplorerFileIcon name="schema.prisma" className={className} />;
+  }
+  if (
+    id.includes("test") ||
+    argStr.includes("vitest") ||
+    argStr.includes("jest")
+  ) {
+    return <FlaskConical className={`${className} text-[#2f9e44]`} />;
+  }
+  return <RuntimeBrandIcon name={cmd} className={className} />;
+}
+
 async function consumeExecutionSse(
   response: Response,
   onEvent: (event: ExecutionStreamEvent) => void
@@ -86,6 +168,97 @@ async function consumeExecutionSse(
       sepIndex = buffer.indexOf("\n\n");
     }
   }
+}
+
+function TerminalPanelSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-live="polite"
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#faf9f5]"
+    >
+      <span className="sr-only">Loading terminal environment...</span>
+
+      {/* Header skeleton */}
+      <div
+        aria-hidden="true"
+        className="flex shrink-0 items-start justify-between gap-3 border-b border-[#e3e1da] px-4 py-3 sm:px-6"
+      >
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-center gap-2">
+            <Skeleton height={16} width={16} className="rounded" />
+            <Skeleton height={15} width={124} className="rounded" />
+          </div>
+          <Skeleton height={11} width="72%" className="rounded" />
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Skeleton height={30} width={68} className="rounded-lg" />
+          <Skeleton height={30} width={82} className="rounded-lg" />
+        </div>
+      </div>
+
+      {/* Body skeleton */}
+      <div
+        aria-hidden="true"
+        className="patch-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6"
+      >
+        {/* Runtime pills */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[104, 88, 92, 98].map((w, i) => (
+            <Skeleton key={i} height={26} width={w} className="rounded-md" />
+          ))}
+        </div>
+
+        {/* Command bar */}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Skeleton height={38} className="min-w-0 flex-1 rounded-lg" />
+          <Skeleton height={38} width={84} className="shrink-0 rounded-lg" />
+        </div>
+
+        {/* Presets */}
+        <div className="flex flex-wrap gap-1.5">
+          {[96, 94, 84, 78, 108, 86, 62, 88].map((w, i) => (
+            <Skeleton key={i} height={26} width={w} className="rounded-md" />
+          ))}
+        </div>
+
+        {/* Output box */}
+        <div className="overflow-hidden rounded-xl border border-[#2a2925] bg-[#161614]">
+          <div className="flex items-center justify-between border-b border-[#2a2925] px-3.5 py-2.5">
+            <Skeleton height={11} width={160} className="rounded opacity-20" />
+            <Skeleton height={11} width={96} className="rounded opacity-20" />
+          </div>
+          <div className="space-y-2.5 p-3.5">
+            <Skeleton height={11} width="46%" className="rounded opacity-15" />
+            <Skeleton height={11} width="68%" className="rounded opacity-15" />
+            <Skeleton height={11} width="32%" className="rounded opacity-15" />
+          </div>
+        </div>
+
+        {/* Execution history */}
+        <div className="space-y-2">
+          <Skeleton height={11} width={132} className="rounded" />
+          <div className="divide-y divide-[#e3e1da] rounded-xl border border-[#e3e1da] bg-white">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <div className="flex items-center gap-2">
+                  <Skeleton height={14} width={14} className="rounded-full" />
+                  <Skeleton height={12} width={120 + i * 24} className="rounded" />
+                  <Skeleton height={16} width={60} className="rounded" />
+                </div>
+                <div className="flex items-center gap-3">
+                  <Skeleton height={10} width={36} className="rounded" />
+                  <Skeleton height={10} width={44} className="rounded" />
+                  <Skeleton height={10} width={58} className="rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function TerminalPanel({ projectId }: TerminalPanelProps) {
@@ -481,12 +654,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-0 flex-1 items-center justify-center bg-[#faf9f5] text-[12px] text-[#8b8980]">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        Inspecting execution environment…
-      </div>
-    );
+    return <TerminalPanelSkeleton />;
   }
 
   const supported = Boolean(capabilities?.supported);
@@ -503,21 +671,21 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
             <h2 className="text-[14px] font-semibold text-[#1b1a17]">
               Secure Terminal
             </h2>
-            {supported ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-[#edf5e4] px-1.5 py-0.5 text-[10px] font-medium text-[#3f6b18]">
-                <ShieldCheck className="h-3 w-3" />
-                Isolated workspace
-              </span>
-            ) : (
+            {!supported && (
               <span className="inline-flex items-center gap-1 rounded-md bg-[#fcf2dc] px-1.5 py-0.5 text-[10px] font-medium text-[#8a5d00]">
                 <ShieldAlert className="h-3 w-3" />
                 Unavailable
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-[12px] text-[#8b8980]">
-            {capabilities?.isolationNotice ??
-              "Commands are validated against PATCH security policy before execution."}
+          <p
+            className="mt-0.5 text-[12px] text-[#8b8980]"
+            title={capabilities?.isolationNotice}
+          >
+            {supported
+              ? "Runs commands in an isolated temp workspace with scrubbed environment variables."
+              : capabilities?.isolationNotice ??
+                "Commands are validated against PATCH security policy before execution."}
           </p>
         </div>
 
@@ -552,25 +720,42 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
         {supported && capabilities && (
           <div className="space-y-3">
             {environment && environment.runtimes.some((r) => r.available) && (
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5c5b55]">
-                <span className="font-semibold uppercase tracking-wide text-[#8b8980]">
-                  Runtimes:
-                </span>
+              <div className="flex flex-wrap items-center gap-1.5">
                 {environment.runtimes
                   .filter((r) => r.available)
-                  .map((r) => (
-                    <span
-                      key={r.name}
-                      className="rounded-md border border-[#e3e1da] bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#1b1a17]"
-                    >
-                      {r.name} {r.version ? `(${r.version})` : ""}
+                  .map((r) => {
+                    const cleanVersion = formatRuntimeVersion(r.version);
+                    return (
+                      <span
+                        key={r.name}
+                        title={r.version ? `${r.name} ${r.version}` : r.name}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-[#e3e1da] bg-white px-2 py-1 text-[11px] font-medium text-[#1b1a17] shadow-[0_1px_2px_rgba(17,17,16,0.03)]"
+                      >
+                        <RuntimeBrandIcon name={r.name} className="h-3.5 w-3.5 shrink-0" />
+                        <span>{r.name}</span>
+                        {cleanVersion && (
+                          <span className="font-mono text-[10.5px] font-normal text-[#8b8980]">
+                            {cleanVersion}
+                          </span>
+                        )}
+                      </span>
+                    );
+                  })}
+                {environment.packageManager &&
+                  !environment.runtimes.some(
+                    (r) =>
+                      r.available &&
+                      r.name.toLowerCase() ===
+                        environment.packageManager?.toLowerCase()
+                  ) && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[#e3e1da] bg-white px-2 py-1 text-[11px] font-medium text-[#1b1a17] shadow-[0_1px_2px_rgba(17,17,16,0.03)]">
+                      <PackageManagerIcon
+                        manager={environment.packageManager}
+                        className="h-3.5 w-3.5 shrink-0"
+                      />
+                      <span>{environment.packageManager}</span>
                     </span>
-                  ))}
-                {environment.packageManager && (
-                  <span className="rounded-md border border-[#e3e1da] bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#5c5b55]">
-                    pm: {environment.packageManager}
-                  </span>
-                )}
+                  )}
               </div>
             )}
 
@@ -578,15 +763,20 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
               onSubmit={(e) => void handleSubmit(e)}
               className="flex flex-col gap-2 sm:flex-row"
             >
-              <input
-                type="text"
-                value={commandInput}
-                onChange={(e) => setCommandInput(e.target.value)}
-                placeholder="e.g. node --version, npm run build, git status"
-                aria-label="Command to execute"
-                disabled={isRunning}
-                className="min-w-0 flex-1 rounded-lg border border-[#d7d4cb] bg-white px-3 py-2 font-mono text-[12px] text-[#1b1a17] outline-none transition focus:border-[#1b1a17] disabled:opacity-60"
-              />
+              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#d7d4cb] bg-white px-3 py-2 transition focus-within:border-[#1b1a17]">
+                <span className="select-none font-mono text-[12px] font-semibold text-[#8b8980]">
+                  $
+                </span>
+                <input
+                  type="text"
+                  value={commandInput}
+                  onChange={(e) => setCommandInput(e.target.value)}
+                  placeholder="node --version, npm run build, git status"
+                  aria-label="Command to execute"
+                  disabled={isRunning}
+                  className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-[#1b1a17] outline-none placeholder:text-[#a8a59c] disabled:opacity-60"
+                />
+              </div>
               {isRunning && activeExecution ? (
                 <button
                   type="button"
@@ -615,12 +805,20 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
                   type="button"
                   disabled={isRunning}
                   onClick={() => handlePresetClick(preset)}
-                  title={preset.description}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#e3e1da] bg-white px-2 py-1 font-mono text-[10.5px] text-[#4a4943] transition hover:bg-[#f3f2ed] disabled:opacity-50"
+                  title={
+                    preset.requiresApproval
+                      ? `${preset.description} (Approval required)`
+                      : preset.description
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#e3e1da] bg-white px-2.5 py-1 text-[11px] font-medium text-[#3b3a36] transition hover:border-[#cfcbb8] hover:bg-[#f6f5f0] disabled:opacity-50"
                 >
+                  <PresetBrandIcon preset={preset} className="h-3.5 w-3.5 shrink-0" />
                   <span>{preset.label}</span>
                   {preset.requiresApproval && (
-                    <span className="text-[9px] text-[#8a5d00]">• approval</span>
+                    <Lock
+                      className="h-2.5 w-2.5 shrink-0 text-[#9c6b10]"
+                      aria-label="Requires approval"
+                    />
                   )}
                 </button>
               ))}

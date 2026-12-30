@@ -9,6 +9,7 @@ import {
   RefreshCw,
   RotateCcw,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import type {
   FileOperationHistoryItem,
   OperationActivityEvent,
@@ -44,6 +45,35 @@ const STATUS_BADGE: Record<
   rejected: { label: "Rejected", className: "bg-[#f3f2ed] text-[#5c5b55]" },
   rolled_back: { label: "Rolled back", className: "bg-[#eef3ff] text-[#294c9e]" },
 };
+
+function HistoryListSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-live="polite"
+      className="divide-y divide-[#e3e1da] rounded-xl border border-[#e3e1da] bg-white"
+    >
+      <span className="sr-only">Loading operation history...</span>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="space-y-2 px-3 py-3 sm:px-4" aria-hidden="true">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton height={13} width={76 + (i % 2) * 18} className="rounded" />
+              <Skeleton height={16} width={52} className="rounded-md" />
+              {i % 2 === 0 && (
+                <Skeleton height={12} width={48} className="rounded" />
+              )}
+            </div>
+            <Skeleton height={11} width={118} className="shrink-0 rounded" />
+          </div>
+          <Skeleton height={11} width={i % 2 === 0 ? "34%" : "42%"} className="rounded" />
+          <Skeleton height={11} width={i % 2 === 0 ? "62%" : "50%"} className="rounded" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function FileHistoryPanel({
   projectId,
@@ -231,10 +261,7 @@ export function FileHistoryPanel({
           </h3>
 
           {loading ? (
-            <div className="flex items-center justify-center rounded-xl border border-[#e3e1da] bg-white py-10 text-[12px] text-[#8b8980]">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Loading operation history...
-            </div>
+            <HistoryListSkeleton rows={5} />
           ) : error && history.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#ecc8c5] bg-white px-4 py-10 text-center text-[12px] text-[#8f2d27]">
               Unable to load persisted operation log. Click Refresh to try again.
