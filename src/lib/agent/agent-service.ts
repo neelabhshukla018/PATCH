@@ -14,6 +14,7 @@ import { classifyUserIntent } from "@/lib/agent/reasoning/intent-classifier";
 import { runAgentReasoning } from "@/lib/agent/reasoning/reasoning-engine";
 import { buildAgentSystemInstruction } from "@/lib/agent/prompts/system-prompts";
 import { extractAndValidateImplementationPlan } from "@/lib/agent/planning/implementation-plan";
+import { createTaskPlanFromImplementation } from "@/lib/agent/planning/task-planner-service";
 import {
   appendAgentMessage,
   createProjectConversation,
@@ -261,8 +262,50 @@ export async function* runAgentChatStream(
     yield { type: "plan", plan };
   }
 
-  // 14. Persist assistant message
-  const warnings = parseWarning ? [parseWarning] : undefined;
+  // 14. Automatically decompose validated plan into a Stage 4 task plan (awaiting_review)
+  let createdTaskPlan: {
+    id: string;
+    status: "draft" | "awaiting_review" | "approved" | "rejected" | "cancelled" | "superseded";
+    title: string;
+    taskCount: number;
+  } | null = null;
+  const warnings: string[] = parseWarning ? [parseWarning] : [];
+
+  if (plan) {
+    try {
+      const taskPlan = await createTaskPlanFromImplementation({
+        userId: input.userId,
+        projectId: input.projectId,
+        conversationId,
+        implementationPlan: plan,
+        localHandleActive: input.localHandleActive,
+        actorType: "system",
+      });
+      createdTaskPlan = {
+        id: taskPlan.id,
+        status: taskPlan.status,
+        title: taskPlan.title,
+        taskCount: taskPlan.taskCount,
+      };
+      yield {
+        type: "task_plan",
+        taskPlanId: taskPlan.id,
+        status: taskPlan.status,
+        title: taskPlan.title,
+        taskCount: taskPlan.taskCount,
+      };
+    } catch (planErr) {
+      console.error(
+        "[agent-service] Failed to persist Stage 4 task plan:",
+        planErr instanceof Error ? planErr.message : "unknown error"
+      );
+      warnings.push(
+        "Implementation plan was generated, but the persistent task plan could not be saved."
+      );
+    }
+  }
+
+  // 15. Persist assistant message
   const assistantMessage = await appendAgentMessage({
     conversationId,
     role: "assistant",
@@ -270,6 +313,7 @@ export async function* runAgentChatStream(
     metadata: {
       intent,
       plan,
+      taskPlanId: createdTaskPlan?.id ?? null,
       provider: modelInfo.provider,
       model: modelInfo.model,
       usage,
@@ -277,7 +321,7 @@ export async function* runAgentChatStream(
       evidenceFiles: builtContext.summary.retrievedFiles
         .filter((f) => f.status === "retrieved" || f.status === "truncated")
         .map((f) => f.path),
-      ...(warnings ? { warnings } : {}),
+      ...(warnings.length > 0 ? { warnings } : {}),
     },
     contextSummary: builtContext.summary,
   });

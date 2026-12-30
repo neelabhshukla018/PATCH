@@ -494,3 +494,85 @@ export function LanguageIcon({
 
   return <File className={`${className} text-[#8b8980]`} />;
 }
+
+export function PackageManagerIcon({
+  manager,
+  className = "h-3.5 w-3.5 shrink-0",
+}: {
+  manager: string;
+  className?: string;
+}) {
+  const key = manager.trim().toLowerCase();
+
+  if (key === "npm") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <rect x="1" y="1" width="14" height="14" rx="2" fill="#cb3837" />
+        <path d="M3.8 3.8h8.4v8.4H9.9V6.1H8v6.1H3.8V3.8z" fill="#ffffff" />
+      </svg>
+    );
+  }
+
+  if (key === "pnpm") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <rect x="1.5" y="1.5" width="3.8" height="3.8" rx="0.5" fill="#f69220" />
+        <rect x="6.1" y="1.5" width="3.8" height="3.8" rx="0.5" fill="#f69220" />
+        <rect x="10.7" y="1.5" width="3.8" height="3.8" rx="0.5" fill="#f69220" />
+        <rect x="6.1" y="6.1" width="3.8" height="3.8" rx="0.5" fill="#4e4e4e" />
+        <rect x="10.7" y="6.1" width="3.8" height="3.8" rx="0.5" fill="#f69220" />
+        <rect x="1.5" y="10.7" width="3.8" height="3.8" rx="0.5" fill="#4e4e4e" />
+        <rect x="6.1" y="10.7" width="3.8" height="3.8" rx="0.5" fill="#4e4e4e" />
+        <rect x="10.7" y="10.7" width="3.8" height="3.8" rx="0.5" fill="#4e4e4e" />
+      </svg>
+    );
+  }
+
+  if (key === "yarn") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <circle cx="8" cy="8" r="6.8" fill="#2c8ebb" />
+        <path
+          d="M5.2 10.6c1.2-.5 2.4-1.5 3.1-2.8.5-1 .6-2 .2-2.7-.3-.5-1-.6-1.4-.2-.4.4-.5 1-.2 1.6.4.8 1.5 1.7 2.8 2 .8.2 1.5.1 2.1-.2M4.8 7.8c1 .1 2.3.7 3.1 1.7.7.8 1.1 1.8 1.1 2.6"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="1.1"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (key === "bun") {
+    return (
+      <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+        <ellipse cx="8" cy="9" rx="6.2" ry="5" fill="#fbf0df" stroke="#111110" strokeWidth="1.1" />
+        <circle cx="6" cy="9.2" r="0.8" fill="#111110" />
+        <circle cx="10" cy="9.2" r="0.8" fill="#111110" />
+        <path d="M7.1 10.8c.5.4 1.3.4 1.8 0" fill="none" stroke="#e07a3b" strokeWidth="1" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (key === "cargo" || key === "rust") {
+    return <LanguageIcon language="rust" className={className} />;
+  }
+
+  if (key === "pip" || key === "poetry" || key === "uv") {
+    return <LanguageIcon language="python" className={className} />;
+  }
+
+  return (
+    <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+      <path
+        d="M8 1.6l5.5 3.1v6.6L8 14.4l-5.5-3.1V4.7L8 1.6z"
+        fill="#d97706"
+        fillOpacity="0.18"
+        stroke="#b45309"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      <path d="M2.5 4.7L8 7.9l5.5-3.2M8 7.9v6.5" fill="none" stroke="#b45309" strokeWidth="1.1" />
+    </svg>
+  );
+}

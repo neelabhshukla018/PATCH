@@ -61,7 +61,10 @@ export const ModelName = {
   ProjectFile: 'ProjectFile',
   ProjectScan: 'ProjectScan',
   AgentConversation: 'AgentConversation',
-  AgentMessage: 'AgentMessage'
+  AgentMessage: 'AgentMessage',
+  AgentTaskPlan: 'AgentTaskPlan',
+  AgentTask: 'AgentTask',
+  AgentTaskPlanRevision: 'AgentTaskPlanRevision'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -261,6 +264,76 @@ export const AgentMessageScalarFieldEnum = {
 export type AgentMessageScalarFieldEnum = (typeof AgentMessageScalarFieldEnum)[keyof typeof AgentMessageScalarFieldEnum]
 
 
+export const AgentTaskPlanScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  conversationId: 'conversationId',
+  sourceMessageId: 'sourceMessageId',
+  parentPlanId: 'parentPlanId',
+  title: 'title',
+  objective: 'objective',
+  expectedOutcome: 'expectedOutcome',
+  status: 'status',
+  version: 'version',
+  overallComplexity: 'overallComplexity',
+  sourceImplementationPlan: 'sourceImplementationPlan',
+  risks: 'risks',
+  missingInformation: 'missingInformation',
+  validationWarnings: 'validationWarnings',
+  sourceContext: 'sourceContext',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
+  rejectedAt: 'rejectedAt',
+  rejectionReason: 'rejectionReason',
+  cancelledAt: 'cancelledAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentTaskPlanScalarFieldEnum = (typeof AgentTaskPlanScalarFieldEnum)[keyof typeof AgentTaskPlanScalarFieldEnum]
+
+
+export const AgentTaskScalarFieldEnum = {
+  id: 'id',
+  planId: 'planId',
+  taskKey: 'taskKey',
+  title: 'title',
+  description: 'description',
+  category: 'category',
+  priority: 'priority',
+  complexity: 'complexity',
+  status: 'status',
+  dependencies: 'dependencies',
+  fileReferences: 'fileReferences',
+  expectedOutcome: 'expectedOutcome',
+  acceptanceCriteria: 'acceptanceCriteria',
+  verification: 'verification',
+  riskLevel: 'riskLevel',
+  executionOrder: 'executionOrder',
+  metadata: 'metadata',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentTaskScalarFieldEnum = (typeof AgentTaskScalarFieldEnum)[keyof typeof AgentTaskScalarFieldEnum]
+
+
+export const AgentTaskPlanRevisionScalarFieldEnum = {
+  id: 'id',
+  planId: 'planId',
+  version: 'version',
+  actorType: 'actorType',
+  actorUserId: 'actorUserId',
+  action: 'action',
+  summary: 'summary',
+  changes: 'changes',
+  createdAt: 'createdAt'
+} as const
+
+export type AgentTaskPlanRevisionScalarFieldEnum = (typeof AgentTaskPlanRevisionScalarFieldEnum)[keyof typeof AgentTaskPlanRevisionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -275,6 +348,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {

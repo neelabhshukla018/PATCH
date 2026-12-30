@@ -46,3 +46,82 @@ export const AgentMessageRole = {
 } as const
 
 export type AgentMessageRole = (typeof AgentMessageRole)[keyof typeof AgentMessageRole]
+
+
+export const AgentTaskPlanStatus = {
+  DRAFT: 'DRAFT',
+  AWAITING_REVIEW: 'AWAITING_REVIEW',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
+  SUPERSEDED: 'SUPERSEDED'
+} as const
+
+export type AgentTaskPlanStatus = (typeof AgentTaskPlanStatus)[keyof typeof AgentTaskPlanStatus]
+
+
+export const AgentTaskCategory = {
+  FRONTEND: 'FRONTEND',
+  BACKEND: 'BACKEND',
+  DATABASE: 'DATABASE',
+  API: 'API',
+  AUTHENTICATION: 'AUTHENTICATION',
+  TESTING: 'TESTING',
+  CONFIGURATION: 'CONFIGURATION',
+  REFACTORING: 'REFACTORING',
+  DOCUMENTATION: 'DOCUMENTATION',
+  INFRASTRUCTURE: 'INFRASTRUCTURE',
+  INVESTIGATION: 'INVESTIGATION'
+} as const
+
+export type AgentTaskCategory = (typeof AgentTaskCategory)[keyof typeof AgentTaskCategory]
+
+
+export const AgentTaskPriority = {
+  CRITICAL: 'CRITICAL',
+  HIGH: 'HIGH',
+  MEDIUM: 'MEDIUM',
+  LOW: 'LOW'
+} as const
+
+export type AgentTaskPriority = (typeof AgentTaskPriority)[keyof typeof AgentTaskPriority]
+
+
+export const AgentTaskComplexity = {
+  SMALL: 'SMALL',
+  MEDIUM: 'MEDIUM',
+  LARGE: 'LARGE',
+  UNKNOWN: 'UNKNOWN'
+} as const
+
+export type AgentTaskComplexity = (typeof AgentTaskComplexity)[keyof typeof AgentTaskComplexity]
+
+
+export const AgentTaskStatus = {
+  PENDING: 'PENDING',
+  READY: 'READY',
+  BLOCKED: 'BLOCKED',
+  APPROVED: 'APPROVED',
+  SKIPPED: 'SKIPPED',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED'
+} as const
+
+export type AgentTaskStatus = (typeof AgentTaskStatus)[keyof typeof AgentTaskStatus]
+
+
+export const AgentTaskRiskLevel = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH'
+} as const
+
+export type AgentTaskRiskLevel = (typeof AgentTaskRiskLevel)[keyof typeof AgentTaskRiskLevel]
+
+
+export const AgentPlanAuditActor = {
+  SYSTEM: 'SYSTEM',
+  USER: 'USER'
+} as const
+
+export type AgentPlanAuditActor = (typeof AgentPlanAuditActor)[keyof typeof AgentPlanAuditActor]

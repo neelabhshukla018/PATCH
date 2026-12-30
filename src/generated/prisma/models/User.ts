@@ -228,6 +228,7 @@ export type UserWhereInput = {
   githubInstallations?: Prisma.GitHubInstallationListRelationFilter
   projectScans?: Prisma.ProjectScanListRelationFilter
   agentConversations?: Prisma.AgentConversationListRelationFilter
+  agentTaskPlans?: Prisma.AgentTaskPlanListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -247,6 +248,7 @@ export type UserOrderByWithRelationInput = {
   githubInstallations?: Prisma.GitHubInstallationOrderByRelationAggregateInput
   projectScans?: Prisma.ProjectScanOrderByRelationAggregateInput
   agentConversations?: Prisma.AgentConversationOrderByRelationAggregateInput
+  agentTaskPlans?: Prisma.AgentTaskPlanOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -269,6 +271,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   githubInstallations?: Prisma.GitHubInstallationListRelationFilter
   projectScans?: Prisma.ProjectScanListRelationFilter
   agentConversations?: Prisma.AgentConversationListRelationFilter
+  agentTaskPlans?: Prisma.AgentTaskPlanListRelationFilter
 }, "id" | "email" | "username">
 
 export type UserOrderByWithAggregationInput = {
@@ -320,6 +323,7 @@ export type UserCreateInput = {
   githubInstallations?: Prisma.GitHubInstallationCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -339,6 +343,7 @@ export type UserUncheckedCreateInput = {
   githubInstallations?: Prisma.GitHubInstallationUncheckedCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanUncheckedCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationUncheckedCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -358,6 +363,7 @@ export type UserUpdateInput = {
   githubInstallations?: Prisma.GitHubInstallationUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -377,6 +383,7 @@ export type UserUncheckedUpdateInput = {
   githubInstallations?: Prisma.GitHubInstallationUncheckedUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUncheckedUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUncheckedUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -562,6 +569,20 @@ export type UserUpdateOneRequiredWithoutAgentConversationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAgentConversationsInput, Prisma.UserUpdateWithoutAgentConversationsInput>, Prisma.UserUncheckedUpdateWithoutAgentConversationsInput>
 }
 
+export type UserCreateNestedOneWithoutAgentTaskPlansInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAgentTaskPlansInput, Prisma.UserUncheckedCreateWithoutAgentTaskPlansInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAgentTaskPlansInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutAgentTaskPlansNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAgentTaskPlansInput, Prisma.UserUncheckedCreateWithoutAgentTaskPlansInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAgentTaskPlansInput
+  upsert?: Prisma.UserUpsertWithoutAgentTaskPlansInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAgentTaskPlansInput, Prisma.UserUpdateWithoutAgentTaskPlansInput>, Prisma.UserUncheckedUpdateWithoutAgentTaskPlansInput>
+}
+
 export type UserCreateWithoutAccountsInput = {
   id?: string
   name?: string
@@ -578,6 +599,7 @@ export type UserCreateWithoutAccountsInput = {
   githubInstallations?: Prisma.GitHubInstallationCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -596,6 +618,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   githubInstallations?: Prisma.GitHubInstallationUncheckedCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanUncheckedCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationUncheckedCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -630,6 +653,7 @@ export type UserUpdateWithoutAccountsInput = {
   githubInstallations?: Prisma.GitHubInstallationUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -648,6 +672,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   githubInstallations?: Prisma.GitHubInstallationUncheckedUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUncheckedUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUncheckedUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -666,6 +691,7 @@ export type UserCreateWithoutSessionsInput = {
   githubInstallations?: Prisma.GitHubInstallationCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -684,6 +710,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   githubInstallations?: Prisma.GitHubInstallationUncheckedCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanUncheckedCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationUncheckedCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -718,6 +745,7 @@ export type UserUpdateWithoutSessionsInput = {
   githubInstallations?: Prisma.GitHubInstallationUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -736,6 +764,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   githubInstallations?: Prisma.GitHubInstallationUncheckedUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUncheckedUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUncheckedUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutGithubInstallationsInput = {
@@ -754,6 +783,7 @@ export type UserCreateWithoutGithubInstallationsInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutGithubInstallationsInput = {
@@ -772,6 +802,7 @@ export type UserUncheckedCreateWithoutGithubInstallationsInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanUncheckedCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationUncheckedCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutGithubInstallationsInput = {
@@ -806,6 +837,7 @@ export type UserUpdateWithoutGithubInstallationsInput = {
   projects?: Prisma.ProjectUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGithubInstallationsInput = {
@@ -824,6 +856,7 @@ export type UserUncheckedUpdateWithoutGithubInstallationsInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUncheckedUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUncheckedUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProjectsInput = {
@@ -842,6 +875,7 @@ export type UserCreateWithoutProjectsInput = {
   githubInstallations?: Prisma.GitHubInstallationCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProjectsInput = {
@@ -860,6 +894,7 @@ export type UserUncheckedCreateWithoutProjectsInput = {
   githubInstallations?: Prisma.GitHubInstallationUncheckedCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanUncheckedCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationUncheckedCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProjectsInput = {
@@ -894,6 +929,7 @@ export type UserUpdateWithoutProjectsInput = {
   githubInstallations?: Prisma.GitHubInstallationUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectsInput = {
@@ -912,6 +948,7 @@ export type UserUncheckedUpdateWithoutProjectsInput = {
   githubInstallations?: Prisma.GitHubInstallationUncheckedUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUncheckedUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUncheckedUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProjectScansInput = {
@@ -930,6 +967,7 @@ export type UserCreateWithoutProjectScansInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutUserInput
   githubInstallations?: Prisma.GitHubInstallationCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProjectScansInput = {
@@ -948,6 +986,7 @@ export type UserUncheckedCreateWithoutProjectScansInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutUserInput
   githubInstallations?: Prisma.GitHubInstallationUncheckedCreateNestedManyWithoutUserInput
   agentConversations?: Prisma.AgentConversationUncheckedCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProjectScansInput = {
@@ -982,6 +1021,7 @@ export type UserUpdateWithoutProjectScansInput = {
   projects?: Prisma.ProjectUpdateManyWithoutUserNestedInput
   githubInstallations?: Prisma.GitHubInstallationUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectScansInput = {
@@ -1000,6 +1040,7 @@ export type UserUncheckedUpdateWithoutProjectScansInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutUserNestedInput
   githubInstallations?: Prisma.GitHubInstallationUncheckedUpdateManyWithoutUserNestedInput
   agentConversations?: Prisma.AgentConversationUncheckedUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAgentConversationsInput = {
@@ -1018,6 +1059,7 @@ export type UserCreateWithoutAgentConversationsInput = {
   projects?: Prisma.ProjectCreateNestedManyWithoutUserInput
   githubInstallations?: Prisma.GitHubInstallationCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAgentConversationsInput = {
@@ -1036,6 +1078,7 @@ export type UserUncheckedCreateWithoutAgentConversationsInput = {
   projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutUserInput
   githubInstallations?: Prisma.GitHubInstallationUncheckedCreateNestedManyWithoutUserInput
   projectScans?: Prisma.ProjectScanUncheckedCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAgentConversationsInput = {
@@ -1070,6 +1113,7 @@ export type UserUpdateWithoutAgentConversationsInput = {
   projects?: Prisma.ProjectUpdateManyWithoutUserNestedInput
   githubInstallations?: Prisma.GitHubInstallationUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAgentConversationsInput = {
@@ -1088,6 +1132,99 @@ export type UserUncheckedUpdateWithoutAgentConversationsInput = {
   projects?: Prisma.ProjectUncheckedUpdateManyWithoutUserNestedInput
   githubInstallations?: Prisma.GitHubInstallationUncheckedUpdateManyWithoutUserNestedInput
   projectScans?: Prisma.ProjectScanUncheckedUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutAgentTaskPlansInput = {
+  id?: string
+  name?: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  username?: string | null
+  primaryUseCase?: string | null
+  onboardingCompleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutUserInput
+  githubInstallations?: Prisma.GitHubInstallationCreateNestedManyWithoutUserInput
+  projectScans?: Prisma.ProjectScanCreateNestedManyWithoutUserInput
+  agentConversations?: Prisma.AgentConversationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutAgentTaskPlansInput = {
+  id?: string
+  name?: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  username?: string | null
+  primaryUseCase?: string | null
+  onboardingCompleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutUserInput
+  githubInstallations?: Prisma.GitHubInstallationUncheckedCreateNestedManyWithoutUserInput
+  projectScans?: Prisma.ProjectScanUncheckedCreateNestedManyWithoutUserInput
+  agentConversations?: Prisma.AgentConversationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutAgentTaskPlansInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAgentTaskPlansInput, Prisma.UserUncheckedCreateWithoutAgentTaskPlansInput>
+}
+
+export type UserUpsertWithoutAgentTaskPlansInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAgentTaskPlansInput, Prisma.UserUncheckedUpdateWithoutAgentTaskPlansInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAgentTaskPlansInput, Prisma.UserUncheckedCreateWithoutAgentTaskPlansInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAgentTaskPlansInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAgentTaskPlansInput, Prisma.UserUncheckedUpdateWithoutAgentTaskPlansInput>
+}
+
+export type UserUpdateWithoutAgentTaskPlansInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryUseCase?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingCompleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutUserNestedInput
+  githubInstallations?: Prisma.GitHubInstallationUpdateManyWithoutUserNestedInput
+  projectScans?: Prisma.ProjectScanUpdateManyWithoutUserNestedInput
+  agentConversations?: Prisma.AgentConversationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAgentTaskPlansInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryUseCase?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingCompleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutUserNestedInput
+  githubInstallations?: Prisma.GitHubInstallationUncheckedUpdateManyWithoutUserNestedInput
+  projectScans?: Prisma.ProjectScanUncheckedUpdateManyWithoutUserNestedInput
+  agentConversations?: Prisma.AgentConversationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1102,6 +1239,7 @@ export type UserCountOutputType = {
   githubInstallations: number
   projectScans: number
   agentConversations: number
+  agentTaskPlans: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1111,6 +1249,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   githubInstallations?: boolean | UserCountOutputTypeCountGithubInstallationsArgs
   projectScans?: boolean | UserCountOutputTypeCountProjectScansArgs
   agentConversations?: boolean | UserCountOutputTypeCountAgentConversationsArgs
+  agentTaskPlans?: boolean | UserCountOutputTypeCountAgentTaskPlansArgs
 }
 
 /**
@@ -1165,6 +1304,13 @@ export type UserCountOutputTypeCountAgentConversationsArgs<ExtArgs extends runti
   where?: Prisma.AgentConversationWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountAgentTaskPlansArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AgentTaskPlanWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1183,6 +1329,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   githubInstallations?: boolean | Prisma.User$githubInstallationsArgs<ExtArgs>
   projectScans?: boolean | Prisma.User$projectScansArgs<ExtArgs>
   agentConversations?: boolean | Prisma.User$agentConversationsArgs<ExtArgs>
+  agentTaskPlans?: boolean | Prisma.User$agentTaskPlansArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1233,6 +1380,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   githubInstallations?: boolean | Prisma.User$githubInstallationsArgs<ExtArgs>
   projectScans?: boolean | Prisma.User$projectScansArgs<ExtArgs>
   agentConversations?: boolean | Prisma.User$agentConversationsArgs<ExtArgs>
+  agentTaskPlans?: boolean | Prisma.User$agentTaskPlansArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1247,6 +1395,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     githubInstallations: Prisma.$GitHubInstallationPayload<ExtArgs>[]
     projectScans: Prisma.$ProjectScanPayload<ExtArgs>[]
     agentConversations: Prisma.$AgentConversationPayload<ExtArgs>[]
+    agentTaskPlans: Prisma.$AgentTaskPlanPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1659,6 +1808,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   githubInstallations<T extends Prisma.User$githubInstallationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$githubInstallationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GitHubInstallationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   projectScans<T extends Prisma.User$projectScansArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$projectScansArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectScanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   agentConversations<T extends Prisma.User$agentConversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$agentConversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  agentTaskPlans<T extends Prisma.User$agentTaskPlansArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$agentTaskPlansArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentTaskPlanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2232,6 +2382,30 @@ export type User$agentConversationsArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.AgentConversationScalarFieldEnum | Prisma.AgentConversationScalarFieldEnum[]
+}
+
+/**
+ * User.agentTaskPlans
+ */
+export type User$agentTaskPlansArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentTaskPlan
+   */
+  select?: Prisma.AgentTaskPlanSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AgentTaskPlan
+   */
+  omit?: Prisma.AgentTaskPlanOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AgentTaskPlanInclude<ExtArgs> | null
+  where?: Prisma.AgentTaskPlanWhereInput
+  orderBy?: Prisma.AgentTaskPlanOrderByWithRelationInput | Prisma.AgentTaskPlanOrderByWithRelationInput[]
+  cursor?: Prisma.AgentTaskPlanWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AgentTaskPlanScalarFieldEnum | Prisma.AgentTaskPlanScalarFieldEnum[]
 }
 
 /**

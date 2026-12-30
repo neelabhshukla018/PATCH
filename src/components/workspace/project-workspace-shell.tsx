@@ -29,6 +29,7 @@ import {
   ExplorerFileIcon,
   ExplorerFolderIcon,
   LanguageIcon,
+  PackageManagerIcon,
 } from "@/components/workspace/file-icons";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import { CodebaseIntelligencePanel } from "@/components/workspace/codebase-intelligence-panel";
@@ -892,7 +893,7 @@ export function ProjectWorkspaceShell({
                 type="button"
                 onClick={() => toggleDir(node.path)}
                 style={{ paddingLeft }}
-                className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-1 text-left font-mono text-[11.5px] text-[#3b3a36]"
+                className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-1 text-left font-mono text-[12px] text-[#3b3a36]"
               >
                 {isExpanded ? (
                   <ChevronDown className="h-3 w-3 shrink-0 text-[#8b8980]" />
@@ -966,7 +967,7 @@ export function ProjectWorkspaceShell({
             type="button"
             onClick={() => void handleOpenFile(node.path)}
             style={{ paddingLeft: paddingLeft + 16 }}
-            className={`flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-1 text-left font-mono text-[11.5px] ${
+            className={`flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-1 text-left font-mono text-[12px] ${
               isActive ? "text-[#faf9f6]" : "text-[#3b3a36]"
             }`}
           >
@@ -1000,6 +1001,10 @@ export function ProjectWorkspaceShell({
     });
 
   const codeLines = activeFile ? activeContent.split("\n") : [];
+  const CODE_LINE_HEIGHT = 22;
+  const CODE_VERTICAL_PADDING = 32; // py-4 top (16px) + bottom (16px)
+  const editorHeight = codeLines.length * CODE_LINE_HEIGHT + CODE_VERTICAL_PADDING;
+  const gutterMinWidth = `${Math.max(3.5, String(codeLines.length).length + 1.5)}ch`;
 
   return (
     <div className="relative flex min-h-screen flex-col bg-[#faf9f6] text-[#111110] lg:h-dvh lg:overflow-hidden">
@@ -1031,41 +1036,75 @@ export function ProjectWorkspaceShell({
 
       {/* Project Identity Bar — mixed seamlessly with shader & navbar */}
       <div className="relative z-10 shrink-0 bg-transparent">
-        <div className="flex w-full flex-wrap items-center justify-between gap-4 px-5 pb-3 pt-1 sm:px-7 lg:px-9">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3 px-3 pb-2 pt-0.5 sm:px-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="truncate font-serif text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[28px]">
+              <h1 className="truncate font-serif text-[25px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[27px]">
                 {project.name}
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#111110]/10 bg-white/65 px-2.5 py-0.5 text-[11.5px] font-medium text-[#3b3a36] backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#111110]/12 bg-white/75 px-2.5 py-0.5 text-[11.5px] font-medium text-[#2c2b28] shadow-[0_1px_2px_rgba(17,17,16,0.04)] backdrop-blur-sm">
                 {sourceIcon}
                 {sourceLabel}
               </span>
               {project.repoVisibility && (
-                <span className="rounded-full border border-[#111110]/10 bg-white/60 px-2 py-0.5 font-mono text-[10.5px] text-[#5c5b55] backdrop-blur-sm">
+                <span className="rounded-full border border-[#111110]/10 bg-white/65 px-2 py-0.5 font-mono text-[10.5px] text-[#5c5b55] backdrop-blur-sm">
                   {project.repoVisibility}
                 </span>
               )}
             </div>
 
-            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11.5px] text-[#2f3330]/80">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-[#262926]">
               {project.repoOwner && project.repoName && (
-                <span>
-                  {project.repoOwner}/{project.repoName}
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                  <GitHubIcon className="h-3.5 w-3.5 shrink-0 text-[#262926]" />
+                  <span>
+                    {project.repoOwner}/{project.repoName}
+                  </span>
                 </span>
               )}
               {project.selectedBranch && (
-                <span className="inline-flex items-center gap-1">
-                  <GitBranch className="h-3 w-3 text-[#4a4f4b]" />
-                  {project.selectedBranch}
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                  <GitBranch className="h-3.5 w-3.5 shrink-0 text-[#4a4f4b]" />
+                  <span>{project.selectedBranch}</span>
                 </span>
               )}
               {project.localFolderName && (
-                <span>folder: {project.localFolderName}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                  <ExplorerFolderIcon
+                    name={project.localFolderName}
+                    open
+                    className="h-3.5 w-3.5 shrink-0"
+                  />
+                  <span>{project.localFolderName}</span>
+                </span>
               )}
-              {project.framework && <span>{project.framework}</span>}
-              {project.primaryLanguage && <span>{project.primaryLanguage}</span>}
-              {project.packageManager && <span>{project.packageManager}</span>}
+              {project.framework && (
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                  <LanguageIcon
+                    language={project.framework}
+                    className="h-3.5 w-3.5 shrink-0"
+                  />
+                  <span>{project.framework}</span>
+                </span>
+              )}
+              {project.primaryLanguage && (
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                  <LanguageIcon
+                    language={project.primaryLanguage}
+                    className="h-3.5 w-3.5 shrink-0"
+                  />
+                  <span>{project.primaryLanguage}</span>
+                </span>
+              )}
+              {project.packageManager && (
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#111110]/10 bg-white/65 px-2 py-0.5 backdrop-blur-sm">
+                  <PackageManagerIcon
+                    manager={project.packageManager}
+                    className="h-3.5 w-3.5 shrink-0"
+                  />
+                  <span>{project.packageManager}</span>
+                </span>
+              )}
             </div>
           </div>
 
@@ -1125,12 +1164,12 @@ export function ProjectWorkspaceShell({
         </div>
       </div>
 
-      {/* 3-pane Workspace — fills remaining viewport height with internal scrolling */}
-      <main className="relative z-10 grid min-h-0 w-full flex-1 gap-4 px-5 pb-4 pt-1 sm:px-7 lg:grid-cols-[260px_minmax(0,1fr)_420px] xl:grid-cols-[270px_minmax(0,1fr)_460px] lg:overflow-hidden lg:px-9">
+      {/* 3-pane Workspace — fills full available viewport width & height with internal scrolling */}
+      <main className="relative z-10 grid min-h-0 w-full flex-1 gap-2 px-2 pb-2 pt-0 sm:px-2.5 lg:grid-cols-[260px_minmax(0,1fr)_400px] xl:grid-cols-[280px_minmax(0,1fr)_440px] lg:overflow-hidden">
         {/* Pane 1: Collapsible File Explorer */}
         <section
           aria-label="File explorer"
-          className="flex min-h-[280px] flex-col overflow-hidden rounded-[20px] border border-[#e8e6df]/90 bg-white/95 shadow-[0_4px_24px_-10px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
+          className="flex min-h-[280px] flex-col overflow-hidden rounded-[14px] border border-[#e6e4dc]/95 bg-white/97 shadow-[0_2px_16px_-8px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[#f0eee8] px-4 py-3">
             <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#111110]">
@@ -1273,7 +1312,7 @@ export function ProjectWorkspaceShell({
         {/* Pane 2: Tabbed Editor / Overview */}
         <section
           aria-label="Code viewer and overview"
-          className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[20px] border border-[#e8e6df]/90 bg-white/95 shadow-[0_4px_24px_-10px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
+          className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[14px] border border-[#e6e4dc]/95 bg-white/97 shadow-[0_2px_16px_-8px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
         >
           {/* Tabs bar */}
           <div className="patch-scroll flex items-center gap-1 overflow-x-auto border-b border-[#f0eee8] bg-[#faf9f6]/60 px-2 py-1.5">
@@ -1586,52 +1625,87 @@ export function ProjectWorkspaceShell({
               </div>
 
               {isEditable ? (
-                <div className="patch-scroll flex min-h-0 flex-1 overflow-auto bg-[#faf9f6]/55 font-mono text-[12px] leading-[1.65]">
+                <div className="patch-scroll relative min-h-0 flex-1 overflow-auto bg-[#fcfcfa] font-mono text-[12.5px] leading-[22px]">
                   <div
-                    aria-hidden="true"
-                    className="select-none py-4 pl-4 pr-3 text-right text-[#a7a49a]"
+                    className="flex min-h-full min-w-full w-max items-stretch"
+                    style={{ height: `${editorHeight}px` }}
                   >
-                    {codeLines.map((_, index) => (
-                      <div key={index}>{index + 1}</div>
-                    ))}
+                    <div
+                      aria-hidden="true"
+                      className="sticky left-0 z-10 shrink-0 select-none border-r border-[#eceae2] bg-[#f7f6f1] py-4 pl-3 pr-3.5 text-right tabular-nums text-[#9c998f]"
+                      style={{ minWidth: gutterMinWidth }}
+                    >
+                      {codeLines.map((_, index) => (
+                        <div key={index} className="h-[22px]">
+                          {index + 1}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="relative min-w-0 flex-1">
+                      <pre
+                        aria-hidden="true"
+                        className="pointer-events-none invisible whitespace-pre px-5 py-4 font-mono text-[12.5px] leading-[22px]"
+                        style={{ tabSize: 2 }}
+                      >
+                        {activeContent}
+                        {"\n"}
+                      </pre>
+                      <textarea
+                        value={activeContent}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDrafts((prev) => ({
+                            ...prev,
+                            [activeFile.path]: val,
+                          }));
+                        }}
+                        onKeyDown={(e) => {
+                          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+                            e.preventDefault();
+                            void handleSaveFile(activeFile.path);
+                          }
+                        }}
+                        wrap="off"
+                        spellCheck={false}
+                        autoCapitalize="off"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        aria-label={`Edit ${activeFile.path}`}
+                        className="absolute inset-0 h-full w-full resize-none overflow-hidden whitespace-pre bg-transparent px-5 py-4 font-mono text-[12.5px] leading-[22px] text-[#1b1a18] caret-[#111110] focus:outline-none"
+                        style={{ tabSize: 2 }}
+                      />
+                    </div>
                   </div>
-                  <textarea
-                    value={activeContent}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setDrafts((prev) => ({
-                        ...prev,
-                        [activeFile.path]: val,
-                      }));
-                    }}
-                    onKeyDown={(e) => {
-                      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
-                        e.preventDefault();
-                        void handleSaveFile(activeFile.path);
-                      }
-                    }}
-                    spellCheck={false}
-                    aria-label={`Edit ${activeFile.path}`}
-                    className="min-h-full flex-1 resize-none bg-transparent py-4 pr-4 font-mono text-[12px] leading-[1.65] text-[#1b1a18] focus:outline-none"
-                    style={{ tabSize: 2 }}
-                  />
                 </div>
               ) : (
-                <div className="patch-scroll flex-1 overflow-auto bg-[#faf9f6]/55 p-4 font-mono text-[12px] leading-[1.65]">
-                  <table className="w-full border-collapse">
-                    <tbody>
-                      {codeLines.map((line, index) => (
-                        <tr key={index} className="align-top">
-                          <td className="select-none pr-4 text-right text-[#a7a49a]">
-                            {index + 1}
-                          </td>
-                          <td className="whitespace-pre text-[#1b1a18]">
-                            {line || " "}
-                          </td>
-                        </tr>
+                <div className="patch-scroll relative min-h-0 flex-1 overflow-auto bg-[#fcfcfa] font-mono text-[12.5px] leading-[22px]">
+                  <div
+                    className="flex min-h-full min-w-full w-max items-stretch"
+                    style={{ minHeight: `${editorHeight}px` }}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="sticky left-0 z-10 shrink-0 select-none border-r border-[#eceae2] bg-[#f7f6f1] py-4 pl-3 pr-3.5 text-right tabular-nums text-[#9c998f]"
+                      style={{ minWidth: gutterMinWidth }}
+                    >
+                      {codeLines.map((_, index) => (
+                        <div key={index} className="h-[22px]">
+                          {index + 1}
+                        </div>
                       ))}
-                    </tbody>
-                  </table>
+                    </div>
+                    <div className="min-w-0 flex-1 py-4 px-5">
+                      {codeLines.map((line, index) => (
+                        <div
+                          key={index}
+                          className="h-[22px] whitespace-pre text-[#1b1a18]"
+                          style={{ tabSize: 2 }}
+                        >
+                          {line || " "}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

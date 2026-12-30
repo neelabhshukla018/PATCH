@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   FileCode2,
   History,
+  ListChecks,
   Loader2,
   MessageSquarePlus,
   Pencil,
@@ -18,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { AiPromptComposer } from "@/components/workspace/ai-prompt-composer";
+import { TaskPlanPanel } from "@/components/workspace/task-plan-panel";
 import {
   hasActiveLocalHandle,
   readLocalProjectFile,
@@ -190,10 +192,14 @@ function selectLocalFilesForPrompt(
 
 function PlanCard({
   plan,
+  taskPlanId,
   onOpenFile,
+  onOpenTaskPlan,
 }: {
   plan: ImplementationPlan;
+  taskPlanId?: string | null;
   onOpenFile: (path: string) => void;
+  onOpenTaskPlan?: (planId: string) => void;
 }) {
   return (
     <div className="mt-3 space-y-3 rounded-2xl border border-[#e4e2da] bg-[#faf9f6] p-3.5 text-[12px]">
@@ -323,8 +329,18 @@ function PlanCard({
         </div>
       )}
 
-      <div className="rounded-lg border border-dashed border-[#d8d5cb] bg-[#f3f2ed]/70 px-2.5 py-1.5 font-mono text-[10px] text-[#5c5b55]">
-        {plan.readOnlyNotice}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-[#d8d5cb] bg-[#f3f2ed]/70 px-2.5 py-1.5 font-mono text-[10px] text-[#5c5b55]">
+        <span>{plan.readOnlyNotice}</span>
+        {taskPlanId && onOpenTaskPlan && (
+          <button
+            type="button"
+            onClick={() => onOpenTaskPlan(taskPlanId)}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#111110] px-2.5 py-0.5 font-sans text-[10.5px] font-medium text-[#faf9f6] hover:bg-[#2a2a28]"
+          >
+            <ListChecks className="h-3 w-3" />
+            Review Task Plan
+          </button>
+        )}
       </div>
     </div>
   );
@@ -396,6 +412,9 @@ export function AgentPanel({
   const [attachedFiles, setAttachedFiles] = useState<ClientLocalFileContext[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [selectedModel, setSelectedModel] = useState("gemini-3.5-flash-lite");
+  const [panelTab, setPanelTab] = useState<"chat" | "plans">("chat");
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [planRefreshToken, setPlanRefreshToken] = useState(0);
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -798,6 +817,9 @@ export function AgentPanel({
             setStreamingText((prev) => prev + event.text);
           } else if (event.type === "plan") {
             setStreamingPlan(event.plan);
+          } else if (event.type === "task_plan") {
+            setSelectedPlanId(event.taskPlanId);
+            setPlanRefreshToken((v) => v + 1);
           } else if (event.type === "done") {
             setMessages((prev) => [...prev, event.assistantMessage]);
             setStreamingText("");
@@ -829,10 +851,10 @@ export function AgentPanel({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="relative flex min-h-[420px] flex-col overflow-hidden rounded-[20px] border border-[#e8e6df]/90 bg-white/95 shadow-[0_4px_24px_-10px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
+      className="relative flex min-h-[420px] flex-col overflow-hidden rounded-[14px] border border-[#e6e4dc]/95 bg-white/97 shadow-[0_2px_16px_-8px_rgba(17,17,16,0.08)] backdrop-blur-sm lg:h-full lg:min-h-0"
     >
       {isDragging && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-[#111110] bg-[#faf9f6]/92 p-6 text-center backdrop-blur-[1px]">
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-[#111110] bg-[#faf9f6]/92 p-6 text-center backdrop-blur-[1px]">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#111110] text-[#faf9f6]">
             <Upload className="h-5 w-5" />
           </div>
@@ -845,36 +867,77 @@ export function AgentPanel({
         </div>
       )}
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#f0eee8] px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-[#f0eee8] px-4 py-3">
         <div className="flex min-w-0 items-center gap-2 text-[12.5px] font-semibold text-[#111110]">
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#5c5b55]" />
           <span className="truncate">PATCH Agent</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setShowHistory((v) => !v)}
-            title="Conversation history"
-            aria-label="Toggle conversation history"
-            className={`rounded-lg p-1.5 transition-colors ${
-              showHistory
-                ? "bg-[#111110] text-[#faf9f6]"
-                : "text-[#5c5b55] hover:bg-[#f3f2ed] hover:text-[#111110]"
-            }`}
-          >
-            <History className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleNewConversation}
-            title="New conversation"
-            aria-label="Start new conversation"
-            className="rounded-lg p-1.5 text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110]"
-          >
-            <MessageSquarePlus className="h-3.5 w-3.5" />
-          </button>
+          <div className="mr-1 inline-flex rounded-full border border-[#e8e6df] bg-[#faf9f6] p-0.5 text-[11px] font-medium">
+            <button
+              type="button"
+              onClick={() => setPanelTab("chat")}
+              className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                panelTab === "chat"
+                  ? "bg-[#111110] text-[#faf9f6]"
+                  : "text-[#5c5b55] hover:text-[#111110]"
+              }`}
+            >
+              Chat
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPanelTab("plans");
+                setPlanRefreshToken((v) => v + 1);
+              }}
+              className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                panelTab === "plans"
+                  ? "bg-[#111110] text-[#faf9f6]"
+                  : "text-[#5c5b55] hover:text-[#111110]"
+              }`}
+            >
+              Plans
+            </button>
+          </div>
+          {panelTab === "chat" && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowHistory((v) => !v)}
+                title="Conversation history"
+                aria-label="Toggle conversation history"
+                className={`rounded-lg p-1.5 transition-colors ${
+                  showHistory
+                    ? "bg-[#111110] text-[#faf9f6]"
+                    : "text-[#5c5b55] hover:bg-[#f3f2ed] hover:text-[#111110]"
+                }`}
+              >
+                <History className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNewConversation}
+                title="New conversation"
+                aria-label="Start new conversation"
+                className="rounded-lg p-1.5 text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110]"
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5" />
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {panelTab === "plans" ? (
+        <TaskPlanPanel
+          projectId={project.id}
+          initialPlanId={selectedPlanId}
+          refreshToken={planRefreshToken}
+          onOpenFile={onOpenFile}
+        />
+      ) : (
+        <>
 
       {/* History drawer */}
       {showHistory && (
@@ -1044,7 +1107,12 @@ export function AgentPanel({
                 {msg.role === "assistant" && msg.metadata?.plan && (
                   <PlanCard
                     plan={msg.metadata.plan}
+                    taskPlanId={msg.metadata.taskPlanId}
                     onOpenFile={onOpenFile}
+                    onOpenTaskPlan={(planId) => {
+                      setSelectedPlanId(planId);
+                      setPanelTab("plans");
+                    }}
                   />
                 )}
                 {msg.role === "assistant" && msg.contextSummary && (
@@ -1131,6 +1199,8 @@ export function AgentPanel({
         }
         readOnlyBadge="Read-only"
       />
+        </>
+      )}
     </section>
   );
 }

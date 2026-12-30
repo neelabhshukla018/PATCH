@@ -272,6 +272,7 @@ export interface AgentMessageDTO {
 export interface AgentMessageMetadata {
   intent?: ClassifiedIntent;
   plan?: ImplementationPlan | null;
+  taskPlanId?: string | null;
   provider?: AgentProviderId;
   model?: string;
   usage?: AgentTokenUsage;
@@ -304,6 +305,19 @@ export type AgentStreamEvent =
   | {
       type: "plan";
       plan: ImplementationPlan;
+    }
+  | {
+      type: "task_plan";
+      taskPlanId: string;
+      status:
+        | "draft"
+        | "awaiting_review"
+        | "approved"
+        | "rejected"
+        | "cancelled"
+        | "superseded";
+      title: string;
+      taskCount: number;
     }
   | {
       type: "done";

@@ -25,6 +25,7 @@ model User {
   githubInstallations GitHubInstallation[]
   projectScans        ProjectScan[]
   agentConversations  AgentConversation[]
+  agentTaskPlans      AgentTaskPlan[]
 
   @@map("users")
 }
@@ -148,6 +149,7 @@ model Project {
   files              ProjectFile[]
   scans              ProjectScan[]
   agentConversations AgentConversation[]
+  agentTaskPlans     AgentTaskPlan[]
 
   @@unique([userId, githubRepoId])
   @@index([userId, lastOpenedAt])
@@ -230,9 +232,10 @@ model AgentConversation {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  project  Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  messages AgentMessage[]
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages  AgentMessage[]
+  taskPlans AgentTaskPlan[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, updatedAt])
@@ -252,4 +255,150 @@ model AgentMessage {
 
   @@index([conversationId, createdAt])
   @@map("agent_messages")
+}
+
+enum AgentTaskPlanStatus {
+  DRAFT
+  AWAITING_REVIEW
+  APPROVED
+  REJECTED
+  CANCELLED
+  SUPERSEDED
+}
+
+enum AgentTaskCategory {
+  FRONTEND
+  BACKEND
+  DATABASE
+  API
+  AUTHENTICATION
+  TESTING
+  CONFIGURATION
+  REFACTORING
+  DOCUMENTATION
+  INFRASTRUCTURE
+  INVESTIGATION
+}
+
+enum AgentTaskPriority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum AgentTaskComplexity {
+  SMALL
+  MEDIUM
+  LARGE
+  UNKNOWN
+}
+
+enum AgentTaskStatus {
+  PENDING
+  READY
+  BLOCKED
+  APPROVED
+  SKIPPED
+  COMPLETED
+  FAILED
+}
+
+enum AgentTaskRiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum AgentPlanAuditActor {
+  SYSTEM
+  USER
+}
+
+model AgentTaskPlan {
+  id                       String              @id @default(uuid()) @db.Uuid
+  userId                   String              @map("user_id") @db.Uuid
+  projectId                String              @map("project_id") @db.Uuid
+  conversationId           String?             @map("conversation_id") @db.Uuid
+  sourceMessageId          String?             @map("source_message_id") @db.Uuid
+  parentPlanId             String?             @map("parent_plan_id") @db.Uuid
+  title                    String
+  objective                String
+  expectedOutcome          String              @default("") @map("expected_outcome")
+  status                   AgentTaskPlanStatus @default(AWAITING_REVIEW)
+  version                  Int                 @default(1)
+  overallComplexity        AgentTaskComplexity @default(UNKNOWN) @map("overall_complexity")
+  sourceImplementationPlan Json?               @map("source_implementation_plan")
+  risks                    Json?
+  missingInformation       Json?               @map("missing_information")
+  validationWarnings       Json?               @map("validation_warnings")
+  sourceContext            Json?               @map("source_context")
+  approvedAt               DateTime?           @map("approved_at") @db.Timestamptz
+  approvedByUserId         String?             @map("approved_by_user_id") @db.Uuid
+  rejectedAt               DateTime?           @map("rejected_at") @db.Timestamptz
+  rejectionReason          String?             @map("rejection_reason")
+  cancelledAt              DateTime?           @map("cancelled_at") @db.Timestamptz
+  createdAt                DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project      Project                 @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  conversation AgentConversation?      @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  parentPlan   AgentTaskPlan?          @relation("PlanLineage", fields: [parentPlanId], references: [id], onDelete: SetNull)
+  derivedPlans AgentTaskPlan[]         @relation("PlanLineage")
+  tasks        AgentTask[]
+  revisions    AgentTaskPlanRevision[]
+
+  @@index([userId, projectId, updatedAt])
+  @@index([projectId, status])
+  @@index([conversationId])
+  @@index([parentPlanId])
+  @@map("agent_task_plans")
+}
+
+model AgentTask {
+  id                 String              @id @default(uuid()) @db.Uuid
+  planId             String              @map("plan_id") @db.Uuid
+  taskKey            String              @map("task_key")
+  title              String
+  description        String
+  category           AgentTaskCategory   @default(BACKEND)
+  priority           AgentTaskPriority   @default(MEDIUM)
+  complexity         AgentTaskComplexity @default(MEDIUM)
+  status             AgentTaskStatus     @default(PENDING)
+  dependencies       Json                @default("[]")
+  fileReferences     Json                @default("[]") @map("file_references")
+  expectedOutcome    String              @default("") @map("expected_outcome")
+  acceptanceCriteria Json                @default("[]") @map("acceptance_criteria")
+  verification       String              @default("")
+  riskLevel          AgentTaskRiskLevel  @default(MEDIUM) @map("risk_level")
+  executionOrder     Int                 @default(0) @map("execution_order")
+  metadata           Json?
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  plan AgentTaskPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, taskKey])
+  @@index([planId, executionOrder])
+  @@index([planId, status])
+  @@map("agent_tasks")
+}
+
+model AgentTaskPlanRevision {
+  id          String              @id @default(uuid()) @db.Uuid
+  planId      String              @map("plan_id") @db.Uuid
+  version     Int
+  actorType   AgentPlanAuditActor @default(USER) @map("actor_type")
+  actorUserId String?             @map("actor_user_id") @db.Uuid
+  action      String
+  summary     String
+  changes     Json?
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  plan AgentTaskPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, version])
+  @@index([planId, createdAt])
+  @@map("agent_task_plan_revisions")
 }

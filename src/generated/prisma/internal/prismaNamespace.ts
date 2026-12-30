@@ -407,7 +407,10 @@ export const ModelName = {
   ProjectFile: 'ProjectFile',
   ProjectScan: 'ProjectScan',
   AgentConversation: 'AgentConversation',
-  AgentMessage: 'AgentMessage'
+  AgentMessage: 'AgentMessage',
+  AgentTaskPlan: 'AgentTaskPlan',
+  AgentTask: 'AgentTask',
+  AgentTaskPlanRevision: 'AgentTaskPlanRevision'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -423,7 +426,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage"
+    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1241,6 +1244,228 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    AgentTaskPlan: {
+      payload: Prisma.$AgentTaskPlanPayload<ExtArgs>
+      fields: Prisma.AgentTaskPlanFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AgentTaskPlanFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AgentTaskPlanFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload>
+        }
+        findFirst: {
+          args: Prisma.AgentTaskPlanFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AgentTaskPlanFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload>
+        }
+        findMany: {
+          args: Prisma.AgentTaskPlanFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload>[]
+        }
+        create: {
+          args: Prisma.AgentTaskPlanCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload>
+        }
+        createMany: {
+          args: Prisma.AgentTaskPlanCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AgentTaskPlanCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload>[]
+        }
+        delete: {
+          args: Prisma.AgentTaskPlanDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload>
+        }
+        update: {
+          args: Prisma.AgentTaskPlanUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload>
+        }
+        deleteMany: {
+          args: Prisma.AgentTaskPlanDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AgentTaskPlanUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AgentTaskPlanUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload>[]
+        }
+        upsert: {
+          args: Prisma.AgentTaskPlanUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanPayload>
+        }
+        aggregate: {
+          args: Prisma.AgentTaskPlanAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAgentTaskPlan>
+        }
+        groupBy: {
+          args: Prisma.AgentTaskPlanGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AgentTaskPlanGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AgentTaskPlanCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AgentTaskPlanCountAggregateOutputType> | number
+        }
+      }
+    }
+    AgentTask: {
+      payload: Prisma.$AgentTaskPayload<ExtArgs>
+      fields: Prisma.AgentTaskFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AgentTaskFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AgentTaskFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload>
+        }
+        findFirst: {
+          args: Prisma.AgentTaskFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AgentTaskFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload>
+        }
+        findMany: {
+          args: Prisma.AgentTaskFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload>[]
+        }
+        create: {
+          args: Prisma.AgentTaskCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload>
+        }
+        createMany: {
+          args: Prisma.AgentTaskCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AgentTaskCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload>[]
+        }
+        delete: {
+          args: Prisma.AgentTaskDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload>
+        }
+        update: {
+          args: Prisma.AgentTaskUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload>
+        }
+        deleteMany: {
+          args: Prisma.AgentTaskDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AgentTaskUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AgentTaskUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload>[]
+        }
+        upsert: {
+          args: Prisma.AgentTaskUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPayload>
+        }
+        aggregate: {
+          args: Prisma.AgentTaskAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAgentTask>
+        }
+        groupBy: {
+          args: Prisma.AgentTaskGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AgentTaskGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AgentTaskCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AgentTaskCountAggregateOutputType> | number
+        }
+      }
+    }
+    AgentTaskPlanRevision: {
+      payload: Prisma.$AgentTaskPlanRevisionPayload<ExtArgs>
+      fields: Prisma.AgentTaskPlanRevisionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AgentTaskPlanRevisionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AgentTaskPlanRevisionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload>
+        }
+        findFirst: {
+          args: Prisma.AgentTaskPlanRevisionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AgentTaskPlanRevisionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload>
+        }
+        findMany: {
+          args: Prisma.AgentTaskPlanRevisionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload>[]
+        }
+        create: {
+          args: Prisma.AgentTaskPlanRevisionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload>
+        }
+        createMany: {
+          args: Prisma.AgentTaskPlanRevisionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AgentTaskPlanRevisionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload>[]
+        }
+        delete: {
+          args: Prisma.AgentTaskPlanRevisionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload>
+        }
+        update: {
+          args: Prisma.AgentTaskPlanRevisionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload>
+        }
+        deleteMany: {
+          args: Prisma.AgentTaskPlanRevisionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AgentTaskPlanRevisionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AgentTaskPlanRevisionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload>[]
+        }
+        upsert: {
+          args: Prisma.AgentTaskPlanRevisionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentTaskPlanRevisionPayload>
+        }
+        aggregate: {
+          args: Prisma.AgentTaskPlanRevisionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAgentTaskPlanRevision>
+        }
+        groupBy: {
+          args: Prisma.AgentTaskPlanRevisionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AgentTaskPlanRevisionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AgentTaskPlanRevisionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AgentTaskPlanRevisionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1461,6 +1686,76 @@ export const AgentMessageScalarFieldEnum = {
 export type AgentMessageScalarFieldEnum = (typeof AgentMessageScalarFieldEnum)[keyof typeof AgentMessageScalarFieldEnum]
 
 
+export const AgentTaskPlanScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  conversationId: 'conversationId',
+  sourceMessageId: 'sourceMessageId',
+  parentPlanId: 'parentPlanId',
+  title: 'title',
+  objective: 'objective',
+  expectedOutcome: 'expectedOutcome',
+  status: 'status',
+  version: 'version',
+  overallComplexity: 'overallComplexity',
+  sourceImplementationPlan: 'sourceImplementationPlan',
+  risks: 'risks',
+  missingInformation: 'missingInformation',
+  validationWarnings: 'validationWarnings',
+  sourceContext: 'sourceContext',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
+  rejectedAt: 'rejectedAt',
+  rejectionReason: 'rejectionReason',
+  cancelledAt: 'cancelledAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentTaskPlanScalarFieldEnum = (typeof AgentTaskPlanScalarFieldEnum)[keyof typeof AgentTaskPlanScalarFieldEnum]
+
+
+export const AgentTaskScalarFieldEnum = {
+  id: 'id',
+  planId: 'planId',
+  taskKey: 'taskKey',
+  title: 'title',
+  description: 'description',
+  category: 'category',
+  priority: 'priority',
+  complexity: 'complexity',
+  status: 'status',
+  dependencies: 'dependencies',
+  fileReferences: 'fileReferences',
+  expectedOutcome: 'expectedOutcome',
+  acceptanceCriteria: 'acceptanceCriteria',
+  verification: 'verification',
+  riskLevel: 'riskLevel',
+  executionOrder: 'executionOrder',
+  metadata: 'metadata',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentTaskScalarFieldEnum = (typeof AgentTaskScalarFieldEnum)[keyof typeof AgentTaskScalarFieldEnum]
+
+
+export const AgentTaskPlanRevisionScalarFieldEnum = {
+  id: 'id',
+  planId: 'planId',
+  version: 'version',
+  actorType: 'actorType',
+  actorUserId: 'actorUserId',
+  action: 'action',
+  summary: 'summary',
+  changes: 'changes',
+  createdAt: 'createdAt'
+} as const
+
+export type AgentTaskPlanRevisionScalarFieldEnum = (typeof AgentTaskPlanRevisionScalarFieldEnum)[keyof typeof AgentTaskPlanRevisionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -1475,6 +1770,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -1638,6 +1940,104 @@ export type EnumAgentMessageRoleFieldRefInput<$PrismaModel> = FieldRefInputType<
  * Reference to a field of type 'AgentMessageRole[]'
  */
 export type ListEnumAgentMessageRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentMessageRole[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskPlanStatus'
+ */
+export type EnumAgentTaskPlanStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskPlanStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskPlanStatus[]'
+ */
+export type ListEnumAgentTaskPlanStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskPlanStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskComplexity'
+ */
+export type EnumAgentTaskComplexityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskComplexity'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskComplexity[]'
+ */
+export type ListEnumAgentTaskComplexityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskComplexity[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskCategory'
+ */
+export type EnumAgentTaskCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskCategory'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskCategory[]'
+ */
+export type ListEnumAgentTaskCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskCategory[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskPriority'
+ */
+export type EnumAgentTaskPriorityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskPriority'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskPriority[]'
+ */
+export type ListEnumAgentTaskPriorityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskPriority[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskStatus'
+ */
+export type EnumAgentTaskStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskStatus[]'
+ */
+export type ListEnumAgentTaskStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskRiskLevel'
+ */
+export type EnumAgentTaskRiskLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskRiskLevel'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentTaskRiskLevel[]'
+ */
+export type ListEnumAgentTaskRiskLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentTaskRiskLevel[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentPlanAuditActor'
+ */
+export type EnumAgentPlanAuditActorFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentPlanAuditActor'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentPlanAuditActor[]'
+ */
+export type ListEnumAgentPlanAuditActorFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentPlanAuditActor[]'>
     
 
 
@@ -1816,6 +2216,9 @@ export type GlobalOmitConfig = {
   projectScan?: Prisma.ProjectScanOmit
   agentConversation?: Prisma.AgentConversationOmit
   agentMessage?: Prisma.AgentMessageOmit
+  agentTaskPlan?: Prisma.AgentTaskPlanOmit
+  agentTask?: Prisma.AgentTaskOmit
+  agentTaskPlanRevision?: Prisma.AgentTaskPlanRevisionOmit
 }
 
 /* Types for Logging */

@@ -96,3 +96,18 @@ export type AgentConversation = Prisma.AgentConversationModel
  * 
  */
 export type AgentMessage = Prisma.AgentMessageModel
+/**
+ * Model AgentTaskPlan
+ * 
+ */
+export type AgentTaskPlan = Prisma.AgentTaskPlanModel
+/**
+ * Model AgentTask
+ * 
+ */
+export type AgentTask = Prisma.AgentTaskModel
+/**
+ * Model AgentTaskPlanRevision
+ * 
+ */
+export type AgentTaskPlanRevision = Prisma.AgentTaskPlanRevisionModel
