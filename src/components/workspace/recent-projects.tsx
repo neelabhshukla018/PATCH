@@ -1,7 +1,8 @@
 "use client";
 
-import { AlertCircle, FolderOpen, Loader2 } from "lucide-react";
+import { AlertCircle, FolderOpen } from "lucide-react";
 import { ProjectCard } from "@/components/workspace/project-card";
+import { RecentProjectsSkeleton } from "@/components/skeletons";
 import type { ProjectDTO } from "@/lib/project-types";
 
 interface RecentProjectsProps {
@@ -40,22 +41,7 @@ export function RecentProjects({
       </div>
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-[196px] animate-pulse rounded-[20px] border border-[#e8e6df] bg-white p-5"
-            >
-              <div className="flex items-center gap-2">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#8b8980]" />
-                <div className="h-3 w-20 rounded-full bg-[#f3f2ed]" />
-              </div>
-              <div className="mt-4 h-5 w-40 rounded-md bg-[#f3f2ed]" />
-              <div className="mt-3 h-3 w-full rounded-md bg-[#faf9f6]" />
-              <div className="mt-2 h-3 w-2/3 rounded-md bg-[#faf9f6]" />
-            </div>
-          ))}
-        </div>
+        <RecentProjectsSkeleton count={Math.max(3, projects.length || 3)} />
       ) : error ? (
         <div className="flex flex-col items-start justify-between gap-3 rounded-[20px] border border-[#f2d0cd] bg-[#fbeceb]/70 px-5 py-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-2.5 text-[13.5px] text-[#8f2d27]">

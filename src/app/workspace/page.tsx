@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { requireOnboardedUser } from "@/lib/session";
 import { listUserProjects } from "@/lib/projects";
 import { WorkspaceDashboard } from "@/components/workspace/workspace-dashboard";
+import { WorkspaceDashboardSkeleton } from "@/components/skeletons";
 
 export const metadata: Metadata = {
   title: "Workspace — PATCH",
@@ -38,16 +39,7 @@ async function WorkspaceContent({ searchParams }: WorkspacePageProps) {
 
 export default function WorkspacePage({ searchParams }: WorkspacePageProps) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#faf9f6] text-[#5c5b55]">
-          <div className="flex flex-col items-center gap-3">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#e8e6df] border-t-[#111110]" />
-            <span className="font-mono text-xs">Loading workspace...</span>
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<WorkspaceDashboardSkeleton />}>
       <WorkspaceContent searchParams={searchParams} />
     </Suspense>
   );

@@ -31,6 +31,7 @@ import {
   LanguageIcon,
 } from "@/components/workspace/file-icons";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
+import { EditorContentSkeleton } from "@/components/skeletons";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
 import {
   createLocalProjectEntry,
@@ -1387,10 +1388,7 @@ export function ProjectWorkspaceShell({
               </div>
             </div>
           ) : loadingPath === activeTab ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-[#5c5b55]">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              <span className="font-mono text-xs">Loading {activeTab}...</span>
-            </div>
+            <EditorContentSkeleton fileName={activeTab} />
           ) : localReconnect?.needed ? (
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
               <input

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
@@ -16,6 +16,12 @@ import {
   X,
 } from "lucide-react";
 import { GitHubIcon } from "@/components/auth/auth-icons";
+import {
+  GitHubBranchSkeleton,
+  GitHubRepoListSkeleton,
+  GitHubStatusSkeleton,
+} from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PATCH_EASE } from "@/lib/motion";
 import type {
   GitHubBranchDTO,
@@ -30,13 +36,6 @@ interface GitHubConnectProps {
   onImported: (project: ProjectDTO) => void;
   initialStatusMessage?: string | null;
 }
-
-const IMPORT_STAGES = [
-  "Fetching repository metadata",
-  "Loading branch directory structure",
-  "Detecting languages & frameworks",
-  "Identifying config files & saving snapshot",
-];
 
 export function GitHubConnect({
   open,
@@ -54,26 +53,36 @@ export function GitHubConnect({
   const [loadingBranches, setLoadingBranches] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState("");
   const [importing, setImporting] = useState(false);
-  const [importStageIndex, setImportStageIndex] = useState(0);
   const [importedProject, setImportedProject] = useState<ProjectDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const branchAbortRef = useRef<AbortController | null>(null);
+  const statusAbortRef = useRef<AbortController | null>(null);
 
   const loadStatusAndRepos = useCallback(async () => {
+    statusAbortRef.current?.abort();
+    const controller = new AbortController();
+    statusAbortRef.current = controller;
+
     setLoadingStatus(true);
     setError(null);
     try {
-      const statusRes = await fetch("/api/github/status", { cache: "no-store" });
+      const statusRes = await fetch("/api/github/status", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
       if (!statusRes.ok) {
         const body = (await statusRes.json().catch(() => null)) as { error?: string } | null;
         throw new Error(body?.error || "Unable to check GitHub connection status.");
       }
       const statusData = (await statusRes.json()) as GitHubStatusDTO;
+      if (controller.signal.aborted) return;
       setStatus(statusData);
 
       if (statusData.configured && statusData.installations.length > 0) {
         setLoadingRepos(true);
         const repoRes = await fetch("/api/github/repositories", {
           cache: "no-store",
+          signal: controller.signal,
         });
         const repoData = (await repoRes.json().catch(() => null)) as {
           repositories?: GitHubRepositoryDTO[];
@@ -85,40 +94,54 @@ export function GitHubConnect({
             repoData?.error || "Unable to load authorized repositories."
           );
         }
+        if (controller.signal.aborted) return;
         setRepositories(repoData?.repositories ?? []);
       } else {
         setRepositories([]);
       }
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(
         err instanceof Error
           ? err.message
           : "Unable to connect to GitHub right now."
       );
     } finally {
-      setLoadingStatus(false);
-      setLoadingRepos(false);
+      if (!controller.signal.aborted) {
+        setLoadingStatus(false);
+        setLoadingRepos(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    let active = true;
+    if (!open) {
+      statusAbortRef.current?.abort();
+      branchAbortRef.current?.abort();
+      return;
+    }
+
+    const controller = new AbortController();
+    statusAbortRef.current = controller;
 
     const load = async () => {
       try {
-        const statusRes = await fetch("/api/github/status", { cache: "no-store" });
+        const statusRes = await fetch("/api/github/status", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!statusRes.ok) {
           const body = (await statusRes.json().catch(() => null)) as { error?: string } | null;
           throw new Error(body?.error || "Unable to check GitHub connection status.");
         }
         const statusData = (await statusRes.json()) as GitHubStatusDTO;
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setStatus(statusData);
 
         if (statusData.configured && statusData.installations.length > 0) {
           const repoRes = await fetch("/api/github/repositories", {
             cache: "no-store",
+            signal: controller.signal,
           });
           const repoData = (await repoRes.json().catch(() => null)) as {
             repositories?: GitHubRepositoryDTO[];
@@ -130,20 +153,20 @@ export function GitHubConnect({
               repoData?.error || "Unable to load authorized repositories."
             );
           }
-          if (!active) return;
+          if (controller.signal.aborted) return;
           setRepositories(repoData?.repositories ?? []);
         } else {
           setRepositories([]);
         }
       } catch (err) {
-        if (!active) return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setError(
           err instanceof Error
             ? err.message
             : "Unable to connect to GitHub right now."
         );
       } finally {
-        if (active) {
+        if (!controller.signal.aborted) {
           setLoadingStatus(false);
           setLoadingRepos(false);
         }
@@ -152,11 +175,15 @@ export function GitHubConnect({
 
     void load();
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [open]);
 
   const handleSelectRepo = async (repo: GitHubRepositoryDTO) => {
+    branchAbortRef.current?.abort();
+    const controller = new AbortController();
+    branchAbortRef.current = controller;
+
     setSelectedRepo(repo);
     setLoadingBranches(true);
     setBranches([]);
@@ -172,6 +199,7 @@ export function GitHubConnect({
     try {
       const res = await fetch(`/api/github/branches?${params.toString()}`, {
         cache: "no-store",
+        signal: controller.signal,
       });
       const data = (await res.json().catch(() => null)) as {
         branches?: GitHubBranchDTO[];
@@ -180,13 +208,17 @@ export function GitHubConnect({
       if (!res.ok) {
         throw new Error(data?.error || "Unable to fetch repository branches.");
       }
+      if (controller.signal.aborted) return;
       setBranches(data?.branches ?? []);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setError(
         err instanceof Error ? err.message : "Unable to load branches."
       );
     } finally {
-      setLoadingBranches(false);
+      if (!controller.signal.aborted) {
+        setLoadingBranches(false);
+      }
     }
   };
 
@@ -202,16 +234,9 @@ export function GitHubConnect({
   }, [repositories, search]);
 
   const handleImport = async () => {
-    if (!selectedRepo) return;
+    if (!selectedRepo || importing) return;
     setImporting(true);
-    setImportStageIndex(0);
     setError(null);
-
-    const stageTimer = window.setInterval(() => {
-      setImportStageIndex((prev) =>
-        prev < IMPORT_STAGES.length - 1 ? prev + 1 : prev
-      );
-    }, 900);
 
     try {
       const response = await fetch("/api/github/import", {
@@ -231,20 +256,16 @@ export function GitHubConnect({
         error?: string;
       } | null;
 
-      window.clearInterval(stageTimer);
-
       if (!response.ok || !data?.project) {
         setError(data?.error || "Repository import failed.");
         setImporting(false);
         return;
       }
 
-      setImportStageIndex(IMPORT_STAGES.length - 1);
       setImportedProject(data.project);
       setImporting(false);
       onImported(data.project);
     } catch {
-      window.clearInterval(stageTimer);
       setError("Network error during repository import. Please try again.");
       setImporting(false);
     }
@@ -329,12 +350,7 @@ export function GitHubConnect({
               )}
 
               {loadingStatus || (!status && !error) ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-14 text-[#5c5b55]">
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  <span className="font-mono text-xs">
-                    Checking GitHub App status...
-                  </span>
-                </div>
+                <GitHubStatusSkeleton />
               ) : importedProject ? (
                 <div className="flex flex-col items-center py-8 text-center">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ddf272] text-[#2b3407]">
@@ -474,10 +490,7 @@ export function GitHubConnect({
                       Branch
                     </label>
                     {loadingBranches ? (
-                      <div className="flex items-center gap-2 rounded-xl border border-[#e4e2da] bg-[#faf9f6] px-3.5 py-2.5 text-[13px] text-[#5c5b55]">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Loading branches...
-                      </div>
+                      <GitHubBranchSkeleton />
                     ) : (
                       <select
                         id="github-branch-select"
@@ -505,34 +518,34 @@ export function GitHubConnect({
                   </div>
 
                   {importing && (
-                    <div className="space-y-2 rounded-2xl border border-[#e8e6df] bg-[#faf9f6] p-4">
-                      {IMPORT_STAGES.map((stage, index) => {
-                        const done = index < importStageIndex;
-                        const active = index === importStageIndex;
-                        return (
-                          <div
-                            key={stage}
-                            className="flex items-center gap-2.5 text-[12.5px]"
-                          >
-                            {done ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 text-[#4f7e21]" />
-                            ) : active ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#111110]" />
-                            ) : (
-                              <span className="h-3.5 w-3.5 rounded-full border border-[#d8d5cb]" />
-                            )}
-                            <span
-                              className={
-                                active || done
-                                  ? "text-[#111110]"
-                                  : "text-[#8b8980]"
-                              }
-                            >
-                              {stage}
-                            </span>
-                          </div>
-                        );
-                      })}
+                    <div
+                      role="status"
+                      aria-busy="true"
+                      aria-live="polite"
+                      className="space-y-3 rounded-2xl border border-[#e8e6df] bg-[#faf9f6] p-4"
+                    >
+                      <div className="flex items-center gap-2.5 text-[13px] font-medium text-[#111110]">
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#111110]" />
+                        <span>
+                          Importing read-only snapshot of {selectedRepo.fullName}...
+                        </span>
+                      </div>
+                      <p className="text-[12px] leading-relaxed text-[#5c5b55]">
+                        Fetching metadata, directory structure, languages, and
+                        configuration files from branch{" "}
+                        <span className="font-mono text-[#111110]">
+                          {selectedBranch || selectedRepo.defaultBranch}
+                        </span>
+                        .
+                      </p>
+                      <div className="space-y-2 pt-1" aria-hidden="true">
+                        <Skeleton height={8} className="w-full rounded-full" />
+                        <div className="flex items-center gap-2">
+                          <Skeleton height={18} width={88} className="rounded-full" />
+                          <Skeleton height={18} width={112} className="rounded-full" />
+                          <Skeleton height={18} width={96} className="rounded-full" />
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -583,12 +596,7 @@ export function GitHubConnect({
                   </div>
 
                   {loadingRepos ? (
-                    <div className="flex flex-col items-center gap-2.5 py-12 text-[#5c5b55]">
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      <span className="font-mono text-xs">
-                        Loading authorized repositories...
-                      </span>
-                    </div>
+                    <GitHubRepoListSkeleton count={4} />
                   ) : filteredRepositories.length === 0 ? (
                     <div className="rounded-2xl border border-dashed border-[#d8d5cb] bg-[#faf9f6] px-6 py-10 text-center">
                       <p className="text-[14px] font-medium text-[#111110]">

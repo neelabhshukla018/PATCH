@@ -22,6 +22,7 @@ import {
   startResendCooldown,
   type VerificationMode,
 } from "@/lib/auth-state";
+import { VerifyEmailSkeleton } from "@/components/skeletons";
 
 const OTP_LENGTH = 6;
 
@@ -240,7 +241,11 @@ export function VerifyEmailForm() {
     router.push(backRoute);
   };
 
-  if (hydrated && !email) {
+  if (!hydrated) {
+    return <VerifyEmailSkeleton />;
+  }
+
+  if (!email) {
     return (
       <div className="card-float space-y-5 rounded-[24px] p-6 sm:p-8">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ddf272] text-[#2b3407]">

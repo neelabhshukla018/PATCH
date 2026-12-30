@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { PATCH_EASE } from "@/lib/motion";
+import { SkeletonAvatar } from "@/components/ui/skeleton";
 
 export interface WorkspaceUserSummary {
   name: string;
@@ -39,6 +40,8 @@ export function UserProfileMenu({ user }: UserProfileMenuProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [avatarLoaded, setAvatarLoaded] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const displayName = user.name || user.email.split("@")[0];
@@ -83,13 +86,25 @@ export function UserProfileMenu({ user }: UserProfileMenuProps) {
         aria-haspopup="menu"
         className="inline-flex items-center gap-2.5 rounded-full border border-[#e4e2da] bg-white py-1.5 pl-1.5 pr-3 text-left pill-shadow transition-colors hover:border-[#d3d0c6] hover:bg-[#f7f6f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111110]/20"
       >
-        {user.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={user.image}
-            alt={displayName}
-            className="h-7 w-7 rounded-full object-cover"
-          />
+        {user.image && !avatarError ? (
+          <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full">
+            {!avatarLoaded && (
+              <SkeletonAvatar
+                size="sm"
+                className="absolute inset-0"
+              />
+            )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={user.image}
+              alt={displayName}
+              onLoad={() => setAvatarLoaded(true)}
+              onError={() => setAvatarError(true)}
+              className={`h-7 w-7 rounded-full object-cover transition-opacity duration-200 ${
+                avatarLoaded ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          </span>
         ) : (
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#111110] font-mono text-[11px] font-medium text-[#faf9f6]">
             {initials}

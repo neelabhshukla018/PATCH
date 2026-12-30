@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getAuthEnv } from "@/lib/env";
 import { getAuthIntentFromHeaders } from "@/lib/auth-intent";
 import { getCurrentUserProfile } from "@/lib/session";
+import { AuthCallbackSkeleton } from "@/components/skeletons";
 
 const NEW_USER_WINDOW_MS = 2 * 60 * 1000; // 2 minutes
 
@@ -36,19 +37,8 @@ async function PostAuthRedirect() {
 
 export default function AuthCallbackPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#faf9f6] text-[#111110]">
-      <Suspense
-        fallback={
-          <div className="flex flex-col items-center gap-3">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#e8e6df] border-t-[#111110]" />
-            <p className="font-mono text-xs tracking-wide text-[#5c5b55]">
-              Preparing your workspace...
-            </p>
-          </div>
-        }
-      >
-        <PostAuthRedirect />
-      </Suspense>
-    </div>
+    <Suspense fallback={<AuthCallbackSkeleton />}>
+      <PostAuthRedirect />
+    </Suspense>
   );
 }

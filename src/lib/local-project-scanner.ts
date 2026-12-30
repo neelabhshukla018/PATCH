@@ -483,18 +483,26 @@ function sortFileTree(nodes: FileTreeNode[]): FileTreeNode[] {
 
 export async function scanDirectoryHandle(
   rootHandle: FileSystemDirectoryHandleLike,
-  onProgress?: (progress: ScanProgress) => void
+  onProgress?: (progress: ScanProgress) => void,
+  signal?: AbortSignal
 ): Promise<ScannedLocalProject> {
   const entries: FileTreeNode[] = [];
   const skippedDirsSet = new Set<string>();
   let truncated = false;
   let permissionWarnings = 0;
 
+  const assertNotAborted = () => {
+    if (signal?.aborted) {
+      throw new DOMException("Folder scan cancelled.", "AbortError");
+    }
+  };
+
   const walk = async (
     handle: FileSystemDirectoryHandleLike,
     prefix: string,
     depth: number
   ): Promise<void> => {
+    assertNotAborted();
     if (entries.length >= MAX_SCAN_ENTRIES || depth > MAX_SCAN_DEPTH) {
       truncated = true;
       return;
@@ -503,6 +511,7 @@ export async function scanDirectoryHandle(
     const batch: FileSystemHandleBase[] = [];
     try {
       for await (const entry of handle.values()) {
+        assertNotAborted();
         batch.push(entry);
         // Prevent runaway iteration inside huge directories
         if (batch.length >= MAX_SCAN_ENTRIES) {
@@ -511,6 +520,9 @@ export async function scanDirectoryHandle(
         }
       }
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        throw err;
+      }
       if (
         err instanceof DOMException &&
         (err.name === "NotAllowedError" || err.name === "SecurityError")
@@ -532,6 +544,7 @@ export async function scanDirectoryHandle(
     });
 
     for (const entry of batch) {
+      assertNotAborted();
       if (entries.length >= MAX_SCAN_ENTRIES) {
         truncated = true;
         return;
@@ -601,7 +614,8 @@ export async function scanDirectoryHandle(
 
 export function scanFileList(
   files: FileList,
-  onProgress?: (progress: ScanProgress) => void
+  onProgress?: (progress: ScanProgress) => void,
+  signal?: AbortSignal
 ): ScannedLocalProject {
   if (files.length === 0) {
     return analyzeProjectStructure("Selected folder", [], {
@@ -621,6 +635,9 @@ export function scanFileList(
   let truncated = false;
 
   for (let i = 0; i < files.length; i++) {
+    if (signal?.aborted) {
+      throw new DOMException("Folder scan cancelled.", "AbortError");
+    }
     const file = files[i];
     const rawRel = file.webkitRelativePath || file.name;
     const segments = rawRel.split("/").filter(Boolean);

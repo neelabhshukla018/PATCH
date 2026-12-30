@@ -18,6 +18,7 @@ import {
   ExplorerFileIcon,
   ExplorerFolderIcon,
 } from "@/components/workspace/file-icons";
+import { LocalScanSkeleton } from "@/components/skeletons";
 import { PATCH_EASE } from "@/lib/motion";
 import {
   classifyDirectoryPickerError,
@@ -142,6 +143,7 @@ export function LocalProjectPicker({
   const [expandedDirs, setExpandedDirs] = useState<Set<string>>(() => new Set());
 
   const fallbackInputRef = useRef<HTMLInputElement | null>(null);
+  const scanAbortRef = useRef<AbortController | null>(null);
   const activeHandleRef = useRef<FileSystemDirectoryHandleLike | null>(null);
   const activeFilesRef = useRef<{ files: FileList; folderName: string } | null>(
     null
@@ -192,8 +194,18 @@ export function LocalProjectPicker({
 
   const busy = picking || scanning || saving;
 
+  const handleCancelScan = () => {
+    scanAbortRef.current?.abort();
+    scanAbortRef.current = null;
+    setScanning(false);
+    setProgress(null);
+  };
+
   const handleClose = () => {
-    if (busy) return;
+    if (picking || saving) return;
+    if (scanning) {
+      handleCancelScan();
+    }
     setError(null);
     onClose();
   };
@@ -247,15 +259,27 @@ export function LocalProjectPicker({
     activeFilesRef.current = null;
     setProgress({ scannedCount: 0, currentPath: dirHandle.name, skippedDirs: [] });
 
+    scanAbortRef.current?.abort();
+    const controller = new AbortController();
+    scanAbortRef.current = controller;
+
     try {
-      const result = await scanDirectoryHandle(dirHandle, (nextProgress) => {
-        setProgress(nextProgress);
-      });
+      const result = await scanDirectoryHandle(
+        dirHandle,
+        (nextProgress) => {
+          setProgress(nextProgress);
+        },
+        controller.signal
+      );
+      if (controller.signal.aborted) return;
       applyScannedResult(result);
     } catch (err) {
       const message = classifyDirectoryPickerError(err);
       if (message) setError(message);
     } finally {
+      if (scanAbortRef.current === controller) {
+        scanAbortRef.current = null;
+      }
       setScanning(false);
       setProgress(null);
     }
@@ -279,10 +303,18 @@ export function LocalProjectPicker({
     setScanning(true);
     setProgress({ scannedCount: 0, currentPath: "Reading folder...", skippedDirs: [] });
 
+    scanAbortRef.current?.abort();
+    const controller = new AbortController();
+    scanAbortRef.current = controller;
+
     try {
-      const result = scanFileList(files, (nextProgress) => {
-        setProgress(nextProgress);
-      });
+      const result = scanFileList(
+        files,
+        (nextProgress) => {
+          setProgress(nextProgress);
+        },
+        controller.signal
+      );
       activeHandleRef.current = null;
       activeFilesRef.current = { files, folderName: result.folderName };
       applyScannedResult(result);
@@ -290,6 +322,9 @@ export function LocalProjectPicker({
       const message = classifyDirectoryPickerError(err);
       if (message) setError(message);
     } finally {
+      if (scanAbortRef.current === controller) {
+        scanAbortRef.current = null;
+      }
       setScanning(false);
       setProgress(null);
       event.target.value = "";
@@ -572,17 +607,11 @@ export function LocalProjectPicker({
 
             <div className="mt-5 space-y-4">
               {scanning ? (
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-[#e8e6df] bg-[#faf9f6] px-6 py-10 text-center">
-                  <Loader2 className="h-6 w-6 animate-spin text-[#111110]" />
-                  <span className="mt-3 text-[14px] font-semibold text-[#111110]">
-                    Scanning project structure...
-                  </span>
-                  <span className="mt-1 max-w-full truncate font-mono text-[11.5px] text-[#8b8980]">
-                    {progress
-                      ? `${progress.scannedCount} entries · ${progress.currentPath}`
-                      : "Inspecting directories in read-only mode..."}
-                  </span>
-                </div>
+                <LocalScanSkeleton
+                  scannedCount={progress?.scannedCount ?? 0}
+                  currentPath={progress?.currentPath}
+                  onCancel={handleCancelScan}
+                />
               ) : scanned ? (
                 <div className="space-y-3 rounded-2xl border border-[#e8e6df] bg-[#faf9f6] p-4">
                   <div className="flex items-center justify-between gap-3">

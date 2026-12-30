@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { OnboardingForm } from "@/components/auth/onboarding-form";
+import { OnboardingSkeleton } from "@/components/skeletons";
 import { requireAuthenticatedUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -28,11 +29,7 @@ async function OnboardingContent() {
 export default function OnboardingPage() {
   return (
     <AuthShell>
-      <Suspense
-        fallback={
-          <div className="h-[380px] animate-pulse rounded-[24px] border border-[#e8e6df] bg-white" />
-        }
-      >
+      <Suspense fallback={<OnboardingSkeleton />}>
         <OnboardingContent />
       </Suspense>
     </AuthShell>

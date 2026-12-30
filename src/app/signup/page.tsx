@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthForm } from "@/components/auth/auth-form";
+import { AuthFormSkeleton } from "@/components/skeletons";
 import { getConfiguredProviders } from "@/lib/env";
 import { getCurrentUserProfile } from "@/lib/session";
 
@@ -20,11 +21,7 @@ async function SignupContent() {
   const providers = getConfiguredProviders();
 
   return (
-    <Suspense
-      fallback={
-        <div className="h-[420px] animate-pulse rounded-[24px] border border-[#e8e6df] bg-white" />
-      }
-    >
+    <Suspense fallback={<AuthFormSkeleton />}>
       <AuthForm mode="signup" providers={providers} />
     </Suspense>
   );
@@ -33,11 +30,7 @@ async function SignupContent() {
 export default function SignupPage() {
   return (
     <AuthShell>
-      <Suspense
-        fallback={
-          <div className="h-[420px] animate-pulse rounded-[24px] border border-[#e8e6df] bg-white" />
-        }
-      >
+      <Suspense fallback={<AuthFormSkeleton />}>
         <SignupContent />
       </Suspense>
     </AuthShell>
