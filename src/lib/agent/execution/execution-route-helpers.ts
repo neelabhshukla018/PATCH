@@ -111,9 +111,12 @@ export function createExecutionSseResponse(
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      let seq = 0;
       try {
         for await (const event of generator) {
-          controller.enqueue(encoder.encode(encodeExecutionSseEvent(event)));
+          seq += 1;
+          const sequencedEvent: ExecutionStreamEvent = { ...event, seq };
+          controller.enqueue(encoder.encode(encodeExecutionSseEvent(sequencedEvent)));
         }
       } catch (error) {
         const event: ExecutionStreamEvent =

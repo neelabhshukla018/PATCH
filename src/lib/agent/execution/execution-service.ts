@@ -7,10 +7,18 @@ import { getExecutionProviderForSource } from "@/lib/agent/execution/provider-re
 import type { ExecutionProjectContext } from "@/lib/agent/execution/execution-provider";
 import { resolveWorkspaceCwd } from "@/lib/agent/execution/workspace-materializer";
 import {
+  inspectPackageManifest,
+  saveWorkspaceNodeModulesToCache,
+  verifyWorkspaceDependencies,
+} from "@/lib/agent/execution/dependency-manager";
+import { createNpmOutputProgressParser } from "@/lib/agent/execution/execution-progress";
+import {
   cancelActiveExecution,
   getActiveExecutionCountForUser,
+  isExecutionActive,
   runManagedProcess,
 } from "@/lib/agent/execution/process-manager";
+import { appendAgentMessage } from "@/lib/agent/conversations/conversation-service";
 import {
   createExecutionRecord,
   finalizeExecutionRecord,
@@ -23,10 +31,12 @@ import {
 import {
   ExecutionError,
   MAX_CONCURRENT_EXECUTIONS_PER_USER,
+  isDependencyInstallCommand,
   type CommandExecutionDetailDTO,
   type CommandExecutionStatus,
   type ExecutionCapabilities,
   type ExecutionEnvironmentInfo,
+  type ExecutionProgressStage,
   type ExecutionStreamEvent,
 } from "@/lib/agent/execution/execution-types";
 
@@ -36,6 +46,11 @@ async function buildExecutionContext(
 ): Promise<ExecutionProjectContext> {
   const project = await validateProjectOwnership(userId, projectId);
   const source = fromDbProjectSource(project.source);
+
+  const treeNodes = Array.isArray(project.fileTree)
+    ? (project.fileTree as Array<{ type?: string }>)
+    : [];
+  const treeFileCount = treeNodes.filter((n) => n?.type === "file").length;
 
   return {
     id: project.id,
@@ -47,6 +62,7 @@ async function buildExecutionContext(
     primaryLanguage: project.primaryLanguage,
     selectedBranch: project.selectedBranch,
     defaultBranch: project.defaultBranch,
+    treeFileCount,
     loadMaterializableFiles:
       source === "created"
         ? async () => {
@@ -250,6 +266,31 @@ export async function getProjectExecutionDetail(
       404
     );
   }
+  // Honestly detect stale RUNNING records after a server restart
+  if (exec.status === "running" && !isExecutionActive(exec.id)) {
+    const startedMs = exec.startedAt ? new Date(exec.startedAt).getTime() : Date.now();
+    // Grace window (10s) so an execution transitioning from DB RUNNING -> spawn isn't misclassified
+    if (Date.now() - startedMs > 10_000) {
+      return finalizeExecutionRecord({
+        executionId: exec.id,
+        status: "failed",
+        exitCode: null,
+        signal: null,
+        stdout: exec.stdout,
+        stderr: exec.stderr,
+        stdoutTruncated: exec.stdoutTruncated,
+        stderrTruncated: exec.stderrTruncated,
+        durationMs: Math.max(0, Date.now() - startedMs),
+        errorCode: "EXECUTION_INTERRUPTED",
+        errorMessage:
+          "Execution was interrupted before completion (for example, due to a server restart). Please retry.",
+        metadata: {
+          ...(exec.metadata ?? {}),
+          interrupted: true,
+        },
+      });
+    }
+  }
   return exec;
 }
 
@@ -452,6 +493,24 @@ export async function* executePreparedCommandStream(input: {
   };
 
   let result: Awaited<ReturnType<typeof runManagedProcess>>;
+  let isPackageInstallCommand = false;
+  let cacheSaved = false;
+  let verifiedCount = 0;
+  let effectiveArgs = decision.normalizedArgs;
+
+  const progressEvent = (
+    stage: ExecutionProgressStage,
+    label: string,
+    detail?: string
+  ): ExecutionStreamEvent => ({
+    type: "progress",
+    executionId: execution.id,
+    stage,
+    label,
+    detail,
+    timestamp: new Date().toISOString(),
+  });
+
   try {
     workspace = await provider.prepareWorkspace(ctx);
     const resolvedCwd = await resolveWorkspaceCwd(
@@ -459,20 +518,155 @@ export async function* executePreparedCommandStream(input: {
       decision.normalizedWorkingDirectory
     );
 
+    const cmd = decision.normalizedCommand;
+    const firstArg = (decision.normalizedArgs[0] ?? "").toLowerCase();
+    const isVersionCheck =
+      decision.normalizedArgs.length === 1 &&
+      (firstArg === "--version" || firstArg === "-v");
+    isPackageInstallCommand = isDependencyInstallCommand(cmd, decision.normalizedArgs);
+
+    const needsPackageJson =
+      !isVersionCheck &&
+      (cmd === "npm" ||
+        cmd === "pnpm" ||
+        cmd === "yarn" ||
+        isPackageInstallCommand);
+
+    const needsDependencies =
+      !isVersionCheck &&
+      !isPackageInstallCommand &&
+      ((cmd === "npm" &&
+        (firstArg === "run" || firstArg === "run-script" || firstArg === "test" || firstArg === "t")) ||
+        cmd === "tsc" ||
+        cmd === "eslint");
+
+    if (needsPackageJson) {
+      if (workspace.fileCount === 0 && (ctx.treeFileCount ?? 0) > 0) {
+        throw new ExecutionError(
+          "PROJECT_NOT_INITIALIZED",
+          `Project is not initialized in database storage (${ctx.treeFileCount} entries exist in the file tree, but 0 files were persisted to ProjectFile). Re-create the project or save its files before running "${decision.displayCommand}".`,
+          422
+        );
+      }
+      if (!workspace.hasPackageJson) {
+        throw new ExecutionError(
+          "MISSING_PACKAGE_JSON",
+          `package.json was not found in the materialized workspace (${workspace.fileCount} files materialized). Initialize the project or create a valid package.json before running "${decision.displayCommand}".`,
+          422
+        );
+      }
+      if (workspace.packageJsonValid === false) {
+        throw new ExecutionError(
+          "INVALID_PACKAGE_JSON",
+          workspace.packageJsonError ||
+            "package.json in this project contains invalid JSON.",
+          422
+        );
+      }
+      if (
+        isPackageInstallCommand &&
+        workspace.packageManager &&
+        workspace.packageManager !== "npm"
+      ) {
+        throw new ExecutionError(
+          "UNSUPPORTED_PACKAGE_MANAGER",
+          `Project uses ${workspace.packageManager}, which is not currently supported for isolated dependency installation. Only npm is supported.`,
+          422
+        );
+      }
+      if (isPackageInstallCommand && firstArg === "ci" && !workspace.hasLockfile) {
+        throw new ExecutionError(
+          "MISSING_PACKAGE_JSON",
+          "Cannot run `npm ci` without a package-lock.json file. Run `npm install` instead.",
+          422
+        );
+      }
+      if (
+        cmd === "npm" &&
+        (firstArg === "run" || firstArg === "run-script") &&
+        decision.normalizedArgs[1]
+      ) {
+        const scriptName = decision.normalizedArgs[1];
+        const scripts = workspace.packageJsonScripts ?? [];
+        if (!scripts.includes(scriptName)) {
+          const availableMsg =
+            scripts.length > 0
+              ? ` Available scripts: ${scripts.join(", ")}.`
+              : " No scripts are defined in package.json.";
+          throw new ExecutionError(
+            "MISSING_SCRIPT",
+            `Script "${scriptName}" is not defined in package.json.${availableMsg}`,
+            422
+          );
+        }
+      }
+    }
+
+    if (
+      needsDependencies &&
+      (workspace.dependenciesDeclared ?? 0) > 0 &&
+      !workspace.hasNodeModules
+    ) {
+      throw new ExecutionError(
+        "DEPENDENCIES_NOT_INSTALLED",
+        `Dependencies are not installed in the isolated execution cache (${workspace.dependenciesDeclared} declared in package.json). Approve and run "npm install" first before running "${decision.displayCommand}".`,
+        422
+      );
+    }
+
+    if (isPackageInstallCommand) {
+      yield progressEvent(
+        "manifest_validated",
+        "Project manifest validated.",
+        workspace.dependenciesDeclared
+          ? `${workspace.dependenciesDeclared} declared dependencies`
+          : undefined
+      );
+      yield progressEvent(
+        "workspace_prepared",
+        "Isolated temporary workspace prepared.",
+        `${workspace.fileCount} files materialized`
+      );
+      // Enforce safe install flags so arbitrary lifecycle scripts never run.
+      effectiveArgs = [firstArg, "--ignore-scripts", "--no-audit", "--no-fund"];
+      yield {
+        type: "status",
+        executionId: execution.id,
+        status: "running",
+        message: "Installing declared dependencies with --ignore-scripts…",
+      };
+      yield progressEvent(
+        "installing",
+        "Installing npm dependencies…",
+        `npm ${effectiveArgs.join(" ")}`
+      );
+    }
+
+    const npmProgressParser = isPackageInstallCommand
+      ? createNpmOutputProgressParser((signal) => {
+          pushEvent(progressEvent(signal.stage, signal.label, signal.detail));
+        })
+      : null;
+
     const runPromise = runManagedProcess({
       executionId: execution.id,
       userId: input.userId,
-      command: decision.normalizedCommand,
-      args: decision.normalizedArgs,
+      command: cmd,
+      args: effectiveArgs,
       cwd: resolvedCwd,
       workspaceRoot: workspace.rootDir,
       timeoutMs: decision.timeoutMs,
       signal: input.signal,
-      onStdout: (chunk, truncated) =>
-        pushEvent({ type: "stdout", executionId: execution.id, chunk, truncated }),
-      onStderr: (chunk, truncated) =>
-        pushEvent({ type: "stderr", executionId: execution.id, chunk, truncated }),
+      onStdout: (chunk, truncated) => {
+        pushEvent({ type: "stdout", executionId: execution.id, chunk, truncated });
+        npmProgressParser?.push(chunk);
+      },
+      onStderr: (chunk, truncated) => {
+        pushEvent({ type: "stderr", executionId: execution.id, chunk, truncated });
+        npmProgressParser?.push(chunk);
+      },
     }).then((processResult) => {
+      npmProgressParser?.flush();
       finished = true;
       notifyWaiter?.();
       notifyWaiter = null;
@@ -491,6 +685,88 @@ export async function* executePreparedCommandStream(input: {
     }
 
     result = await runPromise;
+
+    if (isPackageInstallCommand && result.status === "completed") {
+      yield progressEvent("verifying", "Verifying installed dependencies…");
+
+      const projectFiles = ctx.loadMaterializableFiles
+        ? await ctx.loadMaterializableFiles()
+        : [];
+      const manifest = inspectPackageManifest(projectFiles);
+      const verification = await verifyWorkspaceDependencies(
+        workspace.rootDir,
+        manifest
+      );
+      verifiedCount = verification.verifiedCount;
+
+      if (!verification.ok) {
+        const reason =
+          verification.reason ||
+          "Dependency verification failed after npm install completed.";
+        result = {
+          ...result,
+          status: "failed",
+          errorCode: "DEPENDENCY_INSTALL_FAILED",
+          errorMessage: reason,
+          stderr: result.stderr ? `${result.stderr}\n${reason}` : reason,
+        };
+        yield progressEvent("failed", "Dependency verification failed.", reason);
+      } else if (workspace.dependencyCacheKey) {
+        yield progressEvent("caching", "Saving verified dependency cache…");
+        cacheSaved = await saveWorkspaceNodeModulesToCache(
+          workspace.rootDir,
+          workspace.dependencyCacheKey,
+          {
+            installedBy: `npm ${firstArg} --ignore-scripts`,
+            lockfileUsed: Boolean(workspace.hasLockfile),
+            verifiedCount: verification.verifiedCount,
+          }
+        );
+        if (cacheSaved) {
+          yield progressEvent(
+            "completed",
+            "Dependencies installed, verified, and cached.",
+            `${verification.verifiedCount}/${verification.totalRequired} packages verified`
+          );
+        } else {
+          yield progressEvent(
+            "completed",
+            "Dependencies installed and verified (cache could not be saved).",
+            `${verification.verifiedCount}/${verification.totalRequired} packages verified`
+          );
+        }
+      } else {
+        yield progressEvent(
+          "completed",
+          "Dependencies installed and verified.",
+          `${verification.verifiedCount}/${verification.totalRequired} packages verified`
+        );
+      }
+    } else if (isPackageInstallCommand && result.status === "failed") {
+      result = {
+        ...result,
+        errorCode: "DEPENDENCY_INSTALL_FAILED",
+        errorMessage:
+          result.errorMessage ||
+          "Dependency installation failed. Inspect stderr for details.",
+      };
+      yield progressEvent(
+        "failed",
+        "Dependency installation failed.",
+        result.errorMessage ?? undefined
+      );
+    } else if (isPackageInstallCommand && result.status === "cancelled") {
+      yield progressEvent(
+        "cancelled",
+        "Dependency installation was cancelled."
+      );
+    } else if (isPackageInstallCommand && result.status === "timed_out") {
+      yield progressEvent(
+        "timed_out",
+        "Dependency installation exceeded its configured timeout and was terminated.",
+        result.errorMessage ?? undefined
+      );
+    }
   } catch (error) {
     const message =
       error instanceof ExecutionError
@@ -514,6 +790,18 @@ export async function* executePreparedCommandStream(input: {
       durationMs: 0,
       errorCode: code,
       errorMessage: message,
+      metadata: workspace
+        ? {
+            materializedFileCount: workspace.fileCount,
+            materializedBytes: workspace.totalBytes,
+            rootFileNames: workspace.rootFileNames ?? [],
+            hasPackageJson: workspace.hasPackageJson ?? false,
+            packageJsonValid: workspace.packageJsonValid ?? null,
+            hasNodeModules: workspace.hasNodeModules ?? false,
+            dependenciesDeclared: workspace.dependenciesDeclared ?? 0,
+            writesPersisted: false,
+          }
+        : undefined,
     });
     await syncLinkedTaskAfterExecution(finalized);
     yield { type: "error", executionId: execution.id, code, message };
@@ -543,11 +831,78 @@ export async function* executePreparedCommandStream(input: {
         materializedBytes: workspace.totalBytes,
         skippedSensitiveCount: workspace.skippedSensitiveCount,
         skippedLargeCount: workspace.skippedLargeCount,
+        rootFileNames: workspace.rootFileNames ?? [],
+        hasPackageJson: workspace.hasPackageJson ?? false,
+        packageJsonValid: workspace.packageJsonValid ?? null,
+        hasNodeModules: workspace.hasNodeModules ?? false,
+        dependenciesDeclared: workspace.dependenciesDeclared ?? 0,
+        dependencyCacheKey: workspace.dependencyCacheKey ?? null,
+        cacheSaved,
+        dependenciesVerified: isPackageInstallCommand && result.status === "completed",
+        verifiedPackageCount: verifiedCount,
+        writesPersisted: false,
+        ...(isPackageInstallCommand ? { effectiveArgs } : {}),
         ...(result.diagnostics ? { diagnostics: result.diagnostics } : {}),
       },
     });
 
     await syncLinkedTaskAfterExecution(finalized);
+
+    // Persist final dependency installation result in conversation context when linked
+    if (isPackageInstallCommand && finalized.conversationId) {
+      try {
+        const durationSec = finalized.durationMs
+          ? `${(finalized.durationMs / 1000).toFixed(1)}s`
+          : "unknown time";
+        const summaryLines =
+          finalized.status === "completed"
+            ? [
+                "✓ Project manifest validated.",
+                "✓ Temporary workspace prepared.",
+                `✓ Dependencies installed (${durationSec}).`,
+                `✓ ${verifiedCount} declared package${verifiedCount === 1 ? "" : "s"} verified.`,
+                cacheSaved
+                  ? "✓ Dependency cache saved."
+                  : "Note: Dependency cache could not be saved; next run may reinstall.",
+                "",
+                "Your project is ready for build and type checking.",
+              ]
+            : finalized.status === "cancelled"
+              ? [
+                  `Dependency installation was cancelled after ${durationSec}.`,
+                  "No partial cache entry was saved.",
+                ]
+              : finalized.status === "timed_out"
+                ? [
+                    `Dependency installation timed out after ${durationSec} (limit: ${Math.round(finalized.timeoutMs / 1000)}s).`,
+                    finalized.errorMessage ?? "",
+                    "No partial cache entry was saved.",
+                  ].filter(Boolean)
+                : [
+                    `Dependency installation failed (${durationSec}).`,
+                    finalized.errorMessage ?? "Inspect the Terminal tab for full stderr details.",
+                    "No partial cache entry was saved.",
+                  ];
+
+        await appendAgentMessage({
+          conversationId: finalized.conversationId,
+          role: "assistant",
+          content: summaryLines.join("\n"),
+          metadata: {
+            warnings:
+              finalized.status === "completed"
+                ? []
+                : [finalized.errorMessage ?? `Execution ended with status ${finalized.status}.`],
+          },
+        });
+      } catch (convErr) {
+        console.error(
+          "[execution/stream] Failed to persist conversation summary:",
+          convErr instanceof Error ? convErr.message : "unknown error"
+        );
+      }
+    }
+
     yield { type: "done", execution: finalized };
     return finalized;
   } catch (persistError) {

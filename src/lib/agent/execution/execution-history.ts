@@ -13,6 +13,8 @@ import {
   MAX_COMMAND_TIMEOUT_MS,
   MAX_HISTORY_LIMIT,
   MIN_COMMAND_TIMEOUT_MS,
+  getInstallTimeoutLimits,
+  isDependencyInstallCommand,
   type CommandExecutionDetailDTO,
   type CommandExecutionStatus,
   type CommandExecutionSummaryDTO,
@@ -126,9 +128,15 @@ export async function createExecutionRecord(input: {
   errorMessage?: string | null;
   metadata?: Record<string, unknown> | null;
 }): Promise<CommandExecutionDetailDTO> {
+  const maxAllowedTimeout = isDependencyInstallCommand(input.command, input.args)
+    ? getInstallTimeoutLimits().maxMs
+    : MAX_COMMAND_TIMEOUT_MS;
   const safeTimeoutMs = Math.min(
-    Math.max(toSafePgInteger(input.timeoutMs) ?? MIN_COMMAND_TIMEOUT_MS, MIN_COMMAND_TIMEOUT_MS),
-    MAX_COMMAND_TIMEOUT_MS
+    Math.max(
+      toSafePgInteger(input.timeoutMs) ?? MIN_COMMAND_TIMEOUT_MS,
+      MIN_COMMAND_TIMEOUT_MS
+    ),
+    maxAllowedTimeout
   );
   const row = await prisma.commandExecution.create({
     data: {

@@ -62,11 +62,13 @@ export function getCreatedRuntimeInfo(): ProjectRuntimeInfo {
       deleteFiles: true,
     },
     limitations: [
-      "No real local directory has been created on disk — starter files are stored in the PATCH database.",
-      "Local filesystem write access, command execution, tests, and git operations require a future local runtime.",
+      "No real local directory has been created on disk — source files are stored in the PATCH database.",
+      "node_modules and generated build outputs are never persisted in the database; execution uses an isolated temporary workspace.",
+      "Process-level temp isolation is not a container VM and is not intended for untrusted multi-tenant workloads.",
     ],
     notes: [
-      "Starter template files can be previewed and edited inside the PATCH workspace virtual file store.",
+      "Starter template files are persisted in ProjectFile and can be previewed and edited inside the PATCH workspace.",
+      "Dependencies can be installed into a hash-keyed local cache via approved bare `npm install` / `npm ci` with `--ignore-scripts`.",
       "Use Sync to Local Folder in the workspace to export the snapshot to a real folder on your computer.",
     ],
   };

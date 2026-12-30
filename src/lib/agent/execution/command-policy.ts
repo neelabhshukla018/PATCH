@@ -4,6 +4,8 @@ import {
   DEFAULT_COMMAND_TIMEOUT_MS,
   MAX_COMMAND_TIMEOUT_MS,
   MIN_COMMAND_TIMEOUT_MS,
+  getInstallTimeoutLimits,
+  isDependencyInstallCommand,
   type CommandPolicyDecision,
   type CommandRiskLevel,
   type ExecutionCommandSpec,
@@ -394,13 +396,30 @@ function classifyCommand(
       }
       return { allowed: true, riskLevel: "mutating", requiresApproval: true };
     }
-    if (first === "install" || first === "i" || first === "ci" || first === "add") {
+    if (first === "install" || first === "i" || first === "ci") {
+      // Allow ONLY bare `npm install` / `npm ci` (no arbitrary package names or flags)
+      // strictly for installing declared manifest dependencies with explicit approval.
+      // The execution service enforces `--ignore-scripts --no-audit --no-fund`.
+      if (executable === "npm" && args.length === 1) {
+        return { allowed: true, riskLevel: "mutating", requiresApproval: true };
+      }
       return {
         allowed: false,
         riskLevel: "dangerous",
         requiresApproval: false,
         reason:
-          "Package installation requires network access and is disabled inside the isolated workspace.",
+          executable === "npm"
+            ? "Installing arbitrary packages or custom install flags is blocked. Only bare `npm install` or `npm ci` for declared dependencies is permitted (with approval and --ignore-scripts)."
+            : `Package installation via ${executable} is not currently supported. Only bare npm install/ci is permitted.`,
+      };
+    }
+    if (first === "add") {
+      return {
+        allowed: false,
+        riskLevel: "dangerous",
+        requiresApproval: false,
+        reason:
+          "Adding arbitrary packages is disabled inside the isolated workspace.",
       };
     }
     if (first === "exec" || first === "dlx") {
@@ -525,9 +544,17 @@ function classifyCommand(
 export function evaluateCommandPolicy(
   spec: ExecutionCommandSpec
 ): CommandPolicyDecision {
+  const isInstall = isDependencyInstallCommand(spec.command, spec.args ?? []);
+  const installLimits = isInstall ? getInstallTimeoutLimits() : null;
+  const defaultTimeout = installLimits
+    ? installLimits.defaultMs
+    : DEFAULT_COMMAND_TIMEOUT_MS;
+  const maxTimeout = installLimits
+    ? installLimits.maxMs
+    : MAX_COMMAND_TIMEOUT_MS;
   const timeoutMs = Math.min(
-    Math.max(spec.timeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS, MIN_COMMAND_TIMEOUT_MS),
-    MAX_COMMAND_TIMEOUT_MS
+    Math.max(spec.timeoutMs ?? defaultTimeout, MIN_COMMAND_TIMEOUT_MS),
+    maxTimeout
   );
 
   const cwdCheck = validateExecutionWorkingDirectory(spec.workingDirectory);

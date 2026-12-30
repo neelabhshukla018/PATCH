@@ -1,9 +1,8 @@
 import { z } from "zod";
 import {
-  DEFAULT_COMMAND_TIMEOUT_MS,
   DEFAULT_HISTORY_LIMIT,
-  MAX_COMMAND_TIMEOUT_MS,
   MAX_HISTORY_LIMIT,
+  MAX_INSTALL_TIMEOUT_MS,
   MIN_COMMAND_TIMEOUT_MS,
 } from "@/lib/agent/execution/execution-types";
 
@@ -25,13 +24,14 @@ export const createExecutionSchema = z.object({
     .max(300, "Working directory path is too long.")
     .optional()
     .default("."),
+  // Omit default so server policy applies 30s for generic commands
+  // and the configured install timeout (default 10m) for npm install/ci.
   timeoutMs: z
     .number()
     .int()
     .min(MIN_COMMAND_TIMEOUT_MS)
-    .max(MAX_COMMAND_TIMEOUT_MS)
-    .optional()
-    .default(DEFAULT_COMMAND_TIMEOUT_MS),
+    .max(MAX_INSTALL_TIMEOUT_MS)
+    .optional(),
   conversationId: z.string().uuid().optional(),
   planId: z.string().uuid().optional(),
   taskId: z.string().uuid().optional(),

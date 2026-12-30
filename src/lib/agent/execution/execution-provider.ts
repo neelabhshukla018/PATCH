@@ -17,6 +17,7 @@ export interface ExecutionProjectContext {
   primaryLanguage: string | null;
   selectedBranch: string | null;
   defaultBranch: string | null;
+  treeFileCount?: number;
   loadMaterializableFiles?: () => Promise<Array<{ path: string; content: string; size?: number }>>;
 }
 

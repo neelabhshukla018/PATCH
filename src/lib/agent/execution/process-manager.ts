@@ -187,17 +187,29 @@ function killProcessTree(child: ChildProcess): void {
   if (!child.pid) return;
   try {
     if (process.platform === "win32") {
-      // Best-effort tree termination on Windows via taskkill
+      const fallbackKill = () => {
+        try {
+          if (!child.killed) child.kill("SIGKILL");
+        } catch {
+          // ignore
+        }
+      };
+      // Best-effort tree termination on Windows via taskkill, with direct kill fallback
       const killer = spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
         windowsHide: true,
         shell: false,
         stdio: "ignore",
       });
+      const fallbackTimer = setTimeout(fallbackKill, 1_500);
+      fallbackTimer.unref?.();
       killer.on("error", () => {
-        try {
-          child.kill("SIGKILL");
-        } catch {
-          // ignore
+        clearTimeout(fallbackTimer);
+        fallbackKill();
+      });
+      killer.on("close", (code) => {
+        clearTimeout(fallbackTimer);
+        if (code !== 0) {
+          fallbackKill();
         }
       });
       return;

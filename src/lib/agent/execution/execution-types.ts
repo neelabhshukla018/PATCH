@@ -1,9 +1,50 @@
 import type { ProjectSource } from "@/lib/projects/types";
 
-export const DEFAULT_COMMAND_TIMEOUT_MS = 30_000; // 30s
+export const DEFAULT_COMMAND_TIMEOUT_MS = 30_000; // 30s (generic commands)
 export const MIN_COMMAND_TIMEOUT_MS = 1_000; // 1s
-export const MAX_COMMAND_TIMEOUT_MS = 120_000; // 2m
+export const MAX_COMMAND_TIMEOUT_MS = 120_000; // 2m (generic commands)
+export const DEFAULT_INSTALL_TIMEOUT_MS = 600_000; // 10m (dependency installation)
+export const MAX_INSTALL_TIMEOUT_MS = 1_800_000; // 30m safe operational ceiling
 export const MAX_OUTPUT_BYTES = 128 * 1024; // 128 KB per stream (stdout/stderr)
+
+export function isDependencyInstallCommand(
+  command: string,
+  args: readonly string[] = []
+): boolean {
+  const normalizedCommand = command.trim().toLowerCase();
+  const firstArg = (args[0] ?? "").trim().toLowerCase();
+  return (
+    normalizedCommand === "npm" &&
+    (firstArg === "install" || firstArg === "i" || firstArg === "ci")
+  );
+}
+
+function parsePositiveIntEnv(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const parsed = Number.parseInt(raw.trim(), 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return parsed;
+}
+
+/**
+ * Returns the effective dependency installation timeout limits from environment
+ * configuration, safely clamped within operational bounds.
+ */
+export function getInstallTimeoutLimits(
+  env: Record<string, string | undefined> = process.env
+): { defaultMs: number; maxMs: number } {
+  const envMax = parsePositiveIntEnv(env.PATCH_MAX_INSTALL_TIMEOUT_MS);
+  const maxMs = Math.min(
+    Math.max(envMax ?? MAX_INSTALL_TIMEOUT_MS, MIN_COMMAND_TIMEOUT_MS),
+    MAX_INSTALL_TIMEOUT_MS
+  );
+  const envDefault = parsePositiveIntEnv(env.PATCH_INSTALL_TIMEOUT_MS);
+  const defaultMs = Math.min(
+    Math.max(envDefault ?? DEFAULT_INSTALL_TIMEOUT_MS, MIN_COMMAND_TIMEOUT_MS),
+    maxMs
+  );
+  return { defaultMs, maxMs };
+}
 export const MAX_HISTORY_LIMIT = 100;
 export const DEFAULT_HISTORY_LIMIT = 30;
 export const MAX_CONCURRENT_EXECUTIONS_PER_USER = 2;
@@ -47,6 +88,13 @@ export type ExecutionErrorCode =
   | "EXECUTION_ALREADY_FINISHED"
   | "CONCURRENCY_LIMIT_EXCEEDED"
   | "WORKSPACE_PREPARATION_FAILED"
+  | "PROJECT_NOT_INITIALIZED"
+  | "MISSING_PACKAGE_JSON"
+  | "INVALID_PACKAGE_JSON"
+  | "MISSING_SCRIPT"
+  | "DEPENDENCIES_NOT_INSTALLED"
+  | "DEPENDENCY_INSTALL_FAILED"
+  | "UNSUPPORTED_PACKAGE_MANAGER"
   | "TIMEOUT"
   | "CANCELLED"
   | "INTERNAL_ERROR";
@@ -126,7 +174,36 @@ export interface ExecutionCapabilities {
   limitations: string[];
   presets: CommandPreset[];
   maxTimeoutMs: number;
+  defaultInstallTimeoutMs?: number;
+  maxInstallTimeoutMs?: number;
   maxOutputBytes: number;
+}
+
+export type ProjectReadinessStatus =
+  | "ready"
+  | "not_initialized"
+  | "missing_package_json"
+  | "invalid_package_json"
+  | "dependencies_not_installed"
+  | "no_manifest_needed";
+
+export interface ProjectExecutionReadiness {
+  status: ProjectReadinessStatus;
+  initialized: boolean;
+  persistedFileCount: number;
+  treeFileCount: number;
+  hasPackageJson: boolean;
+  packageJsonValid: boolean | null;
+  packageManager: "npm" | "pnpm" | "yarn" | null;
+  packageManagerSupported: boolean;
+  hasLockfile: boolean;
+  lockfileName: string | null;
+  dependenciesDeclared: number;
+  dependenciesInstalled: boolean;
+  dependencyCacheKey: string | null;
+  unsupportedPackageManagerReason: string | null;
+  writesPersisted: boolean;
+  message: string;
 }
 
 export interface ExecutionEnvironmentInfo {
@@ -143,6 +220,7 @@ export interface ExecutionEnvironmentInfo {
   runtimes: RuntimeProbeResult[];
   detectedAt: string;
   notes: string[];
+  readiness?: ProjectExecutionReadiness;
 }
 
 export interface CommandExecutionSummaryDTO {
@@ -186,32 +264,68 @@ export interface CommandExecutionDetailDTO extends CommandExecutionSummaryDTO {
   metadata: Record<string, unknown> | null;
 }
 
+export type ExecutionProgressStage =
+  | "manifest_validated"
+  | "workspace_prepared"
+  | "installing"
+  | "resolving"
+  | "downloading"
+  | "verifying"
+  | "caching"
+  | "completed"
+  | "failed"
+  | "cancelled"
+  | "timed_out"
+  | "interrupted";
+
+export interface ExecutionProgressItem {
+  stage: ExecutionProgressStage;
+  label: string;
+  state: "pending" | "active" | "completed" | "failed" | "skipped";
+  detail?: string;
+  timestamp: string;
+}
+
 export type ExecutionStreamEvent =
   | {
       type: "meta";
       execution: CommandExecutionDetailDTO;
+      seq?: number;
     }
   | {
       type: "status";
       executionId: string;
       status: CommandExecutionStatus;
       message?: string;
+      seq?: number;
+    }
+  | {
+      type: "progress";
+      executionId: string;
+      stage: ExecutionProgressStage;
+      label: string;
+      detail?: string;
+      timestamp: string;
+      seq?: number;
     }
   | {
       type: "stdout";
       executionId: string;
       chunk: string;
       truncated?: boolean;
+      seq?: number;
     }
   | {
       type: "stderr";
       executionId: string;
       chunk: string;
       truncated?: boolean;
+      seq?: number;
     }
   | {
       type: "done";
       execution: CommandExecutionDetailDTO;
+      seq?: number;
     }
   | {
       type: "error";
@@ -219,6 +333,7 @@ export type ExecutionStreamEvent =
       code: string;
       message: string;
       status?: number;
+      seq?: number;
     };
 
 export interface PreparedWorkspace {
@@ -227,6 +342,17 @@ export interface PreparedWorkspace {
   totalBytes: number;
   skippedSensitiveCount: number;
   skippedLargeCount: number;
+  rootFileNames?: string[];
+  hasPackageJson?: boolean;
+  packageJsonValid?: boolean | null;
+  packageJsonError?: string | null;
+  packageJsonScripts?: string[];
+  dependenciesDeclared?: number;
+  packageManager?: "npm" | "pnpm" | "yarn" | null;
+  hasLockfile?: boolean;
+  lockfileName?: string | null;
+  hasNodeModules?: boolean;
+  dependencyCacheKey?: string | null;
   cleanup: () => Promise<void>;
 }
 
@@ -275,6 +401,16 @@ export const COMMAND_PRESETS: CommandPreset[] = [
     args: ["prisma", "validate"],
     riskLevel: "read_only",
     requiresApproval: false,
+  },
+  {
+    id: "npm-install",
+    label: "Install Dependencies",
+    description:
+      "Install declared package.json dependencies into an isolated cache with --ignore-scripts (requires approval).",
+    command: "npm",
+    args: ["install"],
+    riskLevel: "mutating",
+    requiresApproval: true,
   },
   {
     id: "npm-typecheck",

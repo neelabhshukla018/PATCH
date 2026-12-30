@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -19,7 +19,13 @@ import {
   X,
 } from "lucide-react";
 import { AiPromptComposer } from "@/components/workspace/ai-prompt-composer";
+import { DependencyInstallCard } from "@/components/workspace/dependency-install-card";
 import { TaskPlanPanel } from "@/components/workspace/task-plan-panel";
+import {
+  getLiveInstallExecutions,
+  getServerLiveInstallExecutions,
+  subscribeLiveExecutions,
+} from "@/lib/agent/execution/client-execution-bus";
 import {
   hasActiveLocalHandle,
   readLocalProjectFile,
@@ -52,6 +58,7 @@ interface AgentPanelProps {
   project: ProjectDTO;
   entries: FileTreeNode[];
   onOpenFile: (filePath: string) => void;
+  onOpenTerminal?: () => void;
   onResolveWorkspaceFile?: (
     filePath: string
   ) => Promise<ResolveWorkspaceFileResult>;
@@ -385,6 +392,7 @@ export function AgentPanel({
   project,
   entries,
   onOpenFile,
+  onOpenTerminal,
   onResolveWorkspaceFile,
 }: AgentPanelProps) {
   const [loadingInit, setLoadingInit] = useState(true);
@@ -420,6 +428,15 @@ export function AgentPanel({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dragDepthRef = useRef(0);
+
+  const liveInstalls = useSyncExternalStore(
+    useCallback(
+      (listener) => subscribeLiveExecutions(project.id, listener),
+      [project.id]
+    ),
+    useCallback(() => getLiveInstallExecutions(project.id), [project.id]),
+    getServerLiveInstallExecutions
+  );
 
   const loadConversations = useCallback(async () => {
     try {
@@ -496,7 +513,7 @@ export function AgentPanel({
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, streamingText, streamingPlan]);
+  }, [messages, streamingText, streamingPlan, liveInstalls]);
 
   const handleSelectConversation = async (conversationId: string) => {
     setError(null);
@@ -1053,7 +1070,7 @@ export function AgentPanel({
                   </div>
                 )}
 
-                {messages.length === 0 && !streaming && (
+                {messages.length === 0 && !streaming && liveInstalls.length === 0 && (
                   <div className="my-auto space-y-3 py-4 text-[12.5px]">
                     <p className="font-medium text-[#111110]">
                       Ask about this codebase or plan a feature
@@ -1116,6 +1133,14 @@ export function AgentPanel({
                       />
                     )}
                   </div>
+                ))}
+
+                {liveInstalls.map((snapshot) => (
+                  <DependencyInstallCard
+                    key={snapshot.executionId}
+                    snapshot={snapshot}
+                    onOpenTerminal={onOpenTerminal}
+                  />
                 ))}
 
                 {streaming && (

@@ -118,6 +118,9 @@ function createInMemoryPrisma() {
       installations.push(record);
       return record;
     },
+    async $transaction(fn) {
+      return fn(this);
+    },
     project: {
       async findFirst({ where, include }) {
         const found = projects.find((p) => matchWhere(p, where)) ?? null;

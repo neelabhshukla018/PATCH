@@ -5,6 +5,7 @@ import {
   ExecutionError,
   MAX_COMMAND_TIMEOUT_MS,
   MAX_OUTPUT_BYTES,
+  getInstallTimeoutLimits,
   type ExecutionCapabilities,
   type ExecutionEnvironmentInfo,
   type PreparedWorkspace,
@@ -18,6 +19,7 @@ import {
   detectHostRuntimes,
   extractPackageJsonScripts,
 } from "@/lib/agent/execution/environment-detector";
+import { evaluateProjectReadiness } from "@/lib/agent/execution/dependency-manager";
 import { materializeIsolatedWorkspace } from "@/lib/agent/execution/workspace-materializer";
 
 function isHostExecutionDisabled(): boolean {
@@ -109,6 +111,7 @@ export class CreatedIsolatedExecutionProvider implements ExecutionProvider {
 
   async getCapabilities(): Promise<ExecutionCapabilities> {
     const disabled = isHostExecutionDisabled();
+    const installLimits = getInstallTimeoutLimits();
     const runtimes = disabled ? [] : await detectHostRuntimes();
     const availableRuntimes = runtimes
       .filter((r) => r.available)
@@ -123,7 +126,7 @@ export class CreatedIsolatedExecutionProvider implements ExecutionProvider {
       isolationLevel: "process-temp-workspace",
       supportsStreaming: !disabled,
       supportsCancellation: !disabled,
-      supportsPackageInstall: false,
+      supportsPackageInstall: !disabled,
       readOnlyOnly: false,
       requiresApprovalForMutating: true,
       availableRuntimes,
@@ -134,19 +137,23 @@ export class CreatedIsolatedExecutionProvider implements ExecutionProvider {
           ? "No supported runtimes were detected on the execution host."
           : null,
       isolationNotice:
-        "Commands run in an ephemeral temporary workspace materialized from this project's database files, with scrubbed environment variables and automatic cleanup. Note: this is process-level temp isolation, not a container VM.",
+        "Commands run in an ephemeral temporary workspace materialized from this project's persisted database files, with scrubbed environment variables and automatic cleanup. Note: this is process-level temp isolation, not a container VM.",
       notes: [
         "Read-only diagnostic commands run immediately under policy checks.",
-        "Mutating or script commands require explicit server-side approval.",
+        "Mutating, build, and dependency install commands require explicit server-side approval.",
+        "Approved bare `npm install` / `npm ci` runs with `--ignore-scripts` and caches `node_modules` by manifest hash outside the database.",
         "Sensitive files (.env, private keys, credentials) are excluded from materialization.",
       ],
       limitations: [
-        "Package installation (`npm install`, `pnpm add`, etc.) is disabled inside the isolated workspace.",
-        "Generated files inside the temp workspace are discarded after execution and do not overwrite database files automatically.",
-        "Output is capped at 128 KB per stream and execution time is capped at 2 minutes.",
+        "Adding arbitrary packages (`npm install <pkg>`, `pnpm add`, etc.) is blocked; only declared manifest dependencies can be installed via npm.",
+        "node_modules and generated build outputs inside the temp workspace are never automatically written back to database files.",
+        "Process-level temp isolation is not suitable for untrusted multi-tenant workloads without a container or VM sandbox.",
+        `Output is capped at 128 KB per stream. Standard commands time out after 30s (max 2m); dependency installation defaults to ${Math.round(installLimits.defaultMs / 60_000)}m (max ${Math.round(installLimits.maxMs / 60_000)}m).`,
       ],
       presets: disabled ? [] : COMMAND_PRESETS,
       maxTimeoutMs: MAX_COMMAND_TIMEOUT_MS,
+      defaultInstallTimeoutMs: installLimits.defaultMs,
+      maxInstallTimeoutMs: installLimits.maxMs,
       maxOutputBytes: MAX_OUTPUT_BYTES,
     };
   }
@@ -157,11 +164,18 @@ export class CreatedIsolatedExecutionProvider implements ExecutionProvider {
     const disabled = isHostExecutionDisabled();
     const runtimes = disabled ? [] : await detectHostRuntimes();
     let availableScripts: string[] = [];
+    let readiness: ExecutionEnvironmentInfo["readiness"];
 
     if (project.loadMaterializableFiles) {
       const files = await project.loadMaterializableFiles();
       const pkg = files.find((f) => f.path.toLowerCase() === "package.json");
       availableScripts = extractPackageJsonScripts(pkg?.content);
+      readiness = await evaluateProjectReadiness({
+        files,
+        treeFileCount: project.treeFileCount ?? 0,
+        packageManagerHint: project.packageManager,
+        frameworkHint: project.framework,
+      });
     }
 
     return {
@@ -171,14 +185,16 @@ export class CreatedIsolatedExecutionProvider implements ExecutionProvider {
       supported: !disabled && runtimes.some((r) => r.available),
       isolated: true,
       isolationLevel: "process-temp-workspace",
-      packageManager: project.packageManager,
+      packageManager: readiness?.packageManager ?? project.packageManager,
       framework: project.framework,
       primaryLanguage: project.primaryLanguage,
       availableScripts,
       runtimes,
       detectedAt: new Date().toISOString(),
+      readiness,
       notes: [
-        "Isolated temporary workspace uses database-backed project files and is cleaned up after every command.",
+        "Isolated temporary workspace uses persisted database project files (ProjectFile) and is cleaned up after every command.",
+        "Dependencies are cached per manifest hash outside the database and never stored in Neon.",
       ],
     };
   }

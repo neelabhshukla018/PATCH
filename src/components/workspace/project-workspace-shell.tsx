@@ -3799,6 +3799,7 @@ export function ProjectWorkspaceShell({
           project={project}
           entries={entries}
           onOpenFile={(filePath) => void handleOpenFile(filePath)}
+          onOpenTerminal={() => setActiveTab("__terminal__")}
           onResolveWorkspaceFile={async (filePath) => {
             const cached = fileCache[filePath];
             if (cached) {

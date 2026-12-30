@@ -22,6 +22,14 @@ import {
   PackageManagerIcon,
 } from "@/components/workspace/file-icons";
 import { parseStructuredCommandInput } from "@/lib/agent/execution/command-policy";
+import {
+  consumeExecutionSseStream,
+  getLiveInstallExecutions,
+  publishExecutionRecord,
+  publishExecutionStreamEvent,
+  subscribeLiveExecutions,
+  subscribeReadinessRefresh,
+} from "@/lib/agent/execution/client-execution-bus";
 import type {
   CommandExecutionDetailDTO,
   CommandExecutionStatus,
@@ -54,6 +62,59 @@ const STATUS_BADGE: Record<
   timed_out: { label: "Timed out", className: "bg-[#fbeceb] text-[#8f2d27]" },
   blocked: { label: "Blocked", className: "bg-[#fbeceb] text-[#8f2d27]" },
 };
+
+const ERROR_CODE_LABELS: Record<string, string> = {
+  PROJECT_NOT_INITIALIZED: "Project not initialized",
+  MISSING_PACKAGE_JSON: "Missing package.json",
+  INVALID_PACKAGE_JSON: "Invalid package.json",
+  MISSING_SCRIPT: "Missing script",
+  DEPENDENCIES_NOT_INSTALLED: "Dependencies not installed",
+  DEPENDENCY_INSTALL_FAILED: "Dependency installation failed",
+  UNSUPPORTED_PACKAGE_MANAGER: "Unsupported package manager",
+  WORKSPACE_PREPARATION_FAILED: "Workspace materialization failed",
+  COMMAND_BLOCKED: "Command blocked",
+  APPROVAL_REQUIRED: "Approval required",
+};
+
+function getReadinessTone(status: string): {
+  label: string;
+  className: string;
+} {
+  switch (status) {
+    case "ready":
+      return {
+        label: "Ready",
+        className: "border-[#cfe3b9] bg-[#edf5e4] text-[#3f6b18]",
+      };
+    case "no_manifest_needed":
+      return {
+        label: "Initialized",
+        className: "border-[#e3e1da] bg-white text-[#4a4943]",
+      };
+    case "dependencies_not_installed":
+      return {
+        label: "Dependencies needed",
+        className: "border-[#ead9b5] bg-[#fcf2dc] text-[#8a5d00]",
+      };
+    case "missing_package_json":
+    case "invalid_package_json":
+    case "not_initialized":
+      return {
+        label:
+          status === "not_initialized"
+            ? "Not initialized"
+            : status === "missing_package_json"
+              ? "Missing package.json"
+              : "Invalid package.json",
+        className: "border-[#ecc8c5] bg-[#fbeceb] text-[#8f2d27]",
+      };
+    default:
+      return {
+        label: "Unknown",
+        className: "border-[#e3e1da] bg-white text-[#5c5b55]",
+      };
+  }
+}
 
 function formatDuration(ms: number | null | undefined): string {
   if (ms === null || ms === undefined) return "—";
@@ -134,40 +195,6 @@ function PresetBrandIcon({
     return <FlaskConical className={`${className} text-[#2f9e44]`} />;
   }
   return <RuntimeBrandIcon name={cmd} className={className} />;
-}
-
-async function consumeExecutionSse(
-  response: Response,
-  onEvent: (event: ExecutionStreamEvent) => void
-): Promise<void> {
-  if (!response.body) return;
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-
-    let sepIndex = buffer.indexOf("\n\n");
-    while (sepIndex !== -1) {
-      const frame = buffer.slice(0, sepIndex).trim();
-      buffer = buffer.slice(sepIndex + 2);
-      if (frame.startsWith("data:")) {
-        const json = frame.slice(5).trim();
-        if (json) {
-          try {
-            const event = JSON.parse(json) as ExecutionStreamEvent;
-            onEvent(event);
-          } catch {
-            // Skip malformed frame
-          }
-        }
-      }
-      sepIndex = buffer.indexOf("\n\n");
-    }
-  }
 }
 
 function TerminalPanelSkeleton() {
@@ -285,6 +312,11 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
 
   const abortRef = useRef<AbortController | null>(null);
   const outputEndRef = useRef<HTMLDivElement | null>(null);
+  const activeExecutionIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeExecutionIdRef.current = activeExecution?.id ?? null;
+  }, [activeExecution?.id]);
 
   const loadHistory = useCallback(async () => {
     const res = await fetch(
@@ -409,45 +441,143 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
     outputEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [streamStdout, streamStderr]);
 
-  const handleStreamEvent = useCallback((event: ExecutionStreamEvent) => {
-    if (event.type === "meta") {
-      setActiveExecution(event.execution);
-      setStreamStdout(event.execution.stdout || "");
-      setStreamStderr(event.execution.stderr || "");
-      setStdoutTruncated(event.execution.stdoutTruncated);
-      setStderrTruncated(event.execution.stderrTruncated);
-      return;
-    }
-    if (event.type === "status") {
-      setActiveExecution((prev) =>
-        prev && prev.id === event.executionId
-          ? { ...prev, status: event.status }
-          : prev
-      );
-      return;
-    }
-    if (event.type === "stdout") {
-      setStreamStdout((prev) => prev + event.chunk);
-      if (event.truncated) setStdoutTruncated(true);
-      return;
-    }
-    if (event.type === "stderr") {
-      setStreamStderr((prev) => prev + event.chunk);
-      if (event.truncated) setStderrTruncated(true);
-      return;
-    }
-    if (event.type === "done") {
-      setActiveExecution(event.execution);
-      setStreamStdout(event.execution.stdout);
-      setStreamStderr(event.execution.stderr);
-      setStdoutTruncated(event.execution.stdoutTruncated);
-      setStderrTruncated(event.execution.stderrTruncated);
-      return;
-    }
-    if (event.type === "error") {
-      setError(event.message);
-    }
-  }, []);
+  useEffect(() => {
+    return subscribeReadinessRefresh(projectId, () => {
+      void loadAll();
+    });
+  }, [projectId, loadAll]);
+
+  // Keep TerminalPanel in sync when an installation is approved, streaming,
+  // completed, failed, or cancelled from the PATCH Agent chat panel.
+  useEffect(() => {
+    const syncFromBus = () => {
+      const snaps = getLiveInstallExecutions(projectId);
+      if (snaps.length === 0) return;
+
+      const currentId = activeExecutionIdRef.current;
+      const activeSnap = currentId
+        ? snaps.find((s) => s.executionId === currentId)
+        : undefined;
+
+      if (activeSnap) {
+        if (activeSnap.status === "running" || activeSnap.status === "queued") {
+          setIsRunning(true);
+        } else if (
+          activeSnap.status === "completed" ||
+          activeSnap.status === "failed" ||
+          activeSnap.status === "cancelled" ||
+          activeSnap.status === "timed_out" ||
+          activeSnap.status === "blocked"
+        ) {
+          setIsRunning(false);
+          void loadHistory().catch(() => undefined);
+        }
+
+        setStreamStdout(activeSnap.stdout);
+        setStreamStderr(activeSnap.stderr);
+        setStdoutTruncated(activeSnap.stdoutTruncated);
+        setStderrTruncated(activeSnap.stderrTruncated);
+
+        setActiveExecution((prev) =>
+          prev && prev.id === activeSnap.executionId
+            ? {
+                ...prev,
+                status: activeSnap.status,
+                approvedAt: activeSnap.approvedAt,
+                exitCode: activeSnap.exitCode,
+                durationMs: activeSnap.durationMs,
+                errorCode: activeSnap.errorCode,
+                errorMessage: activeSnap.errorMessage,
+                stdout: activeSnap.stdout,
+                stderr: activeSnap.stderr,
+                stdoutTruncated: activeSnap.stdoutTruncated,
+                stderrTruncated: activeSnap.stderrTruncated,
+                completedAt: activeSnap.completedAt,
+              }
+            : prev
+        );
+      }
+
+      setHistory((prev) => {
+        let changed = false;
+        const next = prev.map((item) => {
+          const match = snaps.find((s) => s.executionId === item.id);
+          if (!match) return item;
+          if (
+            item.status !== match.status ||
+            item.exitCode !== match.exitCode ||
+            item.durationMs !== match.durationMs ||
+            item.errorMessage !== match.errorMessage
+          ) {
+            changed = true;
+            return {
+              ...item,
+              status: match.status,
+              approvedAt: match.approvedAt,
+              exitCode: match.exitCode,
+              durationMs: match.durationMs,
+              errorCode: match.errorCode,
+              errorMessage: match.errorMessage,
+              completedAt: match.completedAt,
+            };
+          }
+          return item;
+        });
+        return changed ? next : prev;
+      });
+    };
+
+    syncFromBus();
+    return subscribeLiveExecutions(projectId, syncFromBus);
+  }, [projectId, loadHistory]);
+
+  const handleStreamEvent = useCallback(
+    (event: ExecutionStreamEvent) => {
+      publishExecutionStreamEvent(projectId, undefined, event);
+
+      if (event.type === "meta") {
+        setActiveExecution(event.execution);
+        setStreamStdout(event.execution.stdout || "");
+        setStreamStderr(event.execution.stderr || "");
+        setStdoutTruncated(event.execution.stdoutTruncated);
+        setStderrTruncated(event.execution.stderrTruncated);
+        return;
+      }
+      if (event.type === "status") {
+        setActiveExecution((prev) =>
+          prev && prev.id === event.executionId
+            ? { ...prev, status: event.status }
+            : prev
+        );
+        return;
+      }
+      if (event.type === "progress") {
+        return;
+      }
+      if (event.type === "stdout") {
+        setStreamStdout((prev) => prev + event.chunk);
+        if (event.truncated) setStdoutTruncated(true);
+        return;
+      }
+      if (event.type === "stderr") {
+        setStreamStderr((prev) => prev + event.chunk);
+        if (event.truncated) setStderrTruncated(true);
+        return;
+      }
+      if (event.type === "done") {
+        setActiveExecution(event.execution);
+        setStreamStdout(event.execution.stdout);
+        setStreamStderr(event.execution.stderr);
+        setStdoutTruncated(event.execution.stdoutTruncated);
+        setStderrTruncated(event.execution.stderrTruncated);
+        return;
+      }
+      if (event.type === "error") {
+        setError(event.message);
+      }
+    },
+    [projectId]
+  );
 
   const runStructuredCommand = async (command: string, args: string[]) => {
     if (!capabilities?.supported || isRunning) return;
@@ -476,7 +606,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
 
       const contentType = res.headers.get("content-type") || "";
       if (contentType.includes("text/event-stream")) {
-        await consumeExecutionSse(res, handleStreamEvent);
+        await consumeExecutionSseStream(res, handleStreamEvent);
         await loadHistory();
         return;
       }
@@ -495,6 +625,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
       }
 
       if (data.execution) {
+        publishExecutionRecord(data.execution);
         setActiveExecution(data.execution);
         setStreamStdout(data.execution.stdout || "");
         setStreamStderr(data.execution.stderr || "");
@@ -555,7 +686,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
 
       const contentType = res.headers.get("content-type") || "";
       if (contentType.includes("text/event-stream")) {
-        await consumeExecutionSse(res, handleStreamEvent);
+        await consumeExecutionSseStream(res, handleStreamEvent);
         await loadHistory();
         return;
       }
@@ -569,6 +700,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
         return;
       }
       if (data.execution) {
+        publishExecutionRecord(data.execution);
         setActiveExecution(data.execution);
         setStreamStdout(data.execution.stdout);
         setStreamStderr(data.execution.stderr);
@@ -609,6 +741,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
         return;
       }
       if (data.execution) {
+        publishExecutionRecord(data.execution);
         setActiveExecution(data.execution);
       }
       await loadHistory();
@@ -719,6 +852,37 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
 
         {supported && capabilities && (
           <div className="space-y-3">
+            {environment?.readiness && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e3e1da] bg-white px-3 py-2 text-[11.5px]">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span
+                    className={`shrink-0 rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${getReadinessTone(environment.readiness.status).className}`}
+                  >
+                    {getReadinessTone(environment.readiness.status).label}
+                  </span>
+                  <span className="truncate text-[#4a4943]">
+                    {environment.readiness.message}
+                  </span>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2 text-[10.5px] text-[#8b8980]">
+                  <span className="font-mono">
+                    {environment.readiness.persistedFileCount} files persisted
+                  </span>
+                  {environment.readiness.hasPackageJson && (
+                    <span className="font-mono">
+                      deps:{" "}
+                      {environment.readiness.dependenciesInstalled
+                        ? "cached"
+                        : `${environment.readiness.dependenciesDeclared} missing`}
+                    </span>
+                  )}
+                  <span title="Generated build output and node_modules remain temporary and are not written back to the database.">
+                    temp output discarded
+                  </span>
+                </div>
+              </div>
+            )}
+
             {environment && environment.runtimes.some((r) => r.available) && (
               <div className="flex flex-wrap items-center gap-1.5">
                 {environment.runtimes
@@ -799,7 +963,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
             </form>
 
             <div className="flex flex-wrap gap-1.5">
-              {capabilities.presets.slice(0, 8).map((preset) => (
+              {capabilities.presets.slice(0, 9).map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
@@ -879,6 +1043,13 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
             </div>
             {activeExecution && badge && (
               <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {activeExecution.errorCode &&
+                  activeExecution.status !== "completed" &&
+                  ERROR_CODE_LABELS[activeExecution.errorCode] && (
+                    <span className="rounded bg-[#3a2523] px-1.5 py-0.5 text-[10px] font-medium text-[#f5b4ae]">
+                      {ERROR_CODE_LABELS[activeExecution.errorCode]}
+                    </span>
+                  )}
                 <span
                   className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${badge.className}`}
                 >

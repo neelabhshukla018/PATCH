@@ -308,43 +308,67 @@ export async function createProjectSession(
       );
     }
 
-    const project = await prisma.project.create({
-      data: {
-        userId,
-        name: input.name,
-        description: input.description ?? null,
-        source: "CREATED",
-        template: templateDef.id,
-        primaryLanguage: templateDef.primaryLanguage,
-        framework: templateDef.framework,
-        packageManager: templateDef.packageManager,
-        configFiles: templateDef.configFiles as unknown as Prisma.InputJsonValue,
-        fileTree: templateDef.fileTree as unknown as Prisma.InputJsonValue,
-        codebaseOverview: `${templateDef.overviewSummary} (Stored in PATCH database; no local directory created.)`,
-        lastOpenedAt: now,
-      },
-      include: { githubInstallation: true },
-    });
-
     const seedFiles = templateDef.fileTree
       .filter((node) => node.type === "file")
       .map((node) => {
-        const content =
-          getTemplateFileContent(templateDef.id, node.path, input.name) ?? "";
+        const content = getTemplateFileContent(
+          templateDef.id,
+          node.path,
+          input.name
+        );
+        if (content === null) {
+          throw new ProjectSessionError(
+            `Template "${templateDef.id}" is missing starter content for "${node.path}".`,
+            500,
+            "TEMPLATE_INITIALIZATION_FAILED"
+          );
+        }
         return {
-          projectId: project.id,
           path: node.path,
           content,
           size: Buffer.byteLength(content, "utf8"),
         };
       });
 
-    if (seedFiles.length > 0) {
-      await prisma.projectFile.createMany({
-        data: seedFiles,
-        skipDuplicates: true,
+    const enrichedTree: FileTreeNode[] = templateDef.fileTree.map((node) => {
+      if (node.type !== "file") return node;
+      const seeded = seedFiles.find((f) => f.path === node.path);
+      return seeded ? { ...node, size: seeded.size } : node;
+    });
+
+    const project = await prisma.$transaction(async (tx) => {
+      const created = await tx.project.create({
+        data: {
+          userId,
+          name: input.name,
+          description: input.description ?? null,
+          source: "CREATED",
+          template: templateDef.id,
+          primaryLanguage: templateDef.primaryLanguage,
+          framework: templateDef.framework,
+          packageManager: templateDef.packageManager,
+          configFiles: templateDef.configFiles as unknown as Prisma.InputJsonValue,
+          fileTree: enrichedTree as unknown as Prisma.InputJsonValue,
+          codebaseOverview: `${templateDef.overviewSummary} (Stored in PATCH database; no local directory created.)`,
+          lastOpenedAt: now,
+        },
+        include: { githubInstallation: true },
       });
-    }
+
+      if (seedFiles.length > 0) {
+        await tx.projectFile.createMany({
+          data: seedFiles.map((file) => ({
+            projectId: created.id,
+            path: file.path,
+            content: file.content,
+            size: file.size,
+          })),
+          skipDuplicates: true,
+        });
+      }
+
+      return created;
+    });
 
     return {
       session: toUnifiedProjectSession(project),

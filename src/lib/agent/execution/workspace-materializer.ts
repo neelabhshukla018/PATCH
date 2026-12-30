@@ -6,6 +6,13 @@ import path from "node:path";
 import { validateRelativeProjectPath } from "@/lib/agent/tools/security/path-validator";
 import { isBlockedSensitivePath } from "@/lib/agent/tools/security/file-security";
 import {
+  computeDependencyCacheKey,
+  detectPackageManagerFromFiles,
+  inspectPackageManifest,
+  linkCachedNodeModules,
+  unlinkWorkspaceNodeModules,
+} from "@/lib/agent/execution/dependency-manager";
+import {
   ExecutionError,
   MAX_MATERIALIZED_FILES,
   MAX_MATERIALIZED_TOTAL_BYTES,
@@ -28,11 +35,15 @@ const TEMP_ROOT_PREFIX = "patch-exec-";
  * - Never writes inside the production application directory.
  * - Strictly resolves and checks every target path against `rootDir`.
  * - Skips sensitive files (`.env`, private keys, credentials, `.ssh`).
+ * - Never fabricates missing source files or `package.json`.
  * - Enforces file count and total byte caps.
+ * - Unlinks any cached `node_modules` junction/symlink before deleting `rootDir`
+ *   so the shared content-addressed cache is never corrupted or deleted.
  * - Returns an idempotent `cleanup()` function.
  */
 export async function materializeIsolatedWorkspace(
-  files: MaterializableFile[]
+  files: MaterializableFile[],
+  options?: { linkCachedDependencies?: boolean }
 ): Promise<PreparedWorkspace> {
   const execDirName = `${TEMP_ROOT_PREFIX}${crypto.randomUUID()}`;
   const baseTmp = await fs.realpath(os.tmpdir());
@@ -45,6 +56,7 @@ export async function materializeIsolatedWorkspace(
     if (cleaned) return;
     cleaned = true;
     try {
+      await unlinkWorkspaceNodeModules(rootDir);
       await fs.rm(rootDir, { recursive: true, force: true });
     } catch {
       // Best-effort cleanup; never throw during teardown
@@ -55,6 +67,8 @@ export async function materializeIsolatedWorkspace(
   let totalBytes = 0;
   let skippedSensitiveCount = 0;
   let skippedLargeCount = 0;
+  const writtenFiles: MaterializableFile[] = [];
+  const rootFileNames: string[] = [];
 
   try {
     for (const file of files) {
@@ -97,6 +111,25 @@ export async function materializeIsolatedWorkspace(
 
       fileCount += 1;
       totalBytes += contentBytes;
+      writtenFiles.push({ path: relPath, content: file.content, size: contentBytes });
+      if (!relPath.includes("/")) {
+        rootFileNames.push(relPath);
+      }
+    }
+
+    const manifest = inspectPackageManifest(writtenFiles);
+    const pm = detectPackageManagerFromFiles(writtenFiles);
+    const dependencyCacheKey = manifest.valid
+      ? computeDependencyCacheKey(writtenFiles)
+      : null;
+
+    let hasNodeModules = false;
+    if (
+      options?.linkCachedDependencies !== false &&
+      dependencyCacheKey &&
+      manifest.declaredDependencyCount > 0
+    ) {
+      hasNodeModules = await linkCachedNodeModules(rootDir, dependencyCacheKey);
     }
 
     return {
@@ -105,6 +138,17 @@ export async function materializeIsolatedWorkspace(
       totalBytes,
       skippedSensitiveCount,
       skippedLargeCount,
+      rootFileNames: rootFileNames.sort(),
+      hasPackageJson: manifest.exists,
+      packageJsonValid: manifest.exists ? manifest.valid : null,
+      packageJsonError: manifest.exists && !manifest.valid ? manifest.error : null,
+      packageJsonScripts: Object.keys(manifest.scripts),
+      dependenciesDeclared: manifest.declaredDependencyCount,
+      packageManager: pm.manager,
+      hasLockfile: pm.hasLockfile,
+      lockfileName: pm.lockfileName,
+      hasNodeModules,
+      dependencyCacheKey,
       cleanup,
     };
   } catch (error) {
