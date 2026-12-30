@@ -125,7 +125,7 @@ export function WorkspaceDashboard({
         {isReturningUser ? (
           <>
             {/* Returning user: Quick actions bar + Recent Projects prominently */}
-            <section className="flex flex-wrap items-center gap-2.5">
+            <section className="flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}

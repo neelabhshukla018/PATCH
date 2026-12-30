@@ -17,7 +17,7 @@ export function WelcomeSection({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: PATCH_EASE }}
-      className="space-y-3"
+      className="flex flex-col items-center space-y-3 text-center"
     >
       {isReturningUser ? (
         <>
