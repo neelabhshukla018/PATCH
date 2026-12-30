@@ -18,6 +18,7 @@ import { PERMITTED_EXECUTABLES } from "@/lib/agent/execution/command-policy";
 import {
   detectHostRuntimes,
   extractPackageJsonScripts,
+  getDetectedPythonVersion,
 } from "@/lib/agent/execution/environment-detector";
 import { evaluateProjectReadiness } from "@/lib/agent/execution/dependency-manager";
 import { materializeIsolatedWorkspace } from "@/lib/agent/execution/workspace-materializer";
@@ -142,11 +143,13 @@ export class CreatedIsolatedExecutionProvider implements ExecutionProvider {
         "Read-only diagnostic commands run immediately under policy checks.",
         "Mutating, build, and dependency install commands require explicit server-side approval.",
         "Approved bare `npm install` / `npm ci` runs with `--ignore-scripts` and caches `node_modules` by manifest hash outside the database.",
+        "Approved Python installs (`python -m pip install -e \".[dev]\"` / `-r requirements.txt`) run inside an isolated cached virtual environment outside the database.",
         "Sensitive files (.env, private keys, credentials) are excluded from materialization.",
       ],
       limitations: [
-        "Adding arbitrary packages (`npm install <pkg>`, `pnpm add`, etc.) is blocked; only declared manifest dependencies can be installed via npm.",
-        "node_modules and generated build outputs inside the temp workspace are never automatically written back to database files.",
+        "Adding arbitrary packages (`npm install <pkg>`, `pip install <pkg>`, `pnpm add`, etc.) is blocked; only declared manifest dependencies can be installed.",
+        "Python package installation via pip and PEP 517 build backends can execute third-party build code during installation.",
+        "node_modules, virtual environments, and generated build outputs inside the temp workspace are never automatically written back to database files.",
         "Process-level temp isolation is not suitable for untrusted multi-tenant workloads without a container or VM sandbox.",
         `Output is capped at 128 KB per stream. Standard commands time out after 30s (max 2m); dependency installation defaults to ${Math.round(installLimits.defaultMs / 60_000)}m (max ${Math.round(installLimits.maxMs / 60_000)}m).`,
       ],
@@ -170,11 +173,15 @@ export class CreatedIsolatedExecutionProvider implements ExecutionProvider {
       const files = await project.loadMaterializableFiles();
       const pkg = files.find((f) => f.path.toLowerCase() === "package.json");
       availableScripts = extractPackageJsonScripts(pkg?.content);
+      const pythonRuntime =
+        runtimes.find((r) => r.name === "python" && r.available) ??
+        runtimes.find((r) => r.name === "python3" && r.available);
       readiness = await evaluateProjectReadiness({
         files,
         treeFileCount: project.treeFileCount ?? 0,
         packageManagerHint: project.packageManager,
         frameworkHint: project.framework,
+        pythonVersion: pythonRuntime?.version ?? null,
       });
     }
 
@@ -200,7 +207,8 @@ export class CreatedIsolatedExecutionProvider implements ExecutionProvider {
   }
 
   async prepareWorkspace(
-    project: ExecutionProjectContext
+    project: ExecutionProjectContext,
+    options?: { pythonVersion?: string | null; linkCachedDependencies?: boolean }
   ): Promise<PreparedWorkspace> {
     if (isHostExecutionDisabled()) {
       throw new ExecutionError(
@@ -217,7 +225,14 @@ export class CreatedIsolatedExecutionProvider implements ExecutionProvider {
       );
     }
     const files = await project.loadMaterializableFiles();
-    return materializeIsolatedWorkspace(files);
+    const pythonVersion =
+      options?.pythonVersion !== undefined
+        ? options.pythonVersion
+        : await getDetectedPythonVersion().catch(() => null);
+    return materializeIsolatedWorkspace(files, {
+      ...options,
+      pythonVersion,
+    });
   }
 }
 

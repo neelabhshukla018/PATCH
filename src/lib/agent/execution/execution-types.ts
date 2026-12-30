@@ -7,7 +7,7 @@ export const DEFAULT_INSTALL_TIMEOUT_MS = 600_000; // 10m (dependency installati
 export const MAX_INSTALL_TIMEOUT_MS = 1_800_000; // 30m safe operational ceiling
 export const MAX_OUTPUT_BYTES = 128 * 1024; // 128 KB per stream (stdout/stderr)
 
-export function isDependencyInstallCommand(
+export function isNodeDependencyInstallCommand(
   command: string,
   args: readonly string[] = []
 ): boolean {
@@ -16,6 +16,30 @@ export function isDependencyInstallCommand(
   return (
     normalizedCommand === "npm" &&
     (firstArg === "install" || firstArg === "i" || firstArg === "ci")
+  );
+}
+
+export function isPythonDependencyInstallCommand(
+  command: string,
+  args: readonly string[] = []
+): boolean {
+  const normalizedCommand = command.trim().toLowerCase();
+  if (normalizedCommand !== "python" && normalizedCommand !== "python3") {
+    return false;
+  }
+  const firstArg = (args[0] ?? "").trim().toLowerCase();
+  const secondArg = (args[1] ?? "").trim().toLowerCase();
+  const thirdArg = (args[2] ?? "").trim().toLowerCase();
+  return firstArg === "-m" && secondArg === "pip" && thirdArg === "install";
+}
+
+export function isDependencyInstallCommand(
+  command: string,
+  args: readonly string[] = []
+): boolean {
+  return (
+    isNodeDependencyInstallCommand(command, args) ||
+    isPythonDependencyInstallCommand(command, args)
   );
 }
 
@@ -91,6 +115,7 @@ export type ExecutionErrorCode =
   | "PROJECT_NOT_INITIALIZED"
   | "MISSING_PACKAGE_JSON"
   | "INVALID_PACKAGE_JSON"
+  | "INVALID_PYTHON_MANIFEST"
   | "MISSING_SCRIPT"
   | "DEPENDENCIES_NOT_INSTALLED"
   | "DEPENDENCY_INSTALL_FAILED"
@@ -184,17 +209,21 @@ export type ProjectReadinessStatus =
   | "not_initialized"
   | "missing_package_json"
   | "invalid_package_json"
+  | "invalid_python_manifest"
   | "dependencies_not_installed"
   | "no_manifest_needed";
 
+export type ProjectDetectedRuntime = "node" | "python" | "mixed" | "none";
+
 export interface ProjectExecutionReadiness {
   status: ProjectReadinessStatus;
+  runtime?: ProjectDetectedRuntime;
   initialized: boolean;
   persistedFileCount: number;
   treeFileCount: number;
   hasPackageJson: boolean;
   packageJsonValid: boolean | null;
-  packageManager: "npm" | "pnpm" | "yarn" | null;
+  packageManager: "npm" | "pnpm" | "yarn" | "pip" | null;
   packageManagerSupported: boolean;
   hasLockfile: boolean;
   lockfileName: string | null;
@@ -202,6 +231,17 @@ export interface ProjectExecutionReadiness {
   dependenciesInstalled: boolean;
   dependencyCacheKey: string | null;
   unsupportedPackageManagerReason: string | null;
+  hasPythonManifest?: boolean;
+  pythonManifestType?: "pyproject.toml" | "requirements.txt" | "both" | null;
+  pythonManifestValid?: boolean | null;
+  pythonManifestError?: string | null;
+  pythonVersion?: string | null;
+  pythonDependenciesDeclared?: number;
+  pythonOptionalDevDependencies?: string[];
+  pythonDependenciesInstalled?: boolean;
+  pythonDependencyCacheKey?: string | null;
+  pythonInstallArgs?: string[] | null;
+  pythonInstallCommand?: string | null;
   writesPersisted: boolean;
   message: string;
 }
@@ -348,11 +388,23 @@ export interface PreparedWorkspace {
   packageJsonError?: string | null;
   packageJsonScripts?: string[];
   dependenciesDeclared?: number;
-  packageManager?: "npm" | "pnpm" | "yarn" | null;
+  packageManager?: "npm" | "pnpm" | "yarn" | "pip" | null;
   hasLockfile?: boolean;
   lockfileName?: string | null;
   hasNodeModules?: boolean;
   dependencyCacheKey?: string | null;
+  hasPythonManifest?: boolean;
+  pythonManifestType?: "pyproject.toml" | "requirements.txt" | "both" | null;
+  pythonManifestValid?: boolean | null;
+  pythonManifestError?: string | null;
+  pythonDependenciesDeclared?: number;
+  pythonOptionalDevDependencies?: string[];
+  pythonInstallArgs?: string[] | null;
+  pythonVersion?: string | null;
+  pythonHasVenv?: boolean;
+  pythonVenvDir?: string | null;
+  pythonExecutablePath?: string | null;
+  pythonDependencyCacheKey?: string | null;
   cleanup: () => Promise<void>;
 }
 

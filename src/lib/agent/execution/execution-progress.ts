@@ -106,3 +106,84 @@ export function createNpmOutputProgressParser(
     },
   };
 }
+
+/**
+ * Conservatively classifies a single line of real pip stdout/stderr output.
+ * Returns null when the line does not reliably indicate a known phase.
+ */
+export function classifyPipOutputLine(
+  rawLine: string
+): ParsedNpmProgressSignal | null {
+  const line = rawLine.trim();
+  if (!line) return null;
+
+  if (/^(?:Collecting|Obtaining file:\/\/)/i.test(line)) {
+    return {
+      stage: "resolving",
+      label: "Resolving Python package dependencies…",
+    };
+  }
+
+  if (/^Downloading\s+/i.test(line)) {
+    return {
+      stage: "downloading",
+      label: "Downloading Python packages…",
+    };
+  }
+
+  if (/^Installing collected packages:/i.test(line)) {
+    return {
+      stage: "installing",
+      label: "Installing Python packages into isolated virtual environment…",
+    };
+  }
+
+  if (/^Successfully installed\s+/i.test(line)) {
+    return {
+      stage: "verifying",
+      label: "Packages installed. Verifying isolated virtual environment…",
+      detail: line.slice(0, 120),
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Builds a line-buffered parser over streaming pip output chunks.
+ */
+export function createPipOutputProgressParser(
+  onSignal: (signal: ParsedNpmProgressSignal) => void
+): {
+  push: (chunk: string) => void;
+  flush: () => void;
+} {
+  let remainder = "";
+  const seenStages = new Set<ExecutionProgressStage>();
+
+  const handleLine = (line: string) => {
+    const signal = classifyPipOutputLine(line);
+    if (!signal) return;
+    if (seenStages.has(signal.stage)) return;
+    seenStages.add(signal.stage);
+    onSignal(signal);
+  };
+
+  return {
+    push(chunk: string) {
+      if (!chunk) return;
+      const combined = remainder + chunk;
+      const lines = combined.split(/\r?\n/);
+      remainder = lines.pop() ?? "";
+      for (const line of lines) {
+        handleLine(line);
+      }
+    },
+    flush() {
+      if (remainder.trim()) {
+        handleLine(remainder);
+      }
+      remainder = "";
+    },
+  };
+}

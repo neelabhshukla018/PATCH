@@ -19,6 +19,7 @@ export interface ResolveInvocationOptions {
   execPath?: string;
   env?: NodeJS.ProcessEnv;
   existsSync?: (targetPath: string) => boolean;
+  pythonVenvDir?: string | null;
 }
 
 function searchPathForExecutable(
@@ -103,6 +104,39 @@ export function resolveShellFreeInvocation(
   const env = options?.env ?? process.env;
   const existsSync = options?.existsSync ?? fs.existsSync;
   const normalizedCommand = command.trim().toLowerCase();
+
+  // Prefer the isolated cached Python virtual environment when supplied.
+  if (
+    options?.pythonVenvDir &&
+    (normalizedCommand === "python" ||
+      normalizedCommand === "python3" ||
+      normalizedCommand === "pytest")
+  ) {
+    const venvPython =
+      platform === "win32"
+        ? path.win32.join(options.pythonVenvDir, "Scripts", "python.exe")
+        : path.posix.join(options.pythonVenvDir, "bin", "python");
+
+    if (existsSync(venvPython)) {
+      if (normalizedCommand === "pytest") {
+        return {
+          executable: venvPython,
+          args: ["-m", "pytest", ...args],
+          exists: true,
+        };
+      }
+      return { executable: venvPython, args, exists: true };
+    }
+
+    return {
+      executable: venvPython,
+      args: normalizedCommand === "pytest" ? ["-m", "pytest", ...args] : args,
+      exists: false,
+      resolutionErrorCode: "EXECUTABLE_NOT_FOUND",
+      resolutionErrorMessage:
+        "Isolated Python virtual environment executable is missing or corrupted. Re-install dependencies.",
+    };
+  }
 
   if (platform === "win32") {
     if (normalizedCommand === "node") {
@@ -250,6 +284,17 @@ export async function detectHostRuntimes(): Promise<RuntimeProbeResult[]> {
 
   cachedProbes = { timestamp: now, results };
   return results;
+}
+
+/**
+ * Returns the detected host Python version string (e.g. "Python 3.13.5"), or null if unavailable.
+ */
+export async function getDetectedPythonVersion(): Promise<string | null> {
+  const runtimes = await detectHostRuntimes();
+  const py =
+    runtimes.find((r) => r.name === "python" && r.available) ??
+    runtimes.find((r) => r.name === "python3" && r.available);
+  return py?.version ?? null;
 }
 
 /**

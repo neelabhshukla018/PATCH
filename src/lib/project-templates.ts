@@ -683,9 +683,15 @@ dist/
 
 Created with the **Python** starter template (v2.1.0) in PATCH.
 
+## Dependencies
+
+Install development dependencies (including \`pytest\`) inside PATCH's isolated cached virtual environment:
+
+- \`python -m pip install -e ".[dev]"\` — Requires approval; cached outside the database
+
 ## Testing
 
-- \`python -m pytest\` — Run the pytest suite (requires \`pytest\`)
+- \`python -m pytest\` — Run the pytest suite from the isolated virtual environment
 `,
     },
   };

@@ -13,7 +13,6 @@ import {
   MessageSquarePlus,
   Pencil,
   ShieldAlert,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -885,8 +884,7 @@ export function AgentPanel({
       )}
       {/* Header */}
       <div className="flex items-center justify-between gap-2 border-b border-[#f0eee8] px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2 text-[12.5px] font-semibold text-[#111110]">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#5c5b55]" />
+        <div className="flex min-w-0 items-center font-serif text-[22px] font-normal leading-none tracking-[-0.01em] text-[#111110]">
           <span className="truncate">PATCH Agent</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -1072,13 +1070,90 @@ export function AgentPanel({
 
                 {messages.length === 0 && !streaming && liveInstalls.length === 0 && (
                   <div className="my-auto space-y-3 py-4 text-[12.5px]">
-                    <p className="font-medium text-[#111110]">
+                    <div className="flex justify-center pb-1">
+                      <svg
+                        viewBox="0 0 120 110"
+                        className="h-24 w-24 select-none"
+                        role="img"
+                        aria-label="Animated panda assistant"
+                      >
+                        <style>{`
+                          @keyframes panda-bob {
+                            0%, 100% { transform: translateY(0px); }
+                            50% { transform: translateY(-3.5px); }
+                          }
+                          @keyframes panda-wave {
+                            0%, 100% { transform: rotate(0deg); }
+                            25% { transform: rotate(-18deg); }
+                            50% { transform: rotate(6deg); }
+                            75% { transform: rotate(-14deg); }
+                          }
+                          @keyframes panda-blink {
+                            0%, 44%, 48%, 100% { transform: scaleY(1); }
+                            46% { transform: scaleY(0.12); }
+                          }
+                          .panda-body-group {
+                            animation: panda-bob 3s ease-in-out infinite;
+                            transform-origin: 60px 92px;
+                          }
+                          .panda-paw-wave {
+                            animation: panda-wave 2.6s ease-in-out infinite;
+                            transform-origin: 92px 74px;
+                          }
+                          .panda-eye {
+                            animation: panda-blink 4.2s ease-in-out infinite;
+                            transform-box: fill-box;
+                            transform-origin: center;
+                          }
+                        `}</style>
+                        <ellipse cx="60" cy="100" rx="28" ry="5" fill="#e8e5dc" />
+                        <g className="panda-body-group">
+                          <circle cx="36" cy="28" r="11" fill="#1b1a17" />
+                          <circle cx="36" cy="28" r="5" fill="#43413c" />
+                          <circle cx="84" cy="28" r="11" fill="#1b1a17" />
+                          <circle cx="84" cy="28" r="5" fill="#43413c" />
+                          <ellipse cx="60" cy="82" rx="25" ry="20" fill="#ffffff" stroke="#e4e1d8" strokeWidth="1.5" />
+                          <ellipse cx="60" cy="84" rx="14" ry="12" fill="#f5f3ec" />
+                          <ellipse cx="35" cy="80" rx="8" ry="12" transform="rotate(18 35 80)" fill="#1b1a17" />
+                          <g className="panda-paw-wave">
+                            <ellipse cx="90" cy="64" rx="7.5" ry="13" transform="rotate(28 90 64)" fill="#1b1a17" />
+                            <circle cx="94" cy="54" r="3" fill="#4a4842" />
+                          </g>
+                          <ellipse cx="47" cy="97" rx="9" ry="5.5" fill="#1b1a17" />
+                          <ellipse cx="73" cy="97" rx="9" ry="5.5" fill="#1b1a17" />
+                          <ellipse cx="60" cy="48" rx="30" ry="25" fill="#ffffff" stroke="#e4e1d8" strokeWidth="1.5" />
+                          <ellipse cx="46" cy="47" rx="9" ry="7.5" transform="rotate(-14 46 47)" fill="#1b1a17" />
+                          <ellipse cx="74" cy="47" rx="9" ry="7.5" transform="rotate(14 74 47)" fill="#1b1a17" />
+                          <g className="panda-eye">
+                            <circle cx="47" cy="46.5" r="3.4" fill="#ffffff" />
+                            <circle cx="47.8" cy="46.5" r="1.7" fill="#111110" />
+                            <circle cx="46.8" cy="45.3" r="0.9" fill="#ffffff" />
+                          </g>
+                          <g className="panda-eye">
+                            <circle cx="73" cy="46.5" r="3.4" fill="#ffffff" />
+                            <circle cx="72.2" cy="46.5" r="1.7" fill="#111110" />
+                            <circle cx="73.2" cy="45.3" r="0.9" fill="#ffffff" />
+                          </g>
+                          <ellipse cx="38" cy="56" rx="4.5" ry="2.6" fill="#f3c5bf" opacity="0.7" />
+                          <ellipse cx="82" cy="56" rx="4.5" ry="2.6" fill="#f3c5bf" opacity="0.7" />
+                          <ellipse cx="60" cy="53" rx="3.8" ry="2.6" fill="#1b1a17" />
+                          <path
+                            d="M55 57.5 Q60 61.5 65 57.5"
+                            fill="none"
+                            stroke="#1b1a17"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                          />
+                        </g>
+                      </svg>
+                    </div>
+                    <p className="text-center font-medium text-[#111110]">
                       Ask about this codebase or plan a feature
                     </p>
-                    <p className="leading-relaxed text-[#5c5b55]">
-                      Stage 3 uses your project&apos;s Stage 2 intelligence and
-                      read-only adapter access to answer questions and generate
-                      structured implementation plans.
+                    <p className="text-center leading-relaxed text-[#5c5b55]">
+                      Ask questions about your code, trace how files connect,
+                      or draft step-by-step implementation plans using your
+                      project&apos;s indexed context.
                     </p>
                     <div className="flex flex-col gap-1.5">
                       {[

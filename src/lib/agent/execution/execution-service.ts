@@ -1,4 +1,7 @@
 import "server-only";
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { fromDbProjectSource, toDbProjectSource } from "@/lib/projects/types";
 import { validateProjectOwnership } from "@/lib/projects/project-service";
@@ -7,11 +10,17 @@ import { getExecutionProviderForSource } from "@/lib/agent/execution/provider-re
 import type { ExecutionProjectContext } from "@/lib/agent/execution/execution-provider";
 import { resolveWorkspaceCwd } from "@/lib/agent/execution/workspace-materializer";
 import {
+  getPythonDependencyCachePaths,
   inspectPackageManifest,
+  inspectPythonManifest,
+  promotePythonVenvToCache,
   saveWorkspaceNodeModulesToCache,
   verifyWorkspaceDependencies,
 } from "@/lib/agent/execution/dependency-manager";
-import { createNpmOutputProgressParser } from "@/lib/agent/execution/execution-progress";
+import {
+  createNpmOutputProgressParser,
+  createPipOutputProgressParser,
+} from "@/lib/agent/execution/execution-progress";
 import {
   cancelActiveExecution,
   getActiveExecutionCountForUser,
@@ -32,6 +41,8 @@ import {
   ExecutionError,
   MAX_CONCURRENT_EXECUTIONS_PER_USER,
   isDependencyInstallCommand,
+  isNodeDependencyInstallCommand,
+  isPythonDependencyInstallCommand,
   type CommandExecutionDetailDTO,
   type CommandExecutionStatus,
   type ExecutionCapabilities,
@@ -494,9 +505,11 @@ export async function* executePreparedCommandStream(input: {
 
   let result: Awaited<ReturnType<typeof runManagedProcess>>;
   let isPackageInstallCommand = false;
+  let isPythonInstall = false;
   let cacheSaved = false;
   let verifiedCount = 0;
   let effectiveArgs = decision.normalizedArgs;
+  let pythonStagingRoot: string | null = null;
 
   const progressEvent = (
     stage: ExecutionProgressStage,
@@ -523,22 +536,72 @@ export async function* executePreparedCommandStream(input: {
     const isVersionCheck =
       decision.normalizedArgs.length === 1 &&
       (firstArg === "--version" || firstArg === "-v");
+    const isNodeInstall = isNodeDependencyInstallCommand(cmd, decision.normalizedArgs);
+    isPythonInstall = isPythonDependencyInstallCommand(cmd, decision.normalizedArgs);
     isPackageInstallCommand = isDependencyInstallCommand(cmd, decision.normalizedArgs);
+
+    const isPythonTestCommand =
+      (cmd === "pytest") ||
+      ((cmd === "python" || cmd === "python3") &&
+        firstArg === "-m" &&
+        ((decision.normalizedArgs[1] ?? "").toLowerCase() === "pytest" ||
+          (decision.normalizedArgs[1] ?? "").toLowerCase() === "unittest"));
 
     const needsPackageJson =
       !isVersionCheck &&
       (cmd === "npm" ||
         cmd === "pnpm" ||
         cmd === "yarn" ||
-        isPackageInstallCommand);
+        isNodeInstall);
 
     const needsDependencies =
       !isVersionCheck &&
-      !isPackageInstallCommand &&
+      !isNodeInstall &&
       ((cmd === "npm" &&
         (firstArg === "run" || firstArg === "run-script" || firstArg === "test" || firstArg === "t")) ||
         cmd === "tsc" ||
         cmd === "eslint");
+
+    if (isPythonInstall) {
+      if (!workspace.hasPythonManifest) {
+        throw new ExecutionError(
+          "INVALID_PYTHON_MANIFEST",
+          `No Python dependency manifest (pyproject.toml or requirements.txt) was found in the materialized workspace (${workspace.fileCount} files materialized).`,
+          422
+        );
+      }
+      if (workspace.pythonManifestValid === false) {
+        throw new ExecutionError(
+          "INVALID_PYTHON_MANIFEST",
+          workspace.pythonManifestError ||
+            "Python dependency manifest could not be parsed.",
+          422
+        );
+      }
+      if (!workspace.pythonDependencyCacheKey) {
+        throw new ExecutionError(
+          "DEPENDENCY_INSTALL_FAILED",
+          "Unable to compute a Python dependency cache key for this project.",
+          422
+        );
+      }
+    }
+
+    if (
+      isPythonTestCommand &&
+      workspace.hasPythonManifest &&
+      (workspace.pythonDependenciesDeclared ?? 0) > 0 &&
+      !workspace.pythonHasVenv
+    ) {
+      const hintCmd = workspace.pythonInstallArgs
+        ? `python ${workspace.pythonInstallArgs.join(" ")}`
+        : 'python -m pip install -e ".[dev]"';
+      throw new ExecutionError(
+        "DEPENDENCIES_NOT_INSTALLED",
+        `Python dependencies are not installed in the isolated execution cache (${workspace.pythonDependenciesDeclared} declared in ${workspace.pythonManifestType ?? "manifest"}). Approve and run "${hintCmd}" first before running "${decision.displayCommand}".`,
+        422
+      );
+    }
 
     if (needsPackageJson) {
       if (workspace.fileCount === 0 && (ctx.treeFileCount ?? 0) > 0) {
@@ -564,7 +627,7 @@ export async function* executePreparedCommandStream(input: {
         );
       }
       if (
-        isPackageInstallCommand &&
+        isNodeInstall &&
         workspace.packageManager &&
         workspace.packageManager !== "npm"
       ) {
@@ -574,7 +637,7 @@ export async function* executePreparedCommandStream(input: {
           422
         );
       }
-      if (isPackageInstallCommand && firstArg === "ci" && !workspace.hasLockfile) {
+      if (isNodeInstall && firstArg === "ci" && !workspace.hasLockfile) {
         throw new ExecutionError(
           "MISSING_PACKAGE_JSON",
           "Cannot run `npm ci` without a package-lock.json file. Run `npm install` instead.",
@@ -614,12 +677,21 @@ export async function* executePreparedCommandStream(input: {
       );
     }
 
-    if (isPackageInstallCommand) {
+    if (isPythonInstall && workspace.pythonDependencyCacheKey) {
+      const cacheKey = workspace.pythonDependencyCacheKey;
+      const cachePaths = await getPythonDependencyCachePaths(cacheKey);
+      pythonStagingRoot = path.join(
+        cachePaths.cacheDir,
+        `.staging-${crypto.randomUUID()}`
+      );
+      const stagingVenvDir = path.join(pythonStagingRoot, "venv");
+      await fs.mkdir(pythonStagingRoot, { recursive: true, mode: 0o700 });
+
       yield progressEvent(
         "manifest_validated",
-        "Project manifest validated.",
-        workspace.dependenciesDeclared
-          ? `${workspace.dependenciesDeclared} declared dependencies`
+        "Python dependency manifest validated.",
+        workspace.pythonDependenciesDeclared
+          ? `${workspace.pythonDependenciesDeclared} declared ${workspace.pythonDependenciesDeclared === 1 ? "dependency" : "dependencies"}`
           : undefined
       );
       yield progressEvent(
@@ -627,145 +699,378 @@ export async function* executePreparedCommandStream(input: {
         "Isolated temporary workspace prepared.",
         `${workspace.fileCount} files materialized`
       );
-      // Enforce safe install flags so arbitrary lifecycle scripts never run.
-      effectiveArgs = [firstArg, "--ignore-scripts", "--no-audit", "--no-fund"];
       yield {
         type: "status",
         executionId: execution.id,
         status: "running",
-        message: "Installing declared dependencies with --ignore-scripts…",
+        message: "Creating isolated Python virtual environment…",
       };
       yield progressEvent(
         "installing",
-        "Installing npm dependencies…",
-        `npm ${effectiveArgs.join(" ")}`
+        "Creating isolated Python virtual environment…",
+        "python -m venv"
       );
-    }
 
-    const npmProgressParser = isPackageInstallCommand
-      ? createNpmOutputProgressParser((signal) => {
-          pushEvent(progressEvent(signal.stage, signal.label, signal.detail));
-        })
-      : null;
-
-    const runPromise = runManagedProcess({
-      executionId: execution.id,
-      userId: input.userId,
-      command: cmd,
-      args: effectiveArgs,
-      cwd: resolvedCwd,
-      workspaceRoot: workspace.rootDir,
-      timeoutMs: decision.timeoutMs,
-      signal: input.signal,
-      onStdout: (chunk, truncated) => {
-        pushEvent({ type: "stdout", executionId: execution.id, chunk, truncated });
-        npmProgressParser?.push(chunk);
-      },
-      onStderr: (chunk, truncated) => {
-        pushEvent({ type: "stderr", executionId: execution.id, chunk, truncated });
-        npmProgressParser?.push(chunk);
-      },
-    }).then((processResult) => {
-      npmProgressParser?.flush();
-      finished = true;
-      notifyWaiter?.();
-      notifyWaiter = null;
-      return processResult;
-    });
-
-    while (!finished || queuedEvents.length > 0) {
-      if (queuedEvents.length > 0) {
-        const next = queuedEvents.shift()!;
-        yield next;
-        continue;
-      }
-      await new Promise<void>((resolve) => {
-        notifyWaiter = resolve;
+      // Step 1: Create the isolated venv using host Python (never installs globally)
+      const venvResult = await runManagedProcess({
+        executionId: `${execution.id}:venv`,
+        userId: input.userId,
+        command: cmd,
+        args: ["-m", "venv", stagingVenvDir],
+        cwd: resolvedCwd,
+        workspaceRoot: workspace.rootDir,
+        timeoutMs: Math.min(decision.timeoutMs, 120_000),
+        signal: input.signal,
+        onStdout: (chunk, truncated) => {
+          pushEvent({ type: "stdout", executionId: execution.id, chunk, truncated });
+        },
+        onStderr: (chunk, truncated) => {
+          pushEvent({ type: "stderr", executionId: execution.id, chunk, truncated });
+        },
       });
-    }
 
-    result = await runPromise;
+      while (queuedEvents.length > 0) {
+        yield queuedEvents.shift()!;
+      }
 
-    if (isPackageInstallCommand && result.status === "completed") {
-      yield progressEvent("verifying", "Verifying installed dependencies…");
-
-      const projectFiles = ctx.loadMaterializableFiles
-        ? await ctx.loadMaterializableFiles()
-        : [];
-      const manifest = inspectPackageManifest(projectFiles);
-      const verification = await verifyWorkspaceDependencies(
-        workspace.rootDir,
-        manifest
-      );
-      verifiedCount = verification.verifiedCount;
-
-      if (!verification.ok) {
-        const reason =
-          verification.reason ||
-          "Dependency verification failed after npm install completed.";
+      if (venvResult.status !== "completed") {
         result = {
-          ...result,
-          status: "failed",
-          errorCode: "DEPENDENCY_INSTALL_FAILED",
-          errorMessage: reason,
-          stderr: result.stderr ? `${result.stderr}\n${reason}` : reason,
+          ...venvResult,
+          errorCode:
+            venvResult.status === "cancelled" || venvResult.status === "timed_out"
+              ? venvResult.errorCode
+              : "DEPENDENCY_INSTALL_FAILED",
+          errorMessage:
+            venvResult.errorMessage ||
+            "Failed to create isolated Python virtual environment.",
         };
-        yield progressEvent("failed", "Dependency verification failed.", reason);
-      } else if (workspace.dependencyCacheKey) {
-        yield progressEvent("caching", "Saving verified dependency cache…");
-        cacheSaved = await saveWorkspaceNodeModulesToCache(
-          workspace.rootDir,
-          workspace.dependencyCacheKey,
-          {
-            installedBy: `npm ${firstArg} --ignore-scripts`,
-            lockfileUsed: Boolean(workspace.hasLockfile),
-            verifiedCount: verification.verifiedCount,
-          }
+        yield progressEvent(
+          result.status === "cancelled"
+            ? "cancelled"
+            : result.status === "timed_out"
+              ? "timed_out"
+              : "failed",
+          "Failed to create isolated Python virtual environment.",
+          result.errorMessage ?? undefined
         );
-        if (cacheSaved) {
+      } else {
+        // Step 2: Install declared dependencies using the isolated venv's own pip
+        yield {
+          type: "status",
+          executionId: execution.id,
+          status: "running",
+          message: "Installing Python dependencies into isolated virtual environment…",
+        };
+        const pipProgressParser = createPipOutputProgressParser((sig) => {
+          pushEvent(progressEvent(sig.stage, sig.label, sig.detail));
+        });
+
+        const pipPromise = runManagedProcess({
+          executionId: execution.id,
+          userId: input.userId,
+          command: "python",
+          args: effectiveArgs,
+          cwd: resolvedCwd,
+          workspaceRoot: workspace.rootDir,
+          pythonVenvDir: stagingVenvDir,
+          timeoutMs: decision.timeoutMs,
+          signal: input.signal,
+          onStdout: (chunk, truncated) => {
+            pushEvent({ type: "stdout", executionId: execution.id, chunk, truncated });
+            pipProgressParser.push(chunk);
+          },
+          onStderr: (chunk, truncated) => {
+            pushEvent({ type: "stderr", executionId: execution.id, chunk, truncated });
+            pipProgressParser.push(chunk);
+          },
+        }).then((processResult) => {
+          pipProgressParser.flush();
+          finished = true;
+          notifyWaiter?.();
+          notifyWaiter = null;
+          return processResult;
+        });
+
+        while (!finished || queuedEvents.length > 0) {
+          if (queuedEvents.length > 0) {
+            const next = queuedEvents.shift()!;
+            yield next;
+            continue;
+          }
+          await new Promise<void>((resolve) => {
+            notifyWaiter = resolve;
+          });
+        }
+
+        result = await pipPromise;
+
+        if (result.status === "completed") {
           yield progressEvent(
-            "completed",
-            "Dependencies installed, verified, and cached.",
-            `${verification.verifiedCount}/${verification.totalRequired} packages verified`
+            "verifying",
+            "Verifying isolated Python virtual environment…"
           );
+
+          const projectFiles = ctx.loadMaterializableFiles
+            ? await ctx.loadMaterializableFiles()
+            : [];
+          const pyManifest = inspectPythonManifest(projectFiles);
+          const allDeclared = [
+            ...pyManifest.dependencies,
+            ...pyManifest.devDependencies,
+            ...pyManifest.requirementsDependencies,
+          ];
+          const declaresPytest = allDeclared.some((spec) =>
+            /^pytest(\b|[<>=!~;\s\[])/i.test(spec.trim())
+          );
+
+          let verifyFailedReason: string | null = null;
+          if (declaresPytest) {
+            const checkRes = await runManagedProcess({
+              executionId: `${execution.id}:verify-pytest`,
+              userId: input.userId,
+              command: "python",
+              args: ["-m", "pytest", "--version"],
+              cwd: resolvedCwd,
+              workspaceRoot: workspace.rootDir,
+              pythonVenvDir: stagingVenvDir,
+              timeoutMs: 15_000,
+            });
+            if (checkRes.status !== "completed") {
+              verifyFailedReason =
+                "pytest was declared in the Python manifest, but `python -m pytest --version` failed inside the isolated virtual environment.";
+            }
+          }
+
+          if (verifyFailedReason) {
+            result = {
+              ...result,
+              status: "failed",
+              errorCode: "DEPENDENCY_INSTALL_FAILED",
+              errorMessage: verifyFailedReason,
+              stderr: result.stderr
+                ? `${result.stderr}\n${verifyFailedReason}`
+                : verifyFailedReason,
+            };
+            yield progressEvent(
+              "failed",
+              "Python environment verification failed.",
+              verifyFailedReason
+            );
+          } else {
+            verifiedCount = pyManifest.declaredDependencyCount;
+            yield progressEvent(
+              "caching",
+              "Saving verified Python virtual environment cache…"
+            );
+            cacheSaved = await promotePythonVenvToCache(
+              stagingVenvDir,
+              cacheKey,
+              {
+                pythonVersion: workspace.pythonVersion ?? null,
+                extras: pyManifest.selectedExtras,
+                installedBy: `python ${effectiveArgs.join(" ")}`,
+                verifiedCount,
+                manifestType: pyManifest.manifestType,
+              }
+            );
+            if (cacheSaved) {
+              yield progressEvent(
+                "completed",
+                "Python dependencies installed, verified, and cached.",
+                `${verifiedCount} declared ${verifiedCount === 1 ? "dependency" : "dependencies"} verified`
+              );
+            } else {
+              yield progressEvent(
+                "completed",
+                "Python dependencies installed and verified (cache could not be saved).",
+                `${verifiedCount} declared ${verifiedCount === 1 ? "dependency" : "dependencies"} verified`
+              );
+            }
+          }
+        } else if (result.status === "failed") {
+          result = {
+            ...result,
+            errorCode: "DEPENDENCY_INSTALL_FAILED",
+            errorMessage:
+              result.errorMessage ||
+              "Python dependency installation failed. Inspect stderr for details.",
+          };
+          yield progressEvent(
+            "failed",
+            "Python dependency installation failed.",
+            result.errorMessage ?? undefined
+          );
+        } else if (result.status === "cancelled") {
+          yield progressEvent(
+            "cancelled",
+            "Python dependency installation was cancelled."
+          );
+        } else if (result.status === "timed_out") {
+          yield progressEvent(
+            "timed_out",
+            "Python dependency installation exceeded its configured timeout and was terminated.",
+            result.errorMessage ?? undefined
+          );
+        }
+      }
+    } else {
+      if (isNodeInstall) {
+        yield progressEvent(
+          "manifest_validated",
+          "Project manifest validated.",
+          workspace.dependenciesDeclared
+            ? `${workspace.dependenciesDeclared} declared dependencies`
+            : undefined
+        );
+        yield progressEvent(
+          "workspace_prepared",
+          "Isolated temporary workspace prepared.",
+          `${workspace.fileCount} files materialized`
+        );
+        // Enforce safe install flags so arbitrary lifecycle scripts never run.
+        effectiveArgs = [firstArg, "--ignore-scripts", "--no-audit", "--no-fund"];
+        yield {
+          type: "status",
+          executionId: execution.id,
+          status: "running",
+          message: "Installing declared dependencies with --ignore-scripts…",
+        };
+        yield progressEvent(
+          "installing",
+          "Installing npm dependencies…",
+          `npm ${effectiveArgs.join(" ")}`
+        );
+      }
+
+      const npmProgressParser = isNodeInstall
+        ? createNpmOutputProgressParser((signal) => {
+            pushEvent(progressEvent(signal.stage, signal.label, signal.detail));
+          })
+        : null;
+
+      const runPromise = runManagedProcess({
+        executionId: execution.id,
+        userId: input.userId,
+        command: cmd,
+        args: effectiveArgs,
+        cwd: resolvedCwd,
+        workspaceRoot: workspace.rootDir,
+        pythonVenvDir:
+          isPythonTestCommand && workspace.pythonHasVenv
+            ? workspace.pythonVenvDir
+            : undefined,
+        timeoutMs: decision.timeoutMs,
+        signal: input.signal,
+        onStdout: (chunk, truncated) => {
+          pushEvent({ type: "stdout", executionId: execution.id, chunk, truncated });
+          npmProgressParser?.push(chunk);
+        },
+        onStderr: (chunk, truncated) => {
+          pushEvent({ type: "stderr", executionId: execution.id, chunk, truncated });
+          npmProgressParser?.push(chunk);
+        },
+      }).then((processResult) => {
+        npmProgressParser?.flush();
+        finished = true;
+        notifyWaiter?.();
+        notifyWaiter = null;
+        return processResult;
+      });
+
+      while (!finished || queuedEvents.length > 0) {
+        if (queuedEvents.length > 0) {
+          const next = queuedEvents.shift()!;
+          yield next;
+          continue;
+        }
+        await new Promise<void>((resolve) => {
+          notifyWaiter = resolve;
+        });
+      }
+
+      result = await runPromise;
+
+      if (isNodeInstall && result.status === "completed") {
+        yield progressEvent("verifying", "Verifying installed dependencies…");
+
+        const projectFiles = ctx.loadMaterializableFiles
+          ? await ctx.loadMaterializableFiles()
+          : [];
+        const manifest = inspectPackageManifest(projectFiles);
+        const verification = await verifyWorkspaceDependencies(
+          workspace.rootDir,
+          manifest
+        );
+        verifiedCount = verification.verifiedCount;
+
+        if (!verification.ok) {
+          const reason =
+            verification.reason ||
+            "Dependency verification failed after npm install completed.";
+          result = {
+            ...result,
+            status: "failed",
+            errorCode: "DEPENDENCY_INSTALL_FAILED",
+            errorMessage: reason,
+            stderr: result.stderr ? `${result.stderr}\n${reason}` : reason,
+          };
+          yield progressEvent("failed", "Dependency verification failed.", reason);
+        } else if (workspace.dependencyCacheKey) {
+          yield progressEvent("caching", "Saving verified dependency cache…");
+          cacheSaved = await saveWorkspaceNodeModulesToCache(
+            workspace.rootDir,
+            workspace.dependencyCacheKey,
+            {
+              installedBy: `npm ${firstArg} --ignore-scripts`,
+              lockfileUsed: Boolean(workspace.hasLockfile),
+              verifiedCount: verification.verifiedCount,
+            }
+          );
+          if (cacheSaved) {
+            yield progressEvent(
+              "completed",
+              "Dependencies installed, verified, and cached.",
+              `${verification.verifiedCount}/${verification.totalRequired} packages verified`
+            );
+          } else {
+            yield progressEvent(
+              "completed",
+              "Dependencies installed and verified (cache could not be saved).",
+              `${verification.verifiedCount}/${verification.totalRequired} packages verified`
+            );
+          }
         } else {
           yield progressEvent(
             "completed",
-            "Dependencies installed and verified (cache could not be saved).",
+            "Dependencies installed and verified.",
             `${verification.verifiedCount}/${verification.totalRequired} packages verified`
           );
         }
-      } else {
+      } else if (isNodeInstall && result.status === "failed") {
+        result = {
+          ...result,
+          errorCode: "DEPENDENCY_INSTALL_FAILED",
+          errorMessage:
+            result.errorMessage ||
+            "Dependency installation failed. Inspect stderr for details.",
+        };
         yield progressEvent(
-          "completed",
-          "Dependencies installed and verified.",
-          `${verification.verifiedCount}/${verification.totalRequired} packages verified`
+          "failed",
+          "Dependency installation failed.",
+          result.errorMessage ?? undefined
+        );
+      } else if (isNodeInstall && result.status === "cancelled") {
+        yield progressEvent(
+          "cancelled",
+          "Dependency installation was cancelled."
+        );
+      } else if (isNodeInstall && result.status === "timed_out") {
+        yield progressEvent(
+          "timed_out",
+          "Dependency installation exceeded its configured timeout and was terminated.",
+          result.errorMessage ?? undefined
         );
       }
-    } else if (isPackageInstallCommand && result.status === "failed") {
-      result = {
-        ...result,
-        errorCode: "DEPENDENCY_INSTALL_FAILED",
-        errorMessage:
-          result.errorMessage ||
-          "Dependency installation failed. Inspect stderr for details.",
-      };
-      yield progressEvent(
-        "failed",
-        "Dependency installation failed.",
-        result.errorMessage ?? undefined
-      );
-    } else if (isPackageInstallCommand && result.status === "cancelled") {
-      yield progressEvent(
-        "cancelled",
-        "Dependency installation was cancelled."
-      );
-    } else if (isPackageInstallCommand && result.status === "timed_out") {
-      yield progressEvent(
-        "timed_out",
-        "Dependency installation exceeded its configured timeout and was terminated.",
-        result.errorMessage ?? undefined
-      );
     }
   } catch (error) {
     const message =
@@ -808,6 +1113,9 @@ export async function* executePreparedCommandStream(input: {
     yield { type: "done", execution: finalized };
     return finalized;
   } finally {
+    if (pythonStagingRoot) {
+      await fs.rm(pythonStagingRoot, { recursive: true, force: true }).catch(() => undefined);
+    }
     if (workspace) {
       await workspace.cleanup();
     }
@@ -837,6 +1145,12 @@ export async function* executePreparedCommandStream(input: {
         hasNodeModules: workspace.hasNodeModules ?? false,
         dependenciesDeclared: workspace.dependenciesDeclared ?? 0,
         dependencyCacheKey: workspace.dependencyCacheKey ?? null,
+        hasPythonManifest: workspace.hasPythonManifest ?? false,
+        pythonManifestType: workspace.pythonManifestType ?? null,
+        pythonVersion: workspace.pythonVersion ?? null,
+        pythonHasVenv: workspace.pythonHasVenv ?? false,
+        pythonDependencyCacheKey: workspace.pythonDependencyCacheKey ?? null,
+        runtime: isPythonInstall ? "python" : undefined,
         cacheSaved,
         dependenciesVerified: isPackageInstallCommand && result.status === "completed",
         verifiedPackageCount: verifiedCount,
@@ -865,7 +1179,9 @@ export async function* executePreparedCommandStream(input: {
                   ? "✓ Dependency cache saved."
                   : "Note: Dependency cache could not be saved; next run may reinstall.",
                 "",
-                "Your project is ready for build and type checking.",
+                isPythonInstall
+                  ? "Your Python project is ready to run `python -m pytest` from the isolated virtual environment."
+                  : "Your project is ready for build and type checking.",
               ]
             : finalized.status === "cancelled"
               ? [

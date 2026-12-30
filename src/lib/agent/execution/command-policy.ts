@@ -503,11 +503,47 @@ function classifyCommand(
     if (first === "-m" && (second === "pytest" || second === "unittest")) {
       return { allowed: true, riskLevel: "read_only", requiresApproval: false };
     }
+    // Allow ONLY tightly scoped manifest-based pip installations into PATCH's isolated venv:
+    //   - python -m pip install -e .[dev]
+    //   - python -m pip install -e .
+    //   - python -m pip install .
+    //   - python -m pip install -r requirements.txt
+    if (
+      first === "-m" &&
+      second === "pip" &&
+      (args[2] ?? "").toLowerCase() === "install"
+    ) {
+      const rest = args.slice(3);
+      const isEditableWithExtras =
+        rest.length === 2 &&
+        rest[0] === "-e" &&
+        (rest[1] === "." || /^\.\[[a-zA-Z0-9_,-]+\]$/.test(rest[1]));
+      const isProjectInstall =
+        rest.length === 1 &&
+        (rest[0] === "." || /^\.\[[a-zA-Z0-9_,-]+\]$/.test(rest[0]));
+      const isRequirementsInstall =
+        rest.length === 2 &&
+        rest[0] === "-r" &&
+        rest[1].toLowerCase() === "requirements.txt";
+
+      if (isEditableWithExtras || isProjectInstall || isRequirementsInstall) {
+        return { allowed: true, riskLevel: "mutating", requiresApproval: true };
+      }
+
+      return {
+        allowed: false,
+        riskLevel: "dangerous",
+        requiresApproval: false,
+        reason:
+          'Installing arbitrary Python packages or custom pip flags is blocked. Only `python -m pip install -e ".[dev]"`, `python -m pip install -e .`, `python -m pip install .`, or `python -m pip install -r requirements.txt` are permitted (with approval, inside an isolated venv).',
+      };
+    }
     return {
       allowed: false,
       riskLevel: "dangerous",
       requiresApproval: false,
-      reason: "Only `python --version`, `python -m pytest`, and `python -m unittest` are permitted.",
+      reason:
+        'Only `python --version`, `python -m pytest`, `python -m unittest`, and approved manifest installs (`python -m pip install -e ".[dev]"` / `-r requirements.txt`) are permitted.',
     };
   }
 
@@ -672,8 +708,10 @@ export function evaluateCommandPolicy(
  * NEVER exposes application secrets (DATABASE_URL, BETTER_AUTH_SECRET, API keys, OAuth tokens, etc.).
  */
 export function buildSanitizedEnvironment(
-  workspaceRoot: string
+  workspaceRoot: string,
+  options?: { pythonVenvDir?: string | null; platform?: NodeJS.Platform }
 ): NodeJS.ProcessEnv {
+  const platform = options?.platform ?? process.platform;
   const safeEnv: NodeJS.ProcessEnv = {
     NO_COLOR: "1",
     FORCE_COLOR: "0",
@@ -683,6 +721,9 @@ export function buildSanitizedEnvironment(
     USERPROFILE: workspaceRoot,
     TMP: workspaceRoot,
     TEMP: workspaceRoot,
+    PYTHONDONTWRITEBYTECODE: "1",
+    PYTHONNOUSERSITE: "1",
+    PIP_DISABLE_PIP_VERSION_CHECK: "1",
   };
 
   if (process.env.PATH) safeEnv.PATH = process.env.PATH;
@@ -692,6 +733,21 @@ export function buildSanitizedEnvironment(
   if (process.env.SystemRoot) safeEnv.SystemRoot = process.env.SystemRoot;
   if (process.env.COMSPEC) safeEnv.COMSPEC = process.env.COMSPEC;
   if (process.env.LANG) safeEnv.LANG = process.env.LANG;
+
+  if (options?.pythonVenvDir) {
+    const venvScripts =
+      platform === "win32"
+        ? `${options.pythonVenvDir}\\Scripts`
+        : `${options.pythonVenvDir}/bin`;
+    const separator = platform === "win32" ? ";" : ":";
+    safeEnv.VIRTUAL_ENV = options.pythonVenvDir;
+    const currentPath = safeEnv.PATH ?? safeEnv.Path ?? "";
+    const nextPath = currentPath ? `${venvScripts}${separator}${currentPath}` : venvScripts;
+    safeEnv.PATH = nextPath;
+    if (platform === "win32") {
+      safeEnv.Path = nextPath;
+    }
+  }
 
   return safeEnv;
 }

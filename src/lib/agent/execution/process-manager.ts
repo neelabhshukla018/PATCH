@@ -18,6 +18,7 @@ export interface SpawnManagedProcessInput {
   cwd: string;
   workspaceRoot: string;
   timeoutMs: number;
+  pythonVenvDir?: string | null;
   onStdout?: (chunk: string, truncated: boolean) => void;
   onStderr?: (chunk: string, truncated: boolean) => void;
   signal?: AbortSignal;
@@ -266,8 +267,12 @@ export function runManagedProcess(
 ): Promise<ManagedProcessResult> {
   return new Promise((resolve) => {
     const startedAt = Date.now();
-    const env = buildSanitizedEnvironment(input.workspaceRoot);
-    const target = resolveShellFreeInvocation(input.command, input.args);
+    const env = buildSanitizedEnvironment(input.workspaceRoot, {
+      pythonVenvDir: input.pythonVenvDir,
+    });
+    const target = resolveShellFreeInvocation(input.command, input.args, {
+      pythonVenvDir: input.pythonVenvDir,
+    });
     if (!target.exists || target.resolutionErrorCode) {
       const errorCode = target.resolutionErrorCode ?? "EXECUTABLE_NOT_FOUND";
       const message =

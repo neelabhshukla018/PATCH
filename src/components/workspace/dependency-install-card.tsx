@@ -75,6 +75,7 @@ export function DependencyInstallCard({
   const hasOutput = Boolean(snapshot.stdout || snapshot.stderr);
   const durationLabel = formatElapsed(snapshot.durationMs);
   const timeoutMins = Math.max(1, Math.round(snapshot.timeoutMs / 60_000));
+  const isPythonInstall = /\bpip\s+install\b/i.test(snapshot.displayCommand);
 
   const handleApprove = async () => {
     setApproving(true);
@@ -231,7 +232,7 @@ export function DependencyInstallCard({
         <p className="mt-2 text-[11px] text-[#6d4a00]">
           Approval required · <span className="font-mono">{timeoutMins}m</span> timeout ·{" "}
           <code className="rounded bg-[#f3f2ed] px-1 font-mono text-[10px]">
-            --ignore-scripts
+            {isPythonInstall ? "isolated venv" : "--ignore-scripts"}
           </code>
         </p>
       )}
@@ -261,7 +262,7 @@ export function DependencyInstallCard({
         <p className="mt-2 text-[11px] text-[#8f2d27]">{actionError}</p>
       )}
 
-      {/* Live npm output toggle */}
+      {/* Live install output toggle */}
       {hasOutput && (
         <div className="mt-2.5">
           <button
@@ -274,7 +275,9 @@ export function DependencyInstallCard({
             ) : (
               <ChevronDown className="h-3 w-3" />
             )}
-            {showOutput ? "Hide npm output" : "Show npm output"}
+            {showOutput
+              ? `Hide ${isPythonInstall ? "pip" : "npm"} output`
+              : `Show ${isPythonInstall ? "pip" : "npm"} output`}
           </button>
           {showOutput && (
             <div className="patch-scroll mt-1.5 max-h-40 overflow-auto rounded-lg border border-[#2a2925] bg-[#161614] p-2.5 font-mono text-[10.5px] leading-relaxed text-[#eceae4]">

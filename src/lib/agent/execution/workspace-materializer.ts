@@ -7,8 +7,12 @@ import { validateRelativeProjectPath } from "@/lib/agent/tools/security/path-val
 import { isBlockedSensitivePath } from "@/lib/agent/tools/security/file-security";
 import {
   computeDependencyCacheKey,
+  computePythonDependencyCacheKey,
   detectPackageManagerFromFiles,
+  getPythonDependencyCachePaths,
   inspectPackageManifest,
+  inspectPythonManifest,
+  isPythonDependencyCacheReady,
   linkCachedNodeModules,
   unlinkWorkspaceNodeModules,
 } from "@/lib/agent/execution/dependency-manager";
@@ -43,7 +47,7 @@ const TEMP_ROOT_PREFIX = "patch-exec-";
  */
 export async function materializeIsolatedWorkspace(
   files: MaterializableFile[],
-  options?: { linkCachedDependencies?: boolean }
+  options?: { linkCachedDependencies?: boolean; pythonVersion?: string | null }
 ): Promise<PreparedWorkspace> {
   const execDirName = `${TEMP_ROOT_PREFIX}${crypto.randomUUID()}`;
   const baseTmp = await fs.realpath(os.tmpdir());
@@ -132,6 +136,33 @@ export async function materializeIsolatedWorkspace(
       hasNodeModules = await linkCachedNodeModules(rootDir, dependencyCacheKey);
     }
 
+    const pythonManifest = inspectPythonManifest(writtenFiles);
+    const pythonDependencyCacheKey =
+      pythonManifest.exists && pythonManifest.valid
+        ? computePythonDependencyCacheKey(writtenFiles, {
+            pythonVersion: options?.pythonVersion,
+          })
+        : null;
+    let pythonHasVenv = false;
+    let pythonVenvDir: string | null = null;
+    let pythonExecutablePath: string | null = null;
+
+    if (
+      options?.linkCachedDependencies !== false &&
+      pythonDependencyCacheKey &&
+      pythonManifest.declaredDependencyCount > 0
+    ) {
+      const ready = await isPythonDependencyCacheReady(pythonDependencyCacheKey, {
+        pythonVersion: options?.pythonVersion,
+      });
+      if (ready) {
+        const paths = await getPythonDependencyCachePaths(pythonDependencyCacheKey);
+        pythonHasVenv = true;
+        pythonVenvDir = paths.venvDir;
+        pythonExecutablePath = paths.pythonExecutable;
+      }
+    }
+
     return {
       rootDir,
       fileCount,
@@ -149,6 +180,21 @@ export async function materializeIsolatedWorkspace(
       lockfileName: pm.lockfileName,
       hasNodeModules,
       dependencyCacheKey,
+      hasPythonManifest: pythonManifest.exists,
+      pythonManifestType: pythonManifest.manifestType,
+      pythonManifestValid: pythonManifest.exists ? pythonManifest.valid : null,
+      pythonManifestError:
+        pythonManifest.exists && !pythonManifest.valid
+          ? pythonManifest.error
+          : null,
+      pythonDependenciesDeclared: pythonManifest.declaredDependencyCount,
+      pythonOptionalDevDependencies: pythonManifest.devDependencies,
+      pythonInstallArgs: pythonManifest.recommendedInstallArgs,
+      pythonVersion: options?.pythonVersion ?? null,
+      pythonHasVenv,
+      pythonVenvDir,
+      pythonExecutablePath,
+      pythonDependencyCacheKey,
       cleanup,
     };
   } catch (error) {

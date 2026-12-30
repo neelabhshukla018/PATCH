@@ -30,5 +30,8 @@ export interface ExecutionProvider {
   readonly source: ProjectSource;
   getCapabilities(project: ExecutionProjectContext): Promise<ExecutionCapabilities>;
   detectEnvironment(project: ExecutionProjectContext): Promise<ExecutionEnvironmentInfo>;
-  prepareWorkspace(project: ExecutionProjectContext): Promise<PreparedWorkspace>;
+  prepareWorkspace(
+    project: ExecutionProjectContext,
+    options?: { pythonVersion?: string | null; linkCachedDependencies?: boolean }
+  ): Promise<PreparedWorkspace>;
 }

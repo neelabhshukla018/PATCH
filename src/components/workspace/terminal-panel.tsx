@@ -68,6 +68,7 @@ const ERROR_CODE_LABELS: Record<string, string> = {
   PROJECT_NOT_INITIALIZED: "Project not initialized",
   MISSING_PACKAGE_JSON: "Missing package.json",
   INVALID_PACKAGE_JSON: "Invalid package.json",
+  INVALID_PYTHON_MANIFEST: "Invalid Python manifest",
   MISSING_SCRIPT: "Missing script",
   DEPENDENCIES_NOT_INSTALLED: "Dependencies not installed",
   DEPENDENCY_INSTALL_FAILED: "Dependency installation failed",
@@ -99,6 +100,7 @@ function getReadinessTone(status: string): {
       };
     case "missing_package_json":
     case "invalid_package_json":
+    case "invalid_python_manifest":
     case "not_initialized":
       return {
         label:
@@ -106,7 +108,9 @@ function getReadinessTone(status: string): {
             ? "Not initialized"
             : status === "missing_package_json"
               ? "Missing package.json"
-              : "Invalid package.json",
+              : status === "invalid_python_manifest"
+                ? "Invalid Python manifest"
+                : "Invalid package.json",
         className: "border-[#ecc8c5] bg-[#fbeceb] text-[#8f2d27]",
       };
     default:
@@ -795,6 +799,60 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
   const badge = activeExecution
     ? STATUS_BADGE[activeExecution.status] ?? STATUS_BADGE.queued
     : null;
+  const readiness = environment?.readiness;
+  const isPythonProject = readiness?.runtime === "python";
+  const isMixedProject = readiness?.runtime === "mixed";
+  const pythonInstallArgs =
+    readiness?.pythonInstallArgs ?? ["-m", "pip", "install", "-e", ".[dev]"];
+  const pythonInstallActive =
+    isRunning &&
+    activeExecution &&
+    isDependencyInstallCommand(activeExecution.command, activeExecution.arguments) &&
+    (activeExecution.command === "python" || activeExecution.command === "python3");
+  const nodeInstallActive =
+    isRunning &&
+    activeExecution &&
+    isDependencyInstallCommand(activeExecution.command, activeExecution.arguments) &&
+    activeExecution.command === "npm";
+  const anyInstallActive = Boolean(pythonInstallActive || nodeInstallActive);
+
+  const installCommandForProject: { command: string; args: string[]; label: string } =
+    isPythonProject || (isMixedProject && readiness?.dependenciesInstalled && !readiness?.pythonDependenciesInstalled)
+      ? {
+          command: "python",
+          args: pythonInstallArgs,
+          label: "Install Dependencies",
+        }
+      : {
+          command: "npm",
+          args: ["install"],
+          label: "Install Dependencies",
+        };
+
+  const displayPresets: CommandPreset[] = (capabilities?.presets ?? [])
+    .filter((preset) => {
+      if (isPythonProject && preset.id.startsWith("npm-")) return false;
+      if (!isPythonProject && !isMixedProject && preset.id === "python-pytest") {
+        return false;
+      }
+      return true;
+    })
+    .map((preset) => {
+      if (isPythonProject && preset.id === "python-pytest") {
+        return preset;
+      }
+      return preset;
+    });
+
+  const handleInstallDependencies = () => {
+    setCommandInput(
+      [installCommandForProject.command, ...installCommandForProject.args].join(" ")
+    );
+    void runStructuredCommand(
+      installCommandForProject.command,
+      installCommandForProject.args
+    );
+  };
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#faf9f5]">
@@ -854,30 +912,85 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
         {supported && capabilities && (
           <div className="space-y-3">
             {environment?.readiness && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e3e1da] bg-white px-3 py-2 text-[11.5px]">
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="space-y-2 rounded-lg border border-[#e3e1da] bg-white px-3.5 py-2.5 text-[11.5px]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span
-                    className={`shrink-0 rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${getReadinessTone(environment.readiness.status).className}`}
+                    className={`shrink-0 rounded-md border px-2 py-0.5 text-[10.5px] font-medium ${
+                      anyInstallActive
+                        ? "border-[#c7d6fa] bg-[#eef3ff] text-[#294c9e]"
+                        : activeExecution?.status === "failed" &&
+                            isDependencyInstallCommand(
+                              activeExecution.command,
+                              activeExecution.arguments
+                            )
+                          ? "border-[#ecc8c5] bg-[#fbeceb] text-[#8f2d27]"
+                          : getReadinessTone(environment.readiness.status).className
+                    }`}
                   >
-                    {getReadinessTone(environment.readiness.status).label}
+                    {anyInstallActive
+                      ? "Installing dependencies"
+                      : activeExecution?.status === "failed" &&
+                          isDependencyInstallCommand(
+                            activeExecution.command,
+                            activeExecution.arguments
+                          )
+                        ? "Installation failed"
+                        : getReadinessTone(environment.readiness.status).label}
                   </span>
-                  <span className="truncate text-[#4a4943]">
-                    {environment.readiness.message}
-                  </span>
+
+                  {environment.readiness.status === "dependencies_not_installed" &&
+                    !anyInstallActive && (
+                      <button
+                        type="button"
+                        onClick={handleInstallDependencies}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#1b1a17] px-2.5 py-1 text-[11px] font-medium text-white transition hover:bg-[#33312c]"
+                      >
+                        <Lock className="h-3 w-3" />
+                        Install Dependencies
+                      </button>
+                    )}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2 text-[10.5px] text-[#8b8980]">
-                  <span className="font-mono">
-                    {environment.readiness.persistedFileCount} files persisted
-                  </span>
+
+                <p className="text-[11.5px] leading-relaxed text-[#4a4943]">
+                  {environment.readiness.message}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[10.5px] text-[#8b8980]">
+                  <span>{environment.readiness.persistedFileCount} files persisted</span>
+                  {environment.readiness.hasPythonManifest &&
+                    environment.readiness.pythonVersion && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{environment.readiness.pythonVersion}</span>
+                      </>
+                    )}
                   {environment.readiness.hasPackageJson && (
-                    <span className="font-mono">
-                      deps:{" "}
-                      {environment.readiness.dependenciesInstalled
-                        ? "cached"
-                        : `${environment.readiness.dependenciesDeclared} missing`}
-                    </span>
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        npm deps:{" "}
+                        {environment.readiness.dependenciesInstalled
+                          ? "cached"
+                          : `${environment.readiness.dependenciesDeclared} missing`}
+                      </span>
+                    </>
                   )}
-                  <span title="Generated build output and node_modules remain temporary and are not written back to the database.">
+                  {environment.readiness.hasPythonManifest && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        py deps:{" "}
+                        {environment.readiness.pythonDependenciesInstalled
+                          ? "cached"
+                          : `${environment.readiness.pythonDependenciesDeclared ?? 0} missing`}
+                      </span>
+                    </>
+                  )}
+                  <span aria-hidden="true">·</span>
+                  <span
+                    className="font-sans"
+                    title="Generated build output, node_modules, and Python virtual environments remain temporary/cached outside Neon and are not written back to the database."
+                  >
                     temp output discarded
                   </span>
                 </div>
@@ -964,7 +1077,23 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
             </form>
 
             <div className="flex flex-wrap gap-1.5">
-              {capabilities.presets.slice(0, 9).map((preset) => (
+              {isPythonProject && (
+                <button
+                  type="button"
+                  disabled={isRunning}
+                  onClick={handleInstallDependencies}
+                  title={`Install declared Python dependencies into an isolated cached virtual environment (${installCommandForProject.command} ${installCommandForProject.args.join(" ")}). Approval required.`}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#e3e1da] bg-white px-2.5 py-1 text-[11px] font-medium text-[#3b3a36] transition hover:border-[#cfcbb8] hover:bg-[#f6f5f0] disabled:opacity-50"
+                >
+                  <RuntimeBrandIcon name="python" className="h-3.5 w-3.5 shrink-0" />
+                  <span>Install Dependencies</span>
+                  <Lock
+                    className="h-2.5 w-2.5 shrink-0 text-[#9c6b10]"
+                    aria-label="Requires approval"
+                  />
+                </button>
+              )}
+              {displayPresets.slice(0, 9).map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
@@ -1039,9 +1168,17 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
           </div>
         )}
 
-        <section className="overflow-hidden rounded-xl border border-[#2a2925] bg-[#161614] text-[#eceae4]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2a2925] px-3.5 py-2 text-[11px]">
-            <div className="flex min-w-0 items-center gap-2">
+        <section className="overflow-hidden rounded-xl border border-[#2a2925] bg-[#161614] text-[#eceae4] shadow-[0_8px_24px_rgba(17,17,16,0.12)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2a2925] bg-[#1f1e1b] px-4 py-2.5 text-[11.5px]">
+            <div className="flex min-w-0 items-center gap-3">
+              <div
+                aria-hidden="true"
+                className="flex shrink-0 items-center gap-1.5"
+              >
+                <span className="h-3 w-3 rounded-full bg-[#ff5f57] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.25)]" />
+                <span className="h-3 w-3 rounded-full bg-[#febc2e] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.25)]" />
+                <span className="h-3 w-3 rounded-full bg-[#28c840] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.25)]" />
+              </div>
               <span className="truncate font-mono text-[#d8d5cc]">
                 {activeExecution
                   ? `$ ${activeExecution.displayCommand}`
@@ -1078,7 +1215,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
             )}
           </div>
 
-          <div className="patch-scroll max-h-80 min-h-40 overflow-auto p-3.5 font-mono text-[11.5px] leading-relaxed">
+          <div className="patch-scroll max-h-[28rem] min-h-64 overflow-auto p-4 font-mono text-[12px] leading-relaxed">
             {streamStdout ? (
               <pre className="whitespace-pre-wrap break-words text-[#eceae4]">
                 {streamStdout}
