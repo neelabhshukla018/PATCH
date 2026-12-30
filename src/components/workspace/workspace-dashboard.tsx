@@ -11,6 +11,8 @@ import { RecentProjects } from "@/components/workspace/recent-projects";
 import { CreateProjectDialog } from "@/components/workspace/create-project-dialog";
 import { LocalProjectPicker } from "@/components/workspace/local-project-picker";
 import { GitHubConnect } from "@/components/workspace/github-connect";
+import { CloudShader } from "@/components/ui/cloud-shader";
+import { MatrixRain } from "@/components/ui/matrix-rain";
 import type { WorkspaceUserSummary } from "@/components/workspace/user-profile-menu";
 import type { ProjectDTO } from "@/lib/project-types";
 
@@ -113,10 +115,37 @@ export function WorkspaceDashboard({
   };
 
   return (
-    <div className="min-h-screen bg-[#faf9f6] text-[#111110]">
-      <WorkspaceHeader user={user} sectionLabel="Workspace" />
+    <div className="relative min-h-screen bg-[#faf9f6] text-[#111110]">
+      {/* Blended Cloud Shader + Matrix Rain background starting from navbar */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        <CloudShader
+          className="h-full min-h-0 w-full opacity-95"
+          speed={0.55}
+          count={6}
+          cloudColor="#f2eee6"
+          skyTopColor="#5b8ec4"
+          skyBottomColor="#a8cde9"
+        />
+        <MatrixRain
+          className="opacity-[0.22] mix-blend-multiply"
+          color="#2e5920"
+          headColor="#1f2918"
+          backgroundColor="rgba(250, 249, 246, 0.16)"
+          fontSize={14}
+          speed={0.65}
+        />
+        {/* Subtle depth veil keeping typography crisp without washing out the sky */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_78%_68%_at_50%_42%,rgba(250,249,246,0.34),rgba(250,249,246,0.08)_70%,rgba(25,38,52,0.12)_100%)]" />
+        {/* Gentle bottom fade */}
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#faf9f6]/35" />
+      </div>
 
-      <main className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <WorkspaceHeader user={user} sectionLabel="Workspace" transparent />
+
+      <main className="relative z-10 mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         <WelcomeSection
           displayName={displayName}
           isReturningUser={isReturningUser}
