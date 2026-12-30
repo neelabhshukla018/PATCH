@@ -1,0 +1,63 @@
+import { Pool } from "pg";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@/generated/prisma/client";
+
+if (typeof window !== "undefined") {
+  throw new Error("Database client cannot be imported or used in browser code.");
+}
+
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
+  pgPool: Pool | undefined;
+};
+
+function getConnectionString(): string {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error(
+      "Missing DATABASE_URL environment variable. Configure it in .env before accessing the database."
+    );
+  }
+  return connectionString;
+}
+
+function createPgPool(): Pool {
+  const pool = new Pool({
+    connectionString: getConnectionString(),
+    max: 10,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 10_000,
+  });
+
+  pool.on("error", (error) => {
+    console.error("[db] Unexpected idle PostgreSQL pool error:", error.message);
+  });
+
+  return pool;
+}
+
+function createPrismaClient(pool: Pool): PrismaClient {
+  const adapter = new PrismaPg(pool);
+
+  return new PrismaClient({
+    adapter,
+    log:
+      process.env.NODE_ENV === "development"
+        ? ["error", "warn"]
+        : ["error"],
+  });
+}
+
+const pgPool = globalForPrisma.pgPool ?? createPgPool();
+
+export const prisma = globalForPrisma.prisma ?? createPrismaClient(pgPool);
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.pgPool = pgPool;
+  globalForPrisma.prisma = prisma;
+}
+
+export async function disconnectDatabase(): Promise<void> {
+  await prisma.$disconnect();
+  await pgPool.end();
+}
