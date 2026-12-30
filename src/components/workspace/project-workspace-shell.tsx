@@ -3206,7 +3206,7 @@ export function ProjectWorkspaceShell({
           className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[14px] border border-white/75 bg-white/84 shadow-[0_8px_32px_-12px_rgba(17,17,16,0.16)] backdrop-blur-md lg:h-full lg:min-h-0"
         >
           {/* Tabs bar */}
-          <div className="patch-scroll flex items-center gap-1 overflow-x-auto border-b border-[#f0eee8] bg-[#faf9f6]/60 px-2 py-1.5">
+          <div className="patch-scroll flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-[#f0eee8] bg-[#faf9f6]/60 px-2 py-1.5">
             <button
               type="button"
               onClick={() => {

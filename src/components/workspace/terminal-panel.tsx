@@ -483,7 +483,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center bg-[#faf9f5] text-[12px] text-[#8b8980]">
+      <div className="flex min-h-0 flex-1 items-center justify-center bg-[#faf9f5] text-[12px] text-[#8b8980]">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         Inspecting execution environment…
       </div>
@@ -496,11 +496,11 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
     : null;
 
   return (
-    <div className="flex h-full min-w-0 flex-col bg-[#faf9f5]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3e1da] px-4 py-3 sm:px-6">
-        <div className="min-w-0">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#faf9f5]">
+      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#e3e1da] px-4 py-3 sm:px-6">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Terminal className="h-4 w-4 text-[#5c5b55]" />
+            <Terminal className="h-4 w-4 shrink-0 text-[#5c5b55]" />
             <h2 className="text-[14px] font-semibold text-[#1b1a17]">
               Secure Terminal
             </h2>
@@ -522,7 +522,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={clearOutput}
@@ -542,7 +542,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
+      <div className="patch-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
         {!supported && (
           <div className="rounded-xl border border-[#ead9b5] bg-[#fcf2dc]/70 px-4 py-3 text-[12px] text-[#6d4a00]">
             <div className="flex items-start gap-2.5">
@@ -717,7 +717,7 @@ export function TerminalPanel({ projectId }: TerminalPanelProps) {
             )}
           </div>
 
-          <div className="max-h-80 min-h-40 overflow-auto p-3.5 font-mono text-[11.5px] leading-relaxed">
+          <div className="patch-scroll max-h-80 min-h-40 overflow-auto p-3.5 font-mono text-[11.5px] leading-relaxed">
             {streamStdout ? (
               <pre className="whitespace-pre-wrap break-words text-[#eceae4]">
                 {streamStdout}
