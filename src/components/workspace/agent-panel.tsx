@@ -47,6 +47,7 @@ import type {
 } from "@/lib/agent/types";
 import type { AgentTaskPlanSummaryDTO } from "@/lib/agent/planning/task-types";
 import type { FileTreeNode, ProjectDTO } from "@/lib/project-types";
+import type { AgentFileMutationEvent } from "@/lib/projects/explorer-sync";
 
 interface ProviderStatus {
   provider: string;
@@ -68,6 +69,8 @@ interface AgentPanelProps {
   onResolveWorkspaceFile?: (
     filePath: string
   ) => Promise<ResolveWorkspaceFileResult>;
+  onFileMutated?: (mutation: AgentFileMutationEvent) => void;
+  onExplorerRefreshNeeded?: () => void;
 }
 
 const FILE_STATUS_META: Record<
@@ -400,6 +403,8 @@ export function AgentPanel({
   onOpenFile,
   onOpenTerminal,
   onResolveWorkspaceFile,
+  onFileMutated,
+  onExplorerRefreshNeeded,
 }: AgentPanelProps) {
   const [loadingInit, setLoadingInit] = useState(true);
   const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(
@@ -1030,6 +1035,8 @@ export function AgentPanel({
           onExecutionChange={(exec) => {
             if (exec?.id) setSelectedExecutionId(exec.id);
           }}
+          onFileMutated={onFileMutated}
+          onExplorerRefreshNeeded={onExplorerRefreshNeeded}
         />
       ) : (
         <>

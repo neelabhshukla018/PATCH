@@ -357,3 +357,228 @@ export function evaluateOpenTabRefresh(params: {
     changedCleanTabs,
   };
 }
+
+export type AgentFileMutationTool =
+  | "create_file"
+  | "edit_file"
+  | "rename_file"
+  | "delete_file"
+  | "create_directory";
+
+export interface AgentFileMutationEvent {
+  toolName: AgentFileMutationTool;
+  success: boolean;
+  path?: string;
+  oldPath?: string;
+  newPath?: string;
+  entryType?: "file" | "dir";
+  size?: number;
+  eventSeq?: number;
+  toolCallId?: string;
+}
+
+export interface AgentFileMutationResult {
+  applied: boolean;
+  fileTree: FileTreeNode[];
+  expandedDirsToAdd: string[];
+  modifiedPaths: string[];
+  removedPaths: string[];
+  renamed?: { from: string; to: string };
+}
+
+/**
+ * Applies a single confirmed (success === true) agent file mutation event
+ * directly to the Explorer FileTreeNode array.
+ *
+ * Guarantees:
+ * - Never mutates GitHub (read-only) project trees.
+ * - Never applies failed operations (success === false).
+ * - Filters sensitive paths via isSensitivePath / normalizeRelativePath.
+ * - Creates missing parent directory entries automatically for nested files.
+ * - Deduplicates entries deterministically via normalizeExplorerTree.
+ * - Removes stale entries (and descendants for directories) on delete/rename.
+ */
+export function applyAgentFileMutationToTree(
+  previousTree: FileTreeNode[],
+  mutation: AgentFileMutationEvent,
+  options?: { projectSource?: "CREATED" | "LOCAL" | "GITHUB"; maxEntries?: number }
+): AgentFileMutationResult {
+  const noop: AgentFileMutationResult = {
+    applied: false,
+    fileTree: previousTree,
+    expandedDirsToAdd: [],
+    modifiedPaths: [],
+    removedPaths: [],
+  };
+
+  if (options?.projectSource === "GITHUB") {
+    return noop;
+  }
+  if (!mutation.success) {
+    return noop;
+  }
+
+  const expandedDirsToAdd: string[] = [];
+  const modifiedPaths: string[] = [];
+  const removedPaths: string[] = [];
+
+  if (mutation.toolName === "create_file" || mutation.toolName === "edit_file") {
+    const cleanPath = mutation.path ? normalizeRelativePath(mutation.path) : "";
+    if (!cleanPath || isSensitivePath(cleanPath)) return noop;
+
+    const nextNodes = previousTree.filter((n) => n.path !== cleanPath);
+    const existing = previousTree.find((n) => n.path === cleanPath);
+    nextNodes.push({
+      path: cleanPath,
+      name: cleanPath.split("/").pop() || cleanPath,
+      type: "file",
+      ...(mutation.size !== undefined && Number.isFinite(mutation.size) && mutation.size >= 0
+        ? { size: Math.floor(mutation.size) }
+        : existing?.size !== undefined
+          ? { size: existing.size }
+          : {}),
+    });
+
+    if (mutation.toolName === "create_file") {
+      expandedDirsToAdd.push(...getParentDirPaths(cleanPath));
+    }
+    modifiedPaths.push(cleanPath);
+
+    const { fileTree } = normalizeExplorerTree(nextNodes, {
+      maxEntries: options?.maxEntries,
+    });
+    return {
+      applied: true,
+      fileTree,
+      expandedDirsToAdd,
+      modifiedPaths,
+      removedPaths,
+    };
+  }
+
+  if (mutation.toolName === "create_directory") {
+    const cleanPath = mutation.path ? normalizeRelativePath(mutation.path) : "";
+    if (!cleanPath || isSensitivePath(cleanPath)) return noop;
+
+    const nextNodes = [
+      ...previousTree,
+      {
+        path: cleanPath,
+        name: cleanPath.split("/").pop() || cleanPath,
+        type: "dir" as const,
+      },
+    ];
+    expandedDirsToAdd.push(...getParentDirPaths(cleanPath));
+
+    const { fileTree } = normalizeExplorerTree(nextNodes, {
+      maxEntries: options?.maxEntries,
+    });
+    return {
+      applied: true,
+      fileTree,
+      expandedDirsToAdd,
+      modifiedPaths,
+      removedPaths,
+    };
+  }
+
+  if (mutation.toolName === "delete_file") {
+    const cleanPath = mutation.path ? normalizeRelativePath(mutation.path) : "";
+    if (!cleanPath || isSensitivePath(cleanPath)) return noop;
+
+    const prefix = `${cleanPath}/`;
+    const nextNodes: FileTreeNode[] = [];
+    for (const node of previousTree) {
+      if (node.path === cleanPath || node.path.startsWith(prefix)) {
+        removedPaths.push(node.path);
+        continue;
+      }
+      nextNodes.push(node);
+    }
+
+    const { fileTree } = normalizeExplorerTree(nextNodes, {
+      maxEntries: options?.maxEntries,
+    });
+    return {
+      applied: removedPaths.length > 0,
+      fileTree,
+      expandedDirsToAdd,
+      modifiedPaths,
+      removedPaths,
+    };
+  }
+
+  if (mutation.toolName === "rename_file") {
+    const oldClean = mutation.oldPath ? normalizeRelativePath(mutation.oldPath) : "";
+    const newClean = mutation.newPath ? normalizeRelativePath(mutation.newPath) : "";
+    if (
+      !oldClean ||
+      !newClean ||
+      isSensitivePath(oldClean) ||
+      isSensitivePath(newClean) ||
+      oldClean === newClean
+    ) {
+      return noop;
+    }
+
+    const prefix = `${oldClean}/`;
+    const nextNodes: FileTreeNode[] = [];
+    let movedAny = false;
+
+    for (const node of previousTree) {
+      if (node.path === oldClean) {
+        movedAny = true;
+        removedPaths.push(node.path);
+        modifiedPaths.push(newClean);
+        nextNodes.push({
+          ...node,
+          path: newClean,
+          name: newClean.split("/").pop() || newClean,
+        });
+      } else if (node.path.startsWith(prefix)) {
+        movedAny = true;
+        const relocated = `${newClean}/${node.path.slice(prefix.length)}`;
+        removedPaths.push(node.path);
+        if (node.type === "file") {
+          modifiedPaths.push(relocated);
+        }
+        nextNodes.push({
+          ...node,
+          path: relocated,
+          name: relocated.split("/").pop() || relocated,
+        });
+      } else if (node.path !== newClean) {
+        nextNodes.push(node);
+      }
+    }
+
+    if (!movedAny) {
+      // Destination may have been created by a tool whose prior state wasn't in cache.
+      nextNodes.push({
+        path: newClean,
+        name: newClean.split("/").pop() || newClean,
+        type: mutation.entryType ?? "file",
+        ...(mutation.size !== undefined && Number.isFinite(mutation.size) && mutation.size >= 0
+          ? { size: Math.floor(mutation.size) }
+          : {}),
+      });
+      modifiedPaths.push(newClean);
+    }
+
+    expandedDirsToAdd.push(...getParentDirPaths(newClean));
+
+    const { fileTree } = normalizeExplorerTree(nextNodes, {
+      maxEntries: options?.maxEntries,
+    });
+    return {
+      applied: true,
+      fileTree,
+      expandedDirsToAdd,
+      modifiedPaths,
+      removedPaths,
+      renamed: { from: oldClean, to: newClean },
+    };
+  }
+
+  return noop;
+}

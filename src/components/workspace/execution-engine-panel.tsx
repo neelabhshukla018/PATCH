@@ -40,6 +40,18 @@ import {
   type StatusPresentation,
 } from "@/lib/agent/engine/status-presentation";
 import type { AgentTaskPlanSummaryDTO } from "@/lib/agent/planning/task-types";
+import type {
+  AgentFileMutationEvent,
+  AgentFileMutationTool,
+} from "@/lib/projects/explorer-sync";
+
+const AGENT_FILE_MUTATION_TOOLS = new Set<string>([
+  "create_file",
+  "edit_file",
+  "rename_file",
+  "delete_file",
+  "create_directory",
+]);
 
 interface ExecutionEnginePanelProps {
   projectId: string;
@@ -50,6 +62,8 @@ interface ExecutionEnginePanelProps {
   onReviewPlan?: (planId: string) => void;
   onSwitchToChat?: () => void;
   onExecutionChange?: (execution: AgentExecutionDetailDTO | null) => void;
+  onFileMutated?: (mutation: AgentFileMutationEvent) => void;
+  onExplorerRefreshNeeded?: () => void;
 }
 
 function StatusIcon({
@@ -98,6 +112,8 @@ export function ExecutionEnginePanel({
   onReviewPlan,
   onSwitchToChat,
   onExecutionChange,
+  onFileMutated,
+  onExplorerRefreshNeeded,
 }: ExecutionEnginePanelProps) {
   const [executions, setExecutions] = useState<AgentExecutionSummaryDTO[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -353,6 +369,40 @@ export function ExecutionEnginePanel({
         setEvents((prev) => [...prev, evt]);
 
         if (
+          evt.type === "tool.completed" &&
+          evt.payload?.mutatedFile === true &&
+          typeof evt.payload.toolName === "string" &&
+          AGENT_FILE_MUTATION_TOOLS.has(evt.payload.toolName)
+        ) {
+          onFileMutated?.({
+            toolName: evt.payload.toolName as AgentFileMutationTool,
+            success: true,
+            path: typeof evt.payload.path === "string" ? evt.payload.path : undefined,
+            oldPath:
+              typeof evt.payload.oldPath === "string" ? evt.payload.oldPath : undefined,
+            newPath:
+              typeof evt.payload.newPath === "string" ? evt.payload.newPath : undefined,
+            entryType:
+              evt.payload.entryType === "dir" || evt.payload.entryType === "file"
+                ? evt.payload.entryType
+                : undefined,
+            size: typeof evt.payload.size === "number" ? evt.payload.size : undefined,
+            eventSeq: evt.seq,
+            toolCallId:
+              typeof evt.payload.toolCallId === "string"
+                ? evt.payload.toolCallId
+                : undefined,
+          });
+        }
+
+        if (
+          evt.type === "execution.completed" ||
+          evt.type === "execution.partially_completed"
+        ) {
+          onExplorerRefreshNeeded?.();
+        }
+
+        if (
           evt.type.startsWith("execution.") ||
           evt.type === "task.completed" ||
           evt.type === "task.failed" ||
@@ -372,7 +422,15 @@ export function ExecutionEnginePanel({
       source.close();
       setStreamConnected(false);
     };
-  }, [projectId, selectedId, detailStatus, loadDetail, loadList]);
+  }, [
+    projectId,
+    selectedId,
+    detailStatus,
+    loadDetail,
+    loadList,
+    onFileMutated,
+    onExplorerRefreshNeeded,
+  ]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

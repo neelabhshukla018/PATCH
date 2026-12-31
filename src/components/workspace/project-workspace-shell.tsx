@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -49,11 +49,13 @@ import type { FileDiffResult } from "@/lib/agent/tools/diff/diff-types";
 import { computeContentFingerprint } from "@/lib/agent/tools/security/file-security";
 import { LocalFileOperationAdapter } from "@/lib/agent/tools/adapters/local-file-operations";
 import {
+  applyAgentFileMutationToTree,
   diffFileTrees,
   evaluateOpenTabRefresh,
   normalizeExplorerTree,
   pruneExpandedDirs,
   shouldApplyRefreshResponse,
+  type AgentFileMutationEvent,
   type EditorRefreshConflict,
   type ExplorerFileSnapshot,
 } from "@/lib/projects/explorer-sync";
@@ -2477,6 +2479,77 @@ export function ProjectWorkspaceShell({
     refreshExplorerRef.current = handleRefreshExplorerFiles;
   });
 
+  // Stable callbacks for Stage 8 execution engine SSE file mutation events.
+  // Never mutates GitHub (read-only) projects. For CREATED projects, applies
+  // confirmed mutations immediately and reconciles silently against the DB.
+  // For LOCAL projects, refreshes silently against the real browser handle.
+  const handleAgentFileMutated = useCallback(
+    (mutation: AgentFileMutationEvent) => {
+      if (project.source === "GITHUB" || !mutation.success) {
+        return;
+      }
+
+      if (project.source === "LOCAL") {
+        void refreshExplorerRef.current({ silent: true });
+        return;
+      }
+
+      // CREATED project: apply confirmed mutation immediately to tree state
+      mutationSeqRef.current += 1;
+      setEntries((prev) => {
+        const result = applyAgentFileMutationToTree(prev, mutation, {
+          projectSource: project.source,
+        });
+        if (!result.applied) return prev;
+
+        if (result.expandedDirsToAdd.length > 0) {
+          setExpandedDirs((prevExpanded) => {
+            const next = new Set(prevExpanded);
+            for (const dir of result.expandedDirsToAdd) {
+              next.add(dir);
+            }
+            return pruneExpandedDirs(next, result.fileTree);
+          });
+        } else {
+          setExpandedDirs((prevExpanded) =>
+            pruneExpandedDirs(prevExpanded, result.fileTree)
+          );
+        }
+
+        if (result.renamed) {
+          const { from, to } = result.renamed;
+          setOpenTabs((prevTabs) =>
+            prevTabs.map((tab) =>
+              tab === from
+                ? to
+                : tab.startsWith(`${from}/`)
+                  ? `${to}/${tab.slice(from.length + 1)}`
+                  : tab
+            )
+          );
+          setActiveTab((prevActive) =>
+            prevActive === from
+              ? to
+              : prevActive.startsWith(`${from}/`)
+                ? `${to}/${prevActive.slice(from.length + 1)}`
+                : prevActive
+          );
+        }
+
+        return result.fileTree;
+      });
+
+      // Confirm against authoritative PostgreSQL/Neon file list silently
+      void refreshExplorerRef.current({ silent: true });
+    },
+    [project.source]
+  );
+
+  const handleExplorerRefreshNeeded = useCallback(() => {
+    if (project.source === "GITHUB") return;
+    void refreshExplorerRef.current({ silent: true });
+  }, [project.source]);
+
   // Automatically sync Local Project filesystem changes to PATCH seamlessly:
   // 1. Native FileSystemObserver when available in the browser (near-instant).
   // 2. Window focus / tab visibility auto-sync when switching back from desktop.
@@ -3903,6 +3976,8 @@ export function ProjectWorkspaceShell({
               return { ok: false, error: `Network error reading ${filePath}.` };
             }
           }}
+          onFileMutated={handleAgentFileMutated}
+          onExplorerRefreshNeeded={handleExplorerRefreshNeeded}
         />
       </main>
     </div>

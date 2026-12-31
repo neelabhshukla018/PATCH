@@ -434,6 +434,23 @@ export async function executeAgentToolCall(
         timeoutMs,
         input.toolName
       );
+      if (
+        toolDef.mutating &&
+        result &&
+        typeof result === "object" &&
+        "success" in result &&
+        (result as { success?: unknown }).success === false
+      ) {
+        const resObj = result as {
+          error?: { message?: string; code?: string };
+          message?: string;
+        };
+        const errMessage =
+          resObj.error?.message ||
+          resObj.message ||
+          `File operation "${input.toolName}" failed.`;
+        throw new Error(errMessage);
+      }
       mutatedFile = toolDef.mutating;
     }
 
@@ -453,6 +470,9 @@ export async function executeAgentToolCall(
     });
 
     const dto = toToolCallDTO(updated);
+    const mutationPayload = mutatedFile
+      ? buildFileMutationEventPayload(input.toolName, input.rawArgs, result)
+      : {};
     await emitExecutionEvent({
       executionId: input.executionId,
       taskId: input.taskId,
@@ -462,6 +482,7 @@ export async function executeAgentToolCall(
         toolName: dto.toolName,
         durationMs,
         mutatedFile,
+        ...mutationPayload,
       },
     });
 
@@ -503,6 +524,52 @@ export async function executeAgentToolCall(
       error: scrubbedMsg,
     };
   }
+}
+
+function buildFileMutationEventPayload(
+  toolName: string,
+  rawArgs: Record<string, unknown>,
+  result: unknown
+): Record<string, unknown> {
+  const resObj =
+    result && typeof result === "object" && !Array.isArray(result)
+      ? (result as Record<string, unknown>)
+      : null;
+  const dataObj =
+    resObj?.data && typeof resObj.data === "object" && !Array.isArray(resObj.data)
+      ? (resObj.data as Record<string, unknown>)
+      : null;
+
+  const path =
+    (typeof resObj?.path === "string" && resObj.path.trim()) ||
+    (typeof rawArgs.path === "string" && rawArgs.path.trim()) ||
+    undefined;
+  const oldPath =
+    (typeof rawArgs.oldPath === "string" && rawArgs.oldPath.trim()) || undefined;
+  const newPath =
+    (typeof resObj?.newPath === "string" && resObj.newPath.trim()) ||
+    (typeof rawArgs.newPath === "string" && rawArgs.newPath.trim()) ||
+    undefined;
+  const entryType =
+    rawArgs.type === "dir" || toolName === "create_directory"
+      ? "dir"
+      : rawArgs.type === "file"
+        ? "file"
+        : undefined;
+  const size =
+    typeof dataObj?.size === "number" && Number.isFinite(dataObj.size)
+      ? dataObj.size
+      : typeof rawArgs.content === "string"
+        ? Buffer.byteLength(rawArgs.content, "utf8")
+        : undefined;
+
+  return {
+    ...(path ? { path } : {}),
+    ...(oldPath ? { oldPath } : {}),
+    ...(newPath ? { newPath } : {}),
+    ...(entryType ? { entryType } : {}),
+    ...(size !== undefined ? { size } : {}),
+  };
 }
 
 function truncateOutputObject(result: unknown): Record<string, unknown> {
