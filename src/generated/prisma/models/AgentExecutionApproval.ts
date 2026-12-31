@@ -265,6 +265,7 @@ export type AgentExecutionApprovalWhereInput = {
   execution?: Prisma.XOR<Prisma.AgentExecutionScalarRelationFilter, Prisma.AgentExecutionWhereInput>
   task?: Prisma.XOR<Prisma.AgentExecutionTaskNullableScalarRelationFilter, Prisma.AgentExecutionTaskWhereInput> | null
   toolCall?: Prisma.XOR<Prisma.AgentToolCallNullableScalarRelationFilter, Prisma.AgentToolCallWhereInput> | null
+  decisions?: Prisma.AgentDecisionListRelationFilter
 }
 
 export type AgentExecutionApprovalOrderByWithRelationInput = {
@@ -287,6 +288,7 @@ export type AgentExecutionApprovalOrderByWithRelationInput = {
   execution?: Prisma.AgentExecutionOrderByWithRelationInput
   task?: Prisma.AgentExecutionTaskOrderByWithRelationInput
   toolCall?: Prisma.AgentToolCallOrderByWithRelationInput
+  decisions?: Prisma.AgentDecisionOrderByRelationAggregateInput
 }
 
 export type AgentExecutionApprovalWhereUniqueInput = Prisma.AtLeast<{
@@ -312,6 +314,7 @@ export type AgentExecutionApprovalWhereUniqueInput = Prisma.AtLeast<{
   execution?: Prisma.XOR<Prisma.AgentExecutionScalarRelationFilter, Prisma.AgentExecutionWhereInput>
   task?: Prisma.XOR<Prisma.AgentExecutionTaskNullableScalarRelationFilter, Prisma.AgentExecutionTaskWhereInput> | null
   toolCall?: Prisma.XOR<Prisma.AgentToolCallNullableScalarRelationFilter, Prisma.AgentToolCallWhereInput> | null
+  decisions?: Prisma.AgentDecisionListRelationFilter
 }, "id">
 
 export type AgentExecutionApprovalOrderByWithAggregationInput = {
@@ -375,6 +378,7 @@ export type AgentExecutionApprovalCreateInput = {
   execution: Prisma.AgentExecutionCreateNestedOneWithoutApprovalsInput
   task?: Prisma.AgentExecutionTaskCreateNestedOneWithoutApprovalsInput
   toolCall?: Prisma.AgentToolCallCreateNestedOneWithoutApprovalsInput
+  decisions?: Prisma.AgentDecisionCreateNestedManyWithoutExecutionApprovalInput
 }
 
 export type AgentExecutionApprovalUncheckedCreateInput = {
@@ -394,6 +398,7 @@ export type AgentExecutionApprovalUncheckedCreateInput = {
   decisionNote?: string | null
   decidedAt?: Date | string | null
   createdAt?: Date | string
+  decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutExecutionApprovalInput
 }
 
 export type AgentExecutionApprovalUpdateInput = {
@@ -413,6 +418,7 @@ export type AgentExecutionApprovalUpdateInput = {
   execution?: Prisma.AgentExecutionUpdateOneRequiredWithoutApprovalsNestedInput
   task?: Prisma.AgentExecutionTaskUpdateOneWithoutApprovalsNestedInput
   toolCall?: Prisma.AgentToolCallUpdateOneWithoutApprovalsNestedInput
+  decisions?: Prisma.AgentDecisionUpdateManyWithoutExecutionApprovalNestedInput
 }
 
 export type AgentExecutionApprovalUncheckedUpdateInput = {
@@ -432,6 +438,7 @@ export type AgentExecutionApprovalUncheckedUpdateInput = {
   decisionNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   decidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutExecutionApprovalNestedInput
 }
 
 export type AgentExecutionApprovalCreateManyInput = {
@@ -549,6 +556,11 @@ export type AgentExecutionApprovalMinOrderByAggregateInput = {
   decisionNote?: Prisma.SortOrder
   decidedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type AgentExecutionApprovalNullableScalarRelationFilter = {
+  is?: Prisma.AgentExecutionApprovalWhereInput | null
+  isNot?: Prisma.AgentExecutionApprovalWhereInput | null
 }
 
 export type AgentExecutionApprovalCreateNestedManyWithoutExecutionInput = {
@@ -685,6 +697,22 @@ export type EnumAgentApprovalDecisionFieldUpdateOperationsInput = {
   set?: $Enums.AgentApprovalDecision
 }
 
+export type AgentExecutionApprovalCreateNestedOneWithoutDecisionsInput = {
+  create?: Prisma.XOR<Prisma.AgentExecutionApprovalCreateWithoutDecisionsInput, Prisma.AgentExecutionApprovalUncheckedCreateWithoutDecisionsInput>
+  connectOrCreate?: Prisma.AgentExecutionApprovalCreateOrConnectWithoutDecisionsInput
+  connect?: Prisma.AgentExecutionApprovalWhereUniqueInput
+}
+
+export type AgentExecutionApprovalUpdateOneWithoutDecisionsNestedInput = {
+  create?: Prisma.XOR<Prisma.AgentExecutionApprovalCreateWithoutDecisionsInput, Prisma.AgentExecutionApprovalUncheckedCreateWithoutDecisionsInput>
+  connectOrCreate?: Prisma.AgentExecutionApprovalCreateOrConnectWithoutDecisionsInput
+  upsert?: Prisma.AgentExecutionApprovalUpsertWithoutDecisionsInput
+  disconnect?: Prisma.AgentExecutionApprovalWhereInput | boolean
+  delete?: Prisma.AgentExecutionApprovalWhereInput | boolean
+  connect?: Prisma.AgentExecutionApprovalWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AgentExecutionApprovalUpdateToOneWithWhereWithoutDecisionsInput, Prisma.AgentExecutionApprovalUpdateWithoutDecisionsInput>, Prisma.AgentExecutionApprovalUncheckedUpdateWithoutDecisionsInput>
+}
+
 export type AgentExecutionApprovalCreateWithoutExecutionInput = {
   id?: string
   kind: $Enums.AgentApprovalKind
@@ -701,6 +729,7 @@ export type AgentExecutionApprovalCreateWithoutExecutionInput = {
   createdAt?: Date | string
   task?: Prisma.AgentExecutionTaskCreateNestedOneWithoutApprovalsInput
   toolCall?: Prisma.AgentToolCallCreateNestedOneWithoutApprovalsInput
+  decisions?: Prisma.AgentDecisionCreateNestedManyWithoutExecutionApprovalInput
 }
 
 export type AgentExecutionApprovalUncheckedCreateWithoutExecutionInput = {
@@ -719,6 +748,7 @@ export type AgentExecutionApprovalUncheckedCreateWithoutExecutionInput = {
   decisionNote?: string | null
   decidedAt?: Date | string | null
   createdAt?: Date | string
+  decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutExecutionApprovalInput
 }
 
 export type AgentExecutionApprovalCreateOrConnectWithoutExecutionInput = {
@@ -785,6 +815,7 @@ export type AgentExecutionApprovalCreateWithoutTaskInput = {
   createdAt?: Date | string
   execution: Prisma.AgentExecutionCreateNestedOneWithoutApprovalsInput
   toolCall?: Prisma.AgentToolCallCreateNestedOneWithoutApprovalsInput
+  decisions?: Prisma.AgentDecisionCreateNestedManyWithoutExecutionApprovalInput
 }
 
 export type AgentExecutionApprovalUncheckedCreateWithoutTaskInput = {
@@ -803,6 +834,7 @@ export type AgentExecutionApprovalUncheckedCreateWithoutTaskInput = {
   decisionNote?: string | null
   decidedAt?: Date | string | null
   createdAt?: Date | string
+  decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutExecutionApprovalInput
 }
 
 export type AgentExecutionApprovalCreateOrConnectWithoutTaskInput = {
@@ -847,6 +879,7 @@ export type AgentExecutionApprovalCreateWithoutToolCallInput = {
   createdAt?: Date | string
   execution: Prisma.AgentExecutionCreateNestedOneWithoutApprovalsInput
   task?: Prisma.AgentExecutionTaskCreateNestedOneWithoutApprovalsInput
+  decisions?: Prisma.AgentDecisionCreateNestedManyWithoutExecutionApprovalInput
 }
 
 export type AgentExecutionApprovalUncheckedCreateWithoutToolCallInput = {
@@ -865,6 +898,7 @@ export type AgentExecutionApprovalUncheckedCreateWithoutToolCallInput = {
   decisionNote?: string | null
   decidedAt?: Date | string | null
   createdAt?: Date | string
+  decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutExecutionApprovalInput
 }
 
 export type AgentExecutionApprovalCreateOrConnectWithoutToolCallInput = {
@@ -891,6 +925,98 @@ export type AgentExecutionApprovalUpdateWithWhereUniqueWithoutToolCallInput = {
 export type AgentExecutionApprovalUpdateManyWithWhereWithoutToolCallInput = {
   where: Prisma.AgentExecutionApprovalScalarWhereInput
   data: Prisma.XOR<Prisma.AgentExecutionApprovalUpdateManyMutationInput, Prisma.AgentExecutionApprovalUncheckedUpdateManyWithoutToolCallInput>
+}
+
+export type AgentExecutionApprovalCreateWithoutDecisionsInput = {
+  id?: string
+  kind: $Enums.AgentApprovalKind
+  riskCategory: string
+  title: string
+  reason: string
+  risks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  affectedFiles?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  command?: string | null
+  decision?: $Enums.AgentApprovalDecision
+  decidedByUserId?: string | null
+  decisionNote?: string | null
+  decidedAt?: Date | string | null
+  createdAt?: Date | string
+  execution: Prisma.AgentExecutionCreateNestedOneWithoutApprovalsInput
+  task?: Prisma.AgentExecutionTaskCreateNestedOneWithoutApprovalsInput
+  toolCall?: Prisma.AgentToolCallCreateNestedOneWithoutApprovalsInput
+}
+
+export type AgentExecutionApprovalUncheckedCreateWithoutDecisionsInput = {
+  id?: string
+  executionId: string
+  taskId?: string | null
+  toolCallId?: string | null
+  kind: $Enums.AgentApprovalKind
+  riskCategory: string
+  title: string
+  reason: string
+  risks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  affectedFiles?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  command?: string | null
+  decision?: $Enums.AgentApprovalDecision
+  decidedByUserId?: string | null
+  decisionNote?: string | null
+  decidedAt?: Date | string | null
+  createdAt?: Date | string
+}
+
+export type AgentExecutionApprovalCreateOrConnectWithoutDecisionsInput = {
+  where: Prisma.AgentExecutionApprovalWhereUniqueInput
+  create: Prisma.XOR<Prisma.AgentExecutionApprovalCreateWithoutDecisionsInput, Prisma.AgentExecutionApprovalUncheckedCreateWithoutDecisionsInput>
+}
+
+export type AgentExecutionApprovalUpsertWithoutDecisionsInput = {
+  update: Prisma.XOR<Prisma.AgentExecutionApprovalUpdateWithoutDecisionsInput, Prisma.AgentExecutionApprovalUncheckedUpdateWithoutDecisionsInput>
+  create: Prisma.XOR<Prisma.AgentExecutionApprovalCreateWithoutDecisionsInput, Prisma.AgentExecutionApprovalUncheckedCreateWithoutDecisionsInput>
+  where?: Prisma.AgentExecutionApprovalWhereInput
+}
+
+export type AgentExecutionApprovalUpdateToOneWithWhereWithoutDecisionsInput = {
+  where?: Prisma.AgentExecutionApprovalWhereInput
+  data: Prisma.XOR<Prisma.AgentExecutionApprovalUpdateWithoutDecisionsInput, Prisma.AgentExecutionApprovalUncheckedUpdateWithoutDecisionsInput>
+}
+
+export type AgentExecutionApprovalUpdateWithoutDecisionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumAgentApprovalKindFieldUpdateOperationsInput | $Enums.AgentApprovalKind
+  riskCategory?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  reason?: Prisma.StringFieldUpdateOperationsInput | string
+  risks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  affectedFiles?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  command?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  decision?: Prisma.EnumAgentApprovalDecisionFieldUpdateOperationsInput | $Enums.AgentApprovalDecision
+  decidedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  decisionNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  decidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  execution?: Prisma.AgentExecutionUpdateOneRequiredWithoutApprovalsNestedInput
+  task?: Prisma.AgentExecutionTaskUpdateOneWithoutApprovalsNestedInput
+  toolCall?: Prisma.AgentToolCallUpdateOneWithoutApprovalsNestedInput
+}
+
+export type AgentExecutionApprovalUncheckedUpdateWithoutDecisionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  executionId?: Prisma.StringFieldUpdateOperationsInput | string
+  taskId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  toolCallId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kind?: Prisma.EnumAgentApprovalKindFieldUpdateOperationsInput | $Enums.AgentApprovalKind
+  riskCategory?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  reason?: Prisma.StringFieldUpdateOperationsInput | string
+  risks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  affectedFiles?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  command?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  decision?: Prisma.EnumAgentApprovalDecisionFieldUpdateOperationsInput | $Enums.AgentApprovalDecision
+  decidedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  decisionNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  decidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type AgentExecutionApprovalCreateManyExecutionInput = {
@@ -927,6 +1053,7 @@ export type AgentExecutionApprovalUpdateWithoutExecutionInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   task?: Prisma.AgentExecutionTaskUpdateOneWithoutApprovalsNestedInput
   toolCall?: Prisma.AgentToolCallUpdateOneWithoutApprovalsNestedInput
+  decisions?: Prisma.AgentDecisionUpdateManyWithoutExecutionApprovalNestedInput
 }
 
 export type AgentExecutionApprovalUncheckedUpdateWithoutExecutionInput = {
@@ -945,6 +1072,7 @@ export type AgentExecutionApprovalUncheckedUpdateWithoutExecutionInput = {
   decisionNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   decidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutExecutionApprovalNestedInput
 }
 
 export type AgentExecutionApprovalUncheckedUpdateManyWithoutExecutionInput = {
@@ -999,6 +1127,7 @@ export type AgentExecutionApprovalUpdateWithoutTaskInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   execution?: Prisma.AgentExecutionUpdateOneRequiredWithoutApprovalsNestedInput
   toolCall?: Prisma.AgentToolCallUpdateOneWithoutApprovalsNestedInput
+  decisions?: Prisma.AgentDecisionUpdateManyWithoutExecutionApprovalNestedInput
 }
 
 export type AgentExecutionApprovalUncheckedUpdateWithoutTaskInput = {
@@ -1017,6 +1146,7 @@ export type AgentExecutionApprovalUncheckedUpdateWithoutTaskInput = {
   decisionNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   decidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutExecutionApprovalNestedInput
 }
 
 export type AgentExecutionApprovalUncheckedUpdateManyWithoutTaskInput = {
@@ -1071,6 +1201,7 @@ export type AgentExecutionApprovalUpdateWithoutToolCallInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   execution?: Prisma.AgentExecutionUpdateOneRequiredWithoutApprovalsNestedInput
   task?: Prisma.AgentExecutionTaskUpdateOneWithoutApprovalsNestedInput
+  decisions?: Prisma.AgentDecisionUpdateManyWithoutExecutionApprovalNestedInput
 }
 
 export type AgentExecutionApprovalUncheckedUpdateWithoutToolCallInput = {
@@ -1089,6 +1220,7 @@ export type AgentExecutionApprovalUncheckedUpdateWithoutToolCallInput = {
   decisionNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   decidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutExecutionApprovalNestedInput
 }
 
 export type AgentExecutionApprovalUncheckedUpdateManyWithoutToolCallInput = {
@@ -1109,6 +1241,35 @@ export type AgentExecutionApprovalUncheckedUpdateManyWithoutToolCallInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+
+/**
+ * Count Type AgentExecutionApprovalCountOutputType
+ */
+
+export type AgentExecutionApprovalCountOutputType = {
+  decisions: number
+}
+
+export type AgentExecutionApprovalCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  decisions?: boolean | AgentExecutionApprovalCountOutputTypeCountDecisionsArgs
+}
+
+/**
+ * AgentExecutionApprovalCountOutputType without action
+ */
+export type AgentExecutionApprovalCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentExecutionApprovalCountOutputType
+   */
+  select?: Prisma.AgentExecutionApprovalCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * AgentExecutionApprovalCountOutputType without action
+ */
+export type AgentExecutionApprovalCountOutputTypeCountDecisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AgentDecisionWhereInput
+}
 
 
 export type AgentExecutionApprovalSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1131,6 +1292,8 @@ export type AgentExecutionApprovalSelect<ExtArgs extends runtime.Types.Extension
   execution?: boolean | Prisma.AgentExecutionDefaultArgs<ExtArgs>
   task?: boolean | Prisma.AgentExecutionApproval$taskArgs<ExtArgs>
   toolCall?: boolean | Prisma.AgentExecutionApproval$toolCallArgs<ExtArgs>
+  decisions?: boolean | Prisma.AgentExecutionApproval$decisionsArgs<ExtArgs>
+  _count?: boolean | Prisma.AgentExecutionApprovalCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["agentExecutionApproval"]>
 
 export type AgentExecutionApprovalSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1201,6 +1364,8 @@ export type AgentExecutionApprovalInclude<ExtArgs extends runtime.Types.Extensio
   execution?: boolean | Prisma.AgentExecutionDefaultArgs<ExtArgs>
   task?: boolean | Prisma.AgentExecutionApproval$taskArgs<ExtArgs>
   toolCall?: boolean | Prisma.AgentExecutionApproval$toolCallArgs<ExtArgs>
+  decisions?: boolean | Prisma.AgentExecutionApproval$decisionsArgs<ExtArgs>
+  _count?: boolean | Prisma.AgentExecutionApprovalCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AgentExecutionApprovalIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   execution?: boolean | Prisma.AgentExecutionDefaultArgs<ExtArgs>
@@ -1219,6 +1384,7 @@ export type $AgentExecutionApprovalPayload<ExtArgs extends runtime.Types.Extensi
     execution: Prisma.$AgentExecutionPayload<ExtArgs>
     task: Prisma.$AgentExecutionTaskPayload<ExtArgs> | null
     toolCall: Prisma.$AgentToolCallPayload<ExtArgs> | null
+    decisions: Prisma.$AgentDecisionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1634,6 +1800,7 @@ export interface Prisma__AgentExecutionApprovalClient<T, Null = never, ExtArgs e
   execution<T extends Prisma.AgentExecutionDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentExecutionDefaultArgs<ExtArgs>>): Prisma.Prisma__AgentExecutionClient<runtime.Types.Result.GetResult<Prisma.$AgentExecutionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   task<T extends Prisma.AgentExecutionApproval$taskArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentExecutionApproval$taskArgs<ExtArgs>>): Prisma.Prisma__AgentExecutionTaskClient<runtime.Types.Result.GetResult<Prisma.$AgentExecutionTaskPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   toolCall<T extends Prisma.AgentExecutionApproval$toolCallArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentExecutionApproval$toolCallArgs<ExtArgs>>): Prisma.Prisma__AgentToolCallClient<runtime.Types.Result.GetResult<Prisma.$AgentToolCallPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  decisions<T extends Prisma.AgentExecutionApproval$decisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentExecutionApproval$decisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentDecisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2115,6 +2282,30 @@ export type AgentExecutionApproval$toolCallArgs<ExtArgs extends runtime.Types.Ex
    */
   include?: Prisma.AgentToolCallInclude<ExtArgs> | null
   where?: Prisma.AgentToolCallWhereInput
+}
+
+/**
+ * AgentExecutionApproval.decisions
+ */
+export type AgentExecutionApproval$decisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentDecision
+   */
+  select?: Prisma.AgentDecisionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AgentDecision
+   */
+  omit?: Prisma.AgentDecisionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AgentDecisionInclude<ExtArgs> | null
+  where?: Prisma.AgentDecisionWhereInput
+  orderBy?: Prisma.AgentDecisionOrderByWithRelationInput | Prisma.AgentDecisionOrderByWithRelationInput[]
+  cursor?: Prisma.AgentDecisionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AgentDecisionScalarFieldEnum | Prisma.AgentDecisionScalarFieldEnum[]
 }
 
 /**

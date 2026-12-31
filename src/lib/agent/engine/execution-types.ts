@@ -248,6 +248,9 @@ export interface AgentExecutionSummaryDTO {
   conversationId: string | null;
   planId: string | null;
   planVersion: number | null;
+  idempotencyKey: string | null;
+  isRerun: boolean;
+  rerunOfExecutionId: string | null;
   request: string;
   title: string;
   objective: string;
@@ -302,6 +305,9 @@ export const createExecutionSchema = z.object({
   request: z.string().trim().min(1).max(8000).optional(),
   planId: z.string().uuid().optional(),
   conversationId: z.string().uuid().optional(),
+  idempotencyKey: z.string().trim().min(1).max(160).optional(),
+  rerun: z.boolean().optional(),
+  rerunOfExecutionId: z.string().uuid().optional(),
   maxConcurrency: z.number().int().min(1).max(MAX_ALLOWED_CONCURRENCY).optional(),
   autoStartAfterApproval: z.boolean().optional(),
 });

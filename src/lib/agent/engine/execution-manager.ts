@@ -77,9 +77,70 @@ export async function getOwnedAgentExecution(
   return toExecutionDetailDTO(row);
 }
 
+export interface CreateAgentExecutionResult {
+  execution: AgentExecutionDetailDTO;
+  deduplicated: boolean;
+  dedupeReason?: "idempotency_key" | "active_execution" | "already_executed";
+  message?: string;
+}
+
+/**
+ * Pure helper to determine whether a create-execution request for a plan should
+ * reuse an existing execution instead of creating a duplicate.
+ */
+export function resolvePlanExecutionIdempotency(input: {
+  activeExisting: { id: string; status: string } | null;
+  latestExisting: { id: string; status: string } | null;
+  idempotencyMatch: { id: string; status: string } | null;
+  rerun: boolean;
+}):
+  | { action: "return_existing"; existingId: string; reason: "idempotency_key" | "active_execution" | "already_executed"; message: string }
+  | { action: "conflict_active"; existingId: string; message: string }
+  | { action: "create"; isRerun: boolean; rerunOfExecutionId: string | null } {
+  if (input.idempotencyMatch) {
+    return {
+      action: "return_existing",
+      existingId: input.idempotencyMatch.id,
+      reason: "idempotency_key",
+      message: "Returned the existing execution matching this request.",
+    };
+  }
+
+  if (input.activeExisting) {
+    if (input.rerun) {
+      return {
+        action: "conflict_active",
+        existingId: input.activeExisting.id,
+        message: `An active execution already exists for this plan (${input.activeExisting.status.toLowerCase()}). Wait for it to finish or cancel it before running again.`,
+      };
+    }
+    return {
+      action: "return_existing",
+      existingId: input.activeExisting.id,
+      reason: "active_execution",
+      message: `Returning the active execution for this plan (${input.activeExisting.status.toLowerCase()}).`,
+    };
+  }
+
+  if (input.latestExisting && !input.rerun) {
+    return {
+      action: "return_existing",
+      existingId: input.latestExisting.id,
+      reason: "already_executed",
+      message: `This plan was already executed (${input.latestExisting.status.toLowerCase()}). Use "Run Again" to start a new execution.`,
+    };
+  }
+
+  return {
+    action: "create",
+    isRerun: Boolean(input.rerun && input.latestExisting),
+    rerunOfExecutionId: input.rerun && input.latestExisting ? input.latestExisting.id : null,
+  };
+}
+
 /**
  * Creates a new AgentExecution from an existing Stage 4 AgentTaskPlan or a raw user request.
- * Prevents duplicate active executions on the same plan.
+ * Uses transactional advisory locks + idempotency keys to guarantee race-free idempotency.
  */
 export async function createAgentExecution(input: {
   userId: string;
@@ -87,8 +148,11 @@ export async function createAgentExecution(input: {
   request?: string;
   planId?: string;
   conversationId?: string;
+  idempotencyKey?: string;
+  rerun?: boolean;
+  rerunOfExecutionId?: string;
   maxConcurrency?: number;
-}): Promise<AgentExecutionDetailDTO> {
+}): Promise<CreateAgentExecutionResult> {
   const project = await validateProjectOwnership(input.userId, input.projectId);
   const source = project.source;
 
@@ -108,25 +172,6 @@ export async function createAgentExecution(input: {
     });
     if (!plan) {
       throw new AgentEngineError("PLAN_NOT_FOUND", "Referenced task plan not found.", 404);
-    }
-
-    // Prevent duplicate active execution for the same plan
-    const activeExisting = await prisma.agentExecution.findFirst({
-      where: {
-        userId: input.userId,
-        projectId: input.projectId,
-        planId: plan.id,
-        status: { in: ["PENDING", "PLANNING", "AWAITING_APPROVAL", "APPROVED", "RUNNING", "PAUSED", "RECOVERING"] },
-      },
-      select: { id: true, status: true },
-    });
-    if (activeExisting) {
-      throw new AgentEngineError(
-        "DUPLICATE_EXECUTION",
-        `An active execution already exists for this plan (${activeExisting.status.toLowerCase()}).`,
-        409,
-        { existingExecutionId: activeExisting.id }
-      );
     }
 
     const schedulable = plan.tasks.map((t) => ({
@@ -151,8 +196,88 @@ export async function createAgentExecution(input: {
     const initialStatus: AgentExecutionStatus = planIsApproved
       ? "approved"
       : "awaiting_approval";
+    const activeStatuses = [
+      "PENDING",
+      "PLANNING",
+      "AWAITING_APPROVAL",
+      "APPROVED",
+      "RUNNING",
+      "PAUSED",
+      "RECOVERING",
+    ] as const;
 
-    const created = await prisma.$transaction(async (tx) => {
+    const txResult = await prisma.$transaction(async (tx) => {
+      // Serialize concurrent execution requests for the same (user, project, plan)
+      const lockKey = `patch-exec:${input.userId}:${input.projectId}:${plan.id}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+
+      const idempotencyMatch = input.idempotencyKey
+        ? await tx.agentExecution.findFirst({
+            where: {
+              userId: input.userId,
+              projectId: input.projectId,
+              idempotencyKey: input.idempotencyKey,
+            },
+            select: { id: true, status: true },
+          })
+        : null;
+
+      const activeExisting = await tx.agentExecution.findFirst({
+        where: {
+          userId: input.userId,
+          projectId: input.projectId,
+          planId: plan.id,
+          status: { in: [...activeStatuses] },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, status: true },
+      });
+
+      const latestExisting = await tx.agentExecution.findFirst({
+        where: {
+          userId: input.userId,
+          projectId: input.projectId,
+          planId: plan.id,
+        },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, status: true },
+      });
+
+      const decision = resolvePlanExecutionIdempotency({
+        activeExisting,
+        latestExisting,
+        idempotencyMatch,
+        rerun: Boolean(input.rerun),
+      });
+
+      if (decision.action === "conflict_active") {
+        throw new AgentEngineError(
+          "DUPLICATE_EXECUTION",
+          decision.message,
+          409,
+          { existingExecutionId: decision.existingId }
+        );
+      }
+
+      if (decision.action === "return_existing") {
+        const existingRow = await tx.agentExecution.findUniqueOrThrow({
+          where: { id: decision.existingId },
+          include: executionDetailInclude,
+        });
+        return {
+          row: existingRow,
+          deduplicated: true,
+          dedupeReason: decision.reason,
+          message: decision.message,
+        };
+      }
+
+      const derivedIdempotencyKey =
+        input.idempotencyKey ??
+        (decision.isRerun
+          ? `plan:${plan.id}:v${plan.version}:rerun:${Date.now()}:${crypto.randomUUID().slice(0, 8)}`
+          : `plan:${plan.id}:v${plan.version}:initial`);
+
       const execution = await tx.agentExecution.create({
         data: {
           userId: input.userId,
@@ -160,6 +285,9 @@ export async function createAgentExecution(input: {
           conversationId: input.conversationId ?? plan.conversationId,
           planId: plan.id,
           planVersion: plan.version,
+          idempotencyKey: derivedIdempotencyKey,
+          isRerun: decision.isRerun,
+          rerunOfExecutionId: input.rerunOfExecutionId ?? decision.rerunOfExecutionId,
           request: input.request?.trim() || plan.objective,
           title: plan.title,
           objective: plan.objective,
@@ -227,48 +355,92 @@ export async function createAgentExecution(input: {
         });
       }
 
-      return tx.agentExecution.findUniqueOrThrow({
+      const fullRow = await tx.agentExecution.findUniqueOrThrow({
         where: { id: execution.id },
         include: executionDetailInclude,
       });
+
+      return {
+        row: fullRow,
+        deduplicated: false,
+        dedupeReason: undefined,
+        message: decision.isRerun ? "Started a new rerun execution." : undefined,
+      };
     });
 
+    if (txResult.deduplicated) {
+      return {
+        execution: toExecutionDetailDTO(txResult.row),
+        deduplicated: true,
+        dedupeReason: txResult.dedupeReason,
+        message: txResult.message,
+      };
+    }
+
     await emitExecutionEvent({
-      executionId: created.id,
+      executionId: txResult.row.id,
       type: "execution.created",
       payload: {
-        title: created.title,
-        planId: created.planId,
+        title: txResult.row.title,
+        planId: txResult.row.planId,
         status: initialStatus,
-        taskCount: created.tasks.length,
+        taskCount: txResult.row.tasks.length,
+        isRerun: txResult.row.isRerun,
+        rerunOfExecutionId: txResult.row.rerunOfExecutionId,
       },
     });
 
     if (!planIsApproved) {
       await emitExecutionEvent({
-        executionId: created.id,
+        executionId: txResult.row.id,
         type: "execution.awaiting_approval",
         payload: { reason: "Plan approval required before execution starts." },
       });
     } else {
       await emitExecutionEvent({
-        executionId: created.id,
+        executionId: txResult.row.id,
         type: "execution.approved",
         payload: { planVersion: plan.version },
       });
     }
 
-    return toExecutionDetailDTO(created);
+    return {
+      execution: toExecutionDetailDTO(txResult.row),
+      deduplicated: false,
+      message: txResult.message,
+    };
   }
 
   // Ad-hoc execution request (creates a single awaiting_approval execution task)
   const reqText = input.request!.trim();
-  const created = await prisma.$transaction(async (tx) => {
+  const txResult = await prisma.$transaction(async (tx) => {
+    if (input.idempotencyKey) {
+      const existing = await tx.agentExecution.findFirst({
+        where: {
+          userId: input.userId,
+          projectId: input.projectId,
+          idempotencyKey: input.idempotencyKey,
+        },
+        include: executionDetailInclude,
+      });
+      if (existing) {
+        return {
+          row: existing,
+          deduplicated: true,
+          dedupeReason: "idempotency_key" as const,
+          message: "Returned the existing execution matching this request.",
+        };
+      }
+    }
+
     const execution = await tx.agentExecution.create({
       data: {
         userId: input.userId,
         projectId: input.projectId,
         conversationId: input.conversationId ?? null,
+        idempotencyKey: input.idempotencyKey ?? null,
+        isRerun: Boolean(input.rerun),
+        rerunOfExecutionId: input.rerunOfExecutionId ?? null,
         request: reqText,
         title: reqText.slice(0, 120),
         objective: reqText,
@@ -311,19 +483,37 @@ export async function createAgentExecution(input: {
       },
     });
 
-    return tx.agentExecution.findUniqueOrThrow({
+    const row = await tx.agentExecution.findUniqueOrThrow({
       where: { id: execution.id },
       include: executionDetailInclude,
     });
+    return {
+      row,
+      deduplicated: false,
+      dedupeReason: undefined,
+      message: undefined,
+    };
   });
+
+  if (txResult.deduplicated) {
+    return {
+      execution: toExecutionDetailDTO(txResult.row),
+      deduplicated: true,
+      dedupeReason: txResult.dedupeReason,
+      message: txResult.message,
+    };
+  }
 
   await emitExecutionEvent({
-    executionId: created.id,
+    executionId: txResult.row.id,
     type: "execution.created",
-    payload: { title: created.title, status: "awaiting_approval", taskCount: 1 },
+    payload: { title: txResult.row.title, status: "awaiting_approval", taskCount: 1 },
   });
 
-  return toExecutionDetailDTO(created);
+  return {
+    execution: toExecutionDetailDTO(txResult.row),
+    deduplicated: false,
+  };
 }
 
 export async function approveAgentExecutionOrAction(input: {
@@ -652,12 +842,13 @@ export async function buildAndSaveFinalReport(
   const commandsExecuted: ExecutionFinalReport["verifiedFacts"]["commandsExecuted"] = [];
 
   for (const call of full.toolCalls) {
-    if (call.status !== "COMPLETED") continue;
     const inp = (call.input ?? {}) as Record<string, unknown>;
     const filePath = typeof inp.path === "string" ? inp.path : null;
-    if (call.toolName === "create_file" && filePath) filesCreated.add(filePath);
-    if (call.toolName === "edit_file" && filePath) filesModified.add(filePath);
-    if (call.toolName === "delete_file" && filePath) filesDeleted.add(filePath);
+    if (call.status === "COMPLETED") {
+      if (call.toolName === "create_file" && filePath) filesCreated.add(filePath);
+      if (call.toolName === "edit_file" && filePath) filesModified.add(filePath);
+      if (call.toolName === "delete_file" && filePath) filesDeleted.add(filePath);
+    }
     if (call.toolName === "run_command" || call.toolName === "run_verification") {
       const cmd = [
         String(inp.command ?? ""),
@@ -671,6 +862,23 @@ export async function buildAndSaveFinalReport(
         exitCode: typeof out.exitCode === "number" ? out.exitCode : null,
         status: call.status.toLowerCase(),
         durationMs: call.durationMs,
+      });
+    }
+  }
+
+  // Also include verification commands that ran via runTaskVerification so
+  // commandsExecuted always reflects every executed verification command.
+  const seenCmds = new Set(commandsExecuted.map((c) => `${c.command}:${c.status}:${c.durationMs ?? ""}`));
+  for (const v of full.verifications) {
+    if (!v.command || v.command === "none") continue;
+    const key = `${v.command}:${v.status.toLowerCase()}:${v.durationMs ?? ""}`;
+    if (seenCmds.has(key)) continue;
+    if (v.status === "PASSED" || v.status === "FAILED" || v.status === "AWAITING_APPROVAL" as string) {
+      commandsExecuted.push({
+        command: v.command,
+        exitCode: v.exitCode,
+        status: v.status === "PASSED" ? "completed" : v.status.toLowerCase(),
+        durationMs: v.durationMs,
       });
     }
   }

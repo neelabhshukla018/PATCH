@@ -191,6 +191,7 @@ export type AgentMessageWhereInput = {
   contextSummary?: Prisma.JsonNullableFilter<"AgentMessage">
   createdAt?: Prisma.DateTimeFilter<"AgentMessage"> | Date | string
   conversation?: Prisma.XOR<Prisma.AgentConversationScalarRelationFilter, Prisma.AgentConversationWhereInput>
+  decisions?: Prisma.AgentDecisionListRelationFilter
 }
 
 export type AgentMessageOrderByWithRelationInput = {
@@ -202,6 +203,7 @@ export type AgentMessageOrderByWithRelationInput = {
   contextSummary?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   conversation?: Prisma.AgentConversationOrderByWithRelationInput
+  decisions?: Prisma.AgentDecisionOrderByRelationAggregateInput
 }
 
 export type AgentMessageWhereUniqueInput = Prisma.AtLeast<{
@@ -216,6 +218,7 @@ export type AgentMessageWhereUniqueInput = Prisma.AtLeast<{
   contextSummary?: Prisma.JsonNullableFilter<"AgentMessage">
   createdAt?: Prisma.DateTimeFilter<"AgentMessage"> | Date | string
   conversation?: Prisma.XOR<Prisma.AgentConversationScalarRelationFilter, Prisma.AgentConversationWhereInput>
+  decisions?: Prisma.AgentDecisionListRelationFilter
 }, "id">
 
 export type AgentMessageOrderByWithAggregationInput = {
@@ -252,6 +255,7 @@ export type AgentMessageCreateInput = {
   contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   conversation: Prisma.AgentConversationCreateNestedOneWithoutMessagesInput
+  decisions?: Prisma.AgentDecisionCreateNestedManyWithoutMessageInput
 }
 
 export type AgentMessageUncheckedCreateInput = {
@@ -262,6 +266,7 @@ export type AgentMessageUncheckedCreateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
+  decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutMessageInput
 }
 
 export type AgentMessageUpdateInput = {
@@ -272,6 +277,7 @@ export type AgentMessageUpdateInput = {
   contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   conversation?: Prisma.AgentConversationUpdateOneRequiredWithoutMessagesNestedInput
+  decisions?: Prisma.AgentDecisionUpdateManyWithoutMessageNestedInput
 }
 
 export type AgentMessageUncheckedUpdateInput = {
@@ -282,6 +288,7 @@ export type AgentMessageUncheckedUpdateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutMessageNestedInput
 }
 
 export type AgentMessageCreateManyInput = {
@@ -349,6 +356,11 @@ export type AgentMessageMinOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
 }
 
+export type AgentMessageNullableScalarRelationFilter = {
+  is?: Prisma.AgentMessageWhereInput | null
+  isNot?: Prisma.AgentMessageWhereInput | null
+}
+
 export type AgentMessageCreateNestedManyWithoutConversationInput = {
   create?: Prisma.XOR<Prisma.AgentMessageCreateWithoutConversationInput, Prisma.AgentMessageUncheckedCreateWithoutConversationInput> | Prisma.AgentMessageCreateWithoutConversationInput[] | Prisma.AgentMessageUncheckedCreateWithoutConversationInput[]
   connectOrCreate?: Prisma.AgentMessageCreateOrConnectWithoutConversationInput | Prisma.AgentMessageCreateOrConnectWithoutConversationInput[]
@@ -395,6 +407,22 @@ export type EnumAgentMessageRoleFieldUpdateOperationsInput = {
   set?: $Enums.AgentMessageRole
 }
 
+export type AgentMessageCreateNestedOneWithoutDecisionsInput = {
+  create?: Prisma.XOR<Prisma.AgentMessageCreateWithoutDecisionsInput, Prisma.AgentMessageUncheckedCreateWithoutDecisionsInput>
+  connectOrCreate?: Prisma.AgentMessageCreateOrConnectWithoutDecisionsInput
+  connect?: Prisma.AgentMessageWhereUniqueInput
+}
+
+export type AgentMessageUpdateOneWithoutDecisionsNestedInput = {
+  create?: Prisma.XOR<Prisma.AgentMessageCreateWithoutDecisionsInput, Prisma.AgentMessageUncheckedCreateWithoutDecisionsInput>
+  connectOrCreate?: Prisma.AgentMessageCreateOrConnectWithoutDecisionsInput
+  upsert?: Prisma.AgentMessageUpsertWithoutDecisionsInput
+  disconnect?: Prisma.AgentMessageWhereInput | boolean
+  delete?: Prisma.AgentMessageWhereInput | boolean
+  connect?: Prisma.AgentMessageWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AgentMessageUpdateToOneWithWhereWithoutDecisionsInput, Prisma.AgentMessageUpdateWithoutDecisionsInput>, Prisma.AgentMessageUncheckedUpdateWithoutDecisionsInput>
+}
+
 export type AgentMessageCreateWithoutConversationInput = {
   id?: string
   role: $Enums.AgentMessageRole
@@ -402,6 +430,7 @@ export type AgentMessageCreateWithoutConversationInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
+  decisions?: Prisma.AgentDecisionCreateNestedManyWithoutMessageInput
 }
 
 export type AgentMessageUncheckedCreateWithoutConversationInput = {
@@ -411,6 +440,7 @@ export type AgentMessageUncheckedCreateWithoutConversationInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
+  decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutMessageInput
 }
 
 export type AgentMessageCreateOrConnectWithoutConversationInput = {
@@ -452,6 +482,62 @@ export type AgentMessageScalarWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"AgentMessage"> | Date | string
 }
 
+export type AgentMessageCreateWithoutDecisionsInput = {
+  id?: string
+  role: $Enums.AgentMessageRole
+  content: string
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  conversation: Prisma.AgentConversationCreateNestedOneWithoutMessagesInput
+}
+
+export type AgentMessageUncheckedCreateWithoutDecisionsInput = {
+  id?: string
+  conversationId: string
+  role: $Enums.AgentMessageRole
+  content: string
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+}
+
+export type AgentMessageCreateOrConnectWithoutDecisionsInput = {
+  where: Prisma.AgentMessageWhereUniqueInput
+  create: Prisma.XOR<Prisma.AgentMessageCreateWithoutDecisionsInput, Prisma.AgentMessageUncheckedCreateWithoutDecisionsInput>
+}
+
+export type AgentMessageUpsertWithoutDecisionsInput = {
+  update: Prisma.XOR<Prisma.AgentMessageUpdateWithoutDecisionsInput, Prisma.AgentMessageUncheckedUpdateWithoutDecisionsInput>
+  create: Prisma.XOR<Prisma.AgentMessageCreateWithoutDecisionsInput, Prisma.AgentMessageUncheckedCreateWithoutDecisionsInput>
+  where?: Prisma.AgentMessageWhereInput
+}
+
+export type AgentMessageUpdateToOneWithWhereWithoutDecisionsInput = {
+  where?: Prisma.AgentMessageWhereInput
+  data: Prisma.XOR<Prisma.AgentMessageUpdateWithoutDecisionsInput, Prisma.AgentMessageUncheckedUpdateWithoutDecisionsInput>
+}
+
+export type AgentMessageUpdateWithoutDecisionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumAgentMessageRoleFieldUpdateOperationsInput | $Enums.AgentMessageRole
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conversation?: Prisma.AgentConversationUpdateOneRequiredWithoutMessagesNestedInput
+}
+
+export type AgentMessageUncheckedUpdateWithoutDecisionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumAgentMessageRoleFieldUpdateOperationsInput | $Enums.AgentMessageRole
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type AgentMessageCreateManyConversationInput = {
   id?: string
   role: $Enums.AgentMessageRole
@@ -468,6 +554,7 @@ export type AgentMessageUpdateWithoutConversationInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decisions?: Prisma.AgentDecisionUpdateManyWithoutMessageNestedInput
 }
 
 export type AgentMessageUncheckedUpdateWithoutConversationInput = {
@@ -477,6 +564,7 @@ export type AgentMessageUncheckedUpdateWithoutConversationInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   contextSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutMessageNestedInput
 }
 
 export type AgentMessageUncheckedUpdateManyWithoutConversationInput = {
@@ -489,6 +577,35 @@ export type AgentMessageUncheckedUpdateManyWithoutConversationInput = {
 }
 
 
+/**
+ * Count Type AgentMessageCountOutputType
+ */
+
+export type AgentMessageCountOutputType = {
+  decisions: number
+}
+
+export type AgentMessageCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  decisions?: boolean | AgentMessageCountOutputTypeCountDecisionsArgs
+}
+
+/**
+ * AgentMessageCountOutputType without action
+ */
+export type AgentMessageCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentMessageCountOutputType
+   */
+  select?: Prisma.AgentMessageCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * AgentMessageCountOutputType without action
+ */
+export type AgentMessageCountOutputTypeCountDecisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AgentDecisionWhereInput
+}
+
 
 export type AgentMessageSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -499,6 +616,8 @@ export type AgentMessageSelect<ExtArgs extends runtime.Types.Extensions.Internal
   contextSummary?: boolean
   createdAt?: boolean
   conversation?: boolean | Prisma.AgentConversationDefaultArgs<ExtArgs>
+  decisions?: boolean | Prisma.AgentMessage$decisionsArgs<ExtArgs>
+  _count?: boolean | Prisma.AgentMessageCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["agentMessage"]>
 
 export type AgentMessageSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -536,6 +655,8 @@ export type AgentMessageSelectScalar = {
 export type AgentMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "conversationId" | "role" | "content" | "metadata" | "contextSummary" | "createdAt", ExtArgs["result"]["agentMessage"]>
 export type AgentMessageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   conversation?: boolean | Prisma.AgentConversationDefaultArgs<ExtArgs>
+  decisions?: boolean | Prisma.AgentMessage$decisionsArgs<ExtArgs>
+  _count?: boolean | Prisma.AgentMessageCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AgentMessageIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   conversation?: boolean | Prisma.AgentConversationDefaultArgs<ExtArgs>
@@ -548,6 +669,7 @@ export type $AgentMessagePayload<ExtArgs extends runtime.Types.Extensions.Intern
   name: "AgentMessage"
   objects: {
     conversation: Prisma.$AgentConversationPayload<ExtArgs>
+    decisions: Prisma.$AgentDecisionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -952,6 +1074,7 @@ readonly fields: AgentMessageFieldRefs;
 export interface Prisma__AgentMessageClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   conversation<T extends Prisma.AgentConversationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentConversationDefaultArgs<ExtArgs>>): Prisma.Prisma__AgentConversationClient<runtime.Types.Result.GetResult<Prisma.$AgentConversationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  decisions<T extends Prisma.AgentMessage$decisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentMessage$decisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentDecisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1386,6 +1509,30 @@ export type AgentMessageDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.
    * Limit how many AgentMessages to delete.
    */
   limit?: number
+}
+
+/**
+ * AgentMessage.decisions
+ */
+export type AgentMessage$decisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentDecision
+   */
+  select?: Prisma.AgentDecisionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AgentDecision
+   */
+  omit?: Prisma.AgentDecisionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AgentDecisionInclude<ExtArgs> | null
+  where?: Prisma.AgentDecisionWhereInput
+  orderBy?: Prisma.AgentDecisionOrderByWithRelationInput | Prisma.AgentDecisionOrderByWithRelationInput[]
+  cursor?: Prisma.AgentDecisionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AgentDecisionScalarFieldEnum | Prisma.AgentDecisionScalarFieldEnum[]
 }
 
 /**

@@ -3,6 +3,7 @@ import type {
   ArchitectureLayerId,
   ScanCompleteness,
 } from "@/lib/codebase/types";
+import type { AgentDecisionDTO } from "@/lib/agent/decisions/decision-types";
 
 export type AgentMessageRole = "system" | "user" | "assistant";
 
@@ -273,6 +274,8 @@ export interface AgentMessageMetadata {
   intent?: ClassifiedIntent;
   plan?: ImplementationPlan | null;
   taskPlanId?: string | null;
+  decision?: AgentDecisionDTO | null;
+  decisionId?: string | null;
   provider?: AgentProviderId;
   model?: string;
   usage?: AgentTokenUsage;
@@ -305,6 +308,10 @@ export type AgentStreamEvent =
   | {
       type: "plan";
       plan: ImplementationPlan;
+    }
+  | {
+      type: "decision";
+      decision: AgentDecisionDTO;
     }
   | {
       type: "task_plan";

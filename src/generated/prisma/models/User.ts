@@ -233,6 +233,7 @@ export type UserWhereInput = {
   commandExecutions?: Prisma.CommandExecutionListRelationFilter
   previewServers?: Prisma.PreviewServerListRelationFilter
   agentExecutions?: Prisma.AgentExecutionListRelationFilter
+  agentDecisions?: Prisma.AgentDecisionListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -257,6 +258,7 @@ export type UserOrderByWithRelationInput = {
   commandExecutions?: Prisma.CommandExecutionOrderByRelationAggregateInput
   previewServers?: Prisma.PreviewServerOrderByRelationAggregateInput
   agentExecutions?: Prisma.AgentExecutionOrderByRelationAggregateInput
+  agentDecisions?: Prisma.AgentDecisionOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -284,6 +286,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   commandExecutions?: Prisma.CommandExecutionListRelationFilter
   previewServers?: Prisma.PreviewServerListRelationFilter
   agentExecutions?: Prisma.AgentExecutionListRelationFilter
+  agentDecisions?: Prisma.AgentDecisionListRelationFilter
 }, "id" | "email" | "username">
 
 export type UserOrderByWithAggregationInput = {
@@ -340,6 +343,7 @@ export type UserCreateInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -364,6 +368,7 @@ export type UserUncheckedCreateInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -388,6 +393,7 @@ export type UserUpdateInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -412,6 +418,7 @@ export type UserUncheckedUpdateInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -667,6 +674,20 @@ export type UserUpdateOneRequiredWithoutAgentExecutionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAgentExecutionsInput, Prisma.UserUpdateWithoutAgentExecutionsInput>, Prisma.UserUncheckedUpdateWithoutAgentExecutionsInput>
 }
 
+export type UserCreateNestedOneWithoutAgentDecisionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAgentDecisionsInput, Prisma.UserUncheckedCreateWithoutAgentDecisionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAgentDecisionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutAgentDecisionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAgentDecisionsInput, Prisma.UserUncheckedCreateWithoutAgentDecisionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAgentDecisionsInput
+  upsert?: Prisma.UserUpsertWithoutAgentDecisionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAgentDecisionsInput, Prisma.UserUpdateWithoutAgentDecisionsInput>, Prisma.UserUncheckedUpdateWithoutAgentDecisionsInput>
+}
+
 export type UserCreateWithoutAccountsInput = {
   id?: string
   name?: string
@@ -688,6 +709,7 @@ export type UserCreateWithoutAccountsInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -711,6 +733,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -750,6 +773,7 @@ export type UserUpdateWithoutAccountsInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -773,6 +797,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -796,6 +821,7 @@ export type UserCreateWithoutSessionsInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -819,6 +845,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -858,6 +885,7 @@ export type UserUpdateWithoutSessionsInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -881,6 +909,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutGithubInstallationsInput = {
@@ -904,6 +933,7 @@ export type UserCreateWithoutGithubInstallationsInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutGithubInstallationsInput = {
@@ -927,6 +957,7 @@ export type UserUncheckedCreateWithoutGithubInstallationsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutGithubInstallationsInput = {
@@ -966,6 +997,7 @@ export type UserUpdateWithoutGithubInstallationsInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutGithubInstallationsInput = {
@@ -989,6 +1021,7 @@ export type UserUncheckedUpdateWithoutGithubInstallationsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProjectsInput = {
@@ -1012,6 +1045,7 @@ export type UserCreateWithoutProjectsInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProjectsInput = {
@@ -1035,6 +1069,7 @@ export type UserUncheckedCreateWithoutProjectsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProjectsInput = {
@@ -1074,6 +1109,7 @@ export type UserUpdateWithoutProjectsInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectsInput = {
@@ -1097,6 +1133,7 @@ export type UserUncheckedUpdateWithoutProjectsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProjectScansInput = {
@@ -1120,6 +1157,7 @@ export type UserCreateWithoutProjectScansInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProjectScansInput = {
@@ -1143,6 +1181,7 @@ export type UserUncheckedCreateWithoutProjectScansInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProjectScansInput = {
@@ -1182,6 +1221,7 @@ export type UserUpdateWithoutProjectScansInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProjectScansInput = {
@@ -1205,6 +1245,7 @@ export type UserUncheckedUpdateWithoutProjectScansInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAgentConversationsInput = {
@@ -1228,6 +1269,7 @@ export type UserCreateWithoutAgentConversationsInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAgentConversationsInput = {
@@ -1251,6 +1293,7 @@ export type UserUncheckedCreateWithoutAgentConversationsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAgentConversationsInput = {
@@ -1290,6 +1333,7 @@ export type UserUpdateWithoutAgentConversationsInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAgentConversationsInput = {
@@ -1313,6 +1357,7 @@ export type UserUncheckedUpdateWithoutAgentConversationsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAgentTaskPlansInput = {
@@ -1336,6 +1381,7 @@ export type UserCreateWithoutAgentTaskPlansInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAgentTaskPlansInput = {
@@ -1359,6 +1405,7 @@ export type UserUncheckedCreateWithoutAgentTaskPlansInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAgentTaskPlansInput = {
@@ -1398,6 +1445,7 @@ export type UserUpdateWithoutAgentTaskPlansInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAgentTaskPlansInput = {
@@ -1421,6 +1469,7 @@ export type UserUncheckedUpdateWithoutAgentTaskPlansInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFileOperationsInput = {
@@ -1444,6 +1493,7 @@ export type UserCreateWithoutFileOperationsInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFileOperationsInput = {
@@ -1467,6 +1517,7 @@ export type UserUncheckedCreateWithoutFileOperationsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFileOperationsInput = {
@@ -1506,6 +1557,7 @@ export type UserUpdateWithoutFileOperationsInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFileOperationsInput = {
@@ -1529,6 +1581,7 @@ export type UserUncheckedUpdateWithoutFileOperationsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommandExecutionsInput = {
@@ -1552,6 +1605,7 @@ export type UserCreateWithoutCommandExecutionsInput = {
   fileOperations?: Prisma.FileOperationRecordCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommandExecutionsInput = {
@@ -1575,6 +1629,7 @@ export type UserUncheckedCreateWithoutCommandExecutionsInput = {
   fileOperations?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommandExecutionsInput = {
@@ -1614,6 +1669,7 @@ export type UserUpdateWithoutCommandExecutionsInput = {
   fileOperations?: Prisma.FileOperationRecordUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommandExecutionsInput = {
@@ -1637,6 +1693,7 @@ export type UserUncheckedUpdateWithoutCommandExecutionsInput = {
   fileOperations?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPreviewServersInput = {
@@ -1660,6 +1717,7 @@ export type UserCreateWithoutPreviewServersInput = {
   fileOperations?: Prisma.FileOperationRecordCreateNestedManyWithoutUserInput
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPreviewServersInput = {
@@ -1683,6 +1741,7 @@ export type UserUncheckedCreateWithoutPreviewServersInput = {
   fileOperations?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutUserInput
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPreviewServersInput = {
@@ -1722,6 +1781,7 @@ export type UserUpdateWithoutPreviewServersInput = {
   fileOperations?: Prisma.FileOperationRecordUpdateManyWithoutUserNestedInput
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPreviewServersInput = {
@@ -1745,6 +1805,7 @@ export type UserUncheckedUpdateWithoutPreviewServersInput = {
   fileOperations?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutUserNestedInput
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAgentExecutionsInput = {
@@ -1768,6 +1829,7 @@ export type UserCreateWithoutAgentExecutionsInput = {
   fileOperations?: Prisma.FileOperationRecordCreateNestedManyWithoutUserInput
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAgentExecutionsInput = {
@@ -1791,6 +1853,7 @@ export type UserUncheckedCreateWithoutAgentExecutionsInput = {
   fileOperations?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutUserInput
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
   previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAgentExecutionsInput = {
@@ -1830,6 +1893,7 @@ export type UserUpdateWithoutAgentExecutionsInput = {
   fileOperations?: Prisma.FileOperationRecordUpdateManyWithoutUserNestedInput
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAgentExecutionsInput = {
@@ -1853,6 +1917,119 @@ export type UserUncheckedUpdateWithoutAgentExecutionsInput = {
   fileOperations?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutUserNestedInput
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
   previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
+  agentDecisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutAgentDecisionsInput = {
+  id?: string
+  name?: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  username?: string | null
+  primaryUseCase?: string | null
+  onboardingCompleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  projects?: Prisma.ProjectCreateNestedManyWithoutUserInput
+  githubInstallations?: Prisma.GitHubInstallationCreateNestedManyWithoutUserInput
+  projectScans?: Prisma.ProjectScanCreateNestedManyWithoutUserInput
+  agentConversations?: Prisma.AgentConversationCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutUserInput
+  fileOperations?: Prisma.FileOperationRecordCreateNestedManyWithoutUserInput
+  commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutUserInput
+  previewServers?: Prisma.PreviewServerCreateNestedManyWithoutUserInput
+  agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutAgentDecisionsInput = {
+  id?: string
+  name?: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  username?: string | null
+  primaryUseCase?: string | null
+  onboardingCompleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutUserInput
+  githubInstallations?: Prisma.GitHubInstallationUncheckedCreateNestedManyWithoutUserInput
+  projectScans?: Prisma.ProjectScanUncheckedCreateNestedManyWithoutUserInput
+  agentConversations?: Prisma.AgentConversationUncheckedCreateNestedManyWithoutUserInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutUserInput
+  fileOperations?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutUserInput
+  commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutUserInput
+  previewServers?: Prisma.PreviewServerUncheckedCreateNestedManyWithoutUserInput
+  agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutAgentDecisionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAgentDecisionsInput, Prisma.UserUncheckedCreateWithoutAgentDecisionsInput>
+}
+
+export type UserUpsertWithoutAgentDecisionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAgentDecisionsInput, Prisma.UserUncheckedUpdateWithoutAgentDecisionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAgentDecisionsInput, Prisma.UserUncheckedCreateWithoutAgentDecisionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAgentDecisionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAgentDecisionsInput, Prisma.UserUncheckedUpdateWithoutAgentDecisionsInput>
+}
+
+export type UserUpdateWithoutAgentDecisionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryUseCase?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingCompleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  projects?: Prisma.ProjectUpdateManyWithoutUserNestedInput
+  githubInstallations?: Prisma.GitHubInstallationUpdateManyWithoutUserNestedInput
+  projectScans?: Prisma.ProjectScanUpdateManyWithoutUserNestedInput
+  agentConversations?: Prisma.AgentConversationUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutUserNestedInput
+  fileOperations?: Prisma.FileOperationRecordUpdateManyWithoutUserNestedInput
+  commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutUserNestedInput
+  previewServers?: Prisma.PreviewServerUpdateManyWithoutUserNestedInput
+  agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAgentDecisionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  username?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryUseCase?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  onboardingCompleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  projects?: Prisma.ProjectUncheckedUpdateManyWithoutUserNestedInput
+  githubInstallations?: Prisma.GitHubInstallationUncheckedUpdateManyWithoutUserNestedInput
+  projectScans?: Prisma.ProjectScanUncheckedUpdateManyWithoutUserNestedInput
+  agentConversations?: Prisma.AgentConversationUncheckedUpdateManyWithoutUserNestedInput
+  agentTaskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutUserNestedInput
+  fileOperations?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutUserNestedInput
+  commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutUserNestedInput
+  previewServers?: Prisma.PreviewServerUncheckedUpdateManyWithoutUserNestedInput
+  agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1872,6 +2049,7 @@ export type UserCountOutputType = {
   commandExecutions: number
   previewServers: number
   agentExecutions: number
+  agentDecisions: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1886,6 +2064,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   commandExecutions?: boolean | UserCountOutputTypeCountCommandExecutionsArgs
   previewServers?: boolean | UserCountOutputTypeCountPreviewServersArgs
   agentExecutions?: boolean | UserCountOutputTypeCountAgentExecutionsArgs
+  agentDecisions?: boolean | UserCountOutputTypeCountAgentDecisionsArgs
 }
 
 /**
@@ -1975,6 +2154,13 @@ export type UserCountOutputTypeCountAgentExecutionsArgs<ExtArgs extends runtime.
   where?: Prisma.AgentExecutionWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountAgentDecisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AgentDecisionWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1998,6 +2184,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   commandExecutions?: boolean | Prisma.User$commandExecutionsArgs<ExtArgs>
   previewServers?: boolean | Prisma.User$previewServersArgs<ExtArgs>
   agentExecutions?: boolean | Prisma.User$agentExecutionsArgs<ExtArgs>
+  agentDecisions?: boolean | Prisma.User$agentDecisionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2053,6 +2240,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   commandExecutions?: boolean | Prisma.User$commandExecutionsArgs<ExtArgs>
   previewServers?: boolean | Prisma.User$previewServersArgs<ExtArgs>
   agentExecutions?: boolean | Prisma.User$agentExecutionsArgs<ExtArgs>
+  agentDecisions?: boolean | Prisma.User$agentDecisionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2072,6 +2260,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     commandExecutions: Prisma.$CommandExecutionPayload<ExtArgs>[]
     previewServers: Prisma.$PreviewServerPayload<ExtArgs>[]
     agentExecutions: Prisma.$AgentExecutionPayload<ExtArgs>[]
+    agentDecisions: Prisma.$AgentDecisionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2489,6 +2678,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   commandExecutions<T extends Prisma.User$commandExecutionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$commandExecutionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommandExecutionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   previewServers<T extends Prisma.User$previewServersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$previewServersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PreviewServerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   agentExecutions<T extends Prisma.User$agentExecutionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$agentExecutionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentExecutionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  agentDecisions<T extends Prisma.User$agentDecisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$agentDecisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentDecisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3182,6 +3372,30 @@ export type User$agentExecutionsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.AgentExecutionScalarFieldEnum | Prisma.AgentExecutionScalarFieldEnum[]
+}
+
+/**
+ * User.agentDecisions
+ */
+export type User$agentDecisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AgentDecision
+   */
+  select?: Prisma.AgentDecisionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AgentDecision
+   */
+  omit?: Prisma.AgentDecisionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AgentDecisionInclude<ExtArgs> | null
+  where?: Prisma.AgentDecisionWhereInput
+  orderBy?: Prisma.AgentDecisionOrderByWithRelationInput | Prisma.AgentDecisionOrderByWithRelationInput[]
+  cursor?: Prisma.AgentDecisionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AgentDecisionScalarFieldEnum | Prisma.AgentDecisionScalarFieldEnum[]
 }
 
 /**

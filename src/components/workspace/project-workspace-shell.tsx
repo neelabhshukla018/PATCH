@@ -2875,20 +2875,20 @@ export function ProjectWorkspaceShell({
 
       {/* Project Identity Bar — mixed seamlessly with shader & navbar */}
       <div className="relative z-10 shrink-0 bg-transparent">
-        <div className="grid w-full grid-cols-1 items-center gap-3 px-4 pb-3.5 pt-1 sm:px-5 md:grid-cols-[1fr_auto_1fr]">
-          <div className="hidden md:block" aria-hidden="true" />
+        <div className="grid w-full grid-cols-1 items-center gap-3 px-4 pb-3.5 pt-1 sm:px-5 lg:grid-cols-[1fr_auto_1fr]">
+          <div className="hidden lg:block" aria-hidden="true" />
 
           <div className="flex min-w-0 flex-col items-center text-center">
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <h1 className="truncate font-serif text-[25px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[27px]">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+              <h1 className="max-w-full break-words font-serif text-[23px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[27px]">
                 {project.name}
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#111110]/12 bg-white/75 px-3 py-0.5 text-[11.5px] font-medium text-[#2c2b28] shadow-[0_1px_2px_rgba(17,17,16,0.04)] backdrop-blur-sm">
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#111110]/12 bg-white/75 px-3 py-0.5 text-[11.5px] font-medium text-[#2c2b28] shadow-[0_1px_2px_rgba(17,17,16,0.04)] backdrop-blur-sm">
                 {sourceIcon}
                 {sourceLabel}
               </span>
               {project.repoVisibility && (
-                <span className="rounded-full border border-[#111110]/10 bg-white/65 px-2.5 py-0.5 font-mono text-[10.5px] text-[#5c5b55] backdrop-blur-sm">
+                <span className="shrink-0 whitespace-nowrap rounded-full border border-[#111110]/10 bg-white/65 px-2.5 py-0.5 font-mono text-[10.5px] text-[#5c5b55] backdrop-blur-sm">
                   {project.repoVisibility}
                 </span>
               )}
@@ -2949,7 +2949,7 @@ export function ProjectWorkspaceShell({
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-2 md:justify-end">
+          <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-end">
             {project.source === "CREATED" && (
               <button
                 type="button"
@@ -2960,24 +2960,24 @@ export function ProjectWorkspaceShell({
                     ? `Synced to "${syncedFolderName}" — click to re-sync or pick another folder`
                     : "Write all project files to a folder on your computer"
                 }
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium backdrop-blur-sm transition-colors disabled:opacity-60 ${syncedFolderName
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[12px] font-medium backdrop-blur-sm transition-colors disabled:opacity-60 ${syncedFolderName
                   ? "border-[#cce25c]/80 bg-[#edf5e4]/90 text-[#3f6b18] hover:bg-[#e3efd5]"
                   : "border-[#111110]/12 bg-white/75 text-[#111110] hover:bg-white"
                   }`}
               >
                 {syncingLocal ? (
                   <>
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
                     Syncing...
                   </>
                 ) : syncedFolderName ? (
                   <>
-                    <Check className="h-3 w-3" />
+                    <Check className="h-3 w-3 shrink-0" />
                     Synced to {syncedFolderName}
                   </>
                 ) : (
                   <>
-                    <FolderOpen className="h-3 w-3 text-[#5c5b55]" />
+                    <FolderOpen className="h-3 w-3 shrink-0 text-[#5c5b55]" />
                     Save to local folder
                   </>
                 )}
@@ -2988,15 +2988,15 @@ export function ProjectWorkspaceShell({
                 href={project.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#111110]/12 bg-white/75 px-3.5 py-1.5 text-[12px] font-medium text-[#111110] backdrop-blur-sm transition-colors hover:bg-white"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#111110]/12 bg-white/75 px-3.5 py-1.5 text-[12px] font-medium text-[#111110] backdrop-blur-sm transition-colors hover:bg-white"
               >
                 View on GitHub
-                <ExternalLink className="h-3 w-3 text-[#5c5b55]" />
+                <ExternalLink className="h-3 w-3 shrink-0 text-[#5c5b55]" />
               </a>
             )}
             <Link
               href="/workspace"
-              className="rounded-full border border-[#111110]/12 bg-white/75 px-3.5 py-1.5 text-[12px] font-medium text-[#111110] backdrop-blur-sm transition-colors hover:bg-white"
+              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-[#111110]/12 bg-white/75 px-3.5 py-1.5 text-[12px] font-medium text-[#111110] backdrop-blur-sm transition-colors hover:bg-white"
             >
               Switch project
             </Link>

@@ -34,19 +34,24 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const body = await request.json().catch(() => null);
     const parsed = createExecutionSchema.parse(body ?? {});
-    let execution = await createAgentExecution({
+    const created = await createAgentExecution({
       userId: auth.userId,
       projectId: auth.projectId,
       request: parsed.request,
       planId: parsed.planId,
       conversationId: parsed.conversationId,
+      idempotencyKey: parsed.idempotencyKey,
+      rerun: parsed.rerun,
+      rerunOfExecutionId: parsed.rerunOfExecutionId,
       maxConcurrency: parsed.maxConcurrency,
     });
+    let execution = created.execution;
 
     let started = false;
     let startError: string | null = null;
 
     if (
+      !created.deduplicated &&
       parsed.autoStartAfterApproval &&
       execution.status === "approved" &&
       execution.pendingApprovalCount === 0
@@ -75,9 +80,12 @@ export async function POST(request: Request, context: RouteContext) {
       {
         execution,
         started,
+        deduplicated: created.deduplicated,
+        ...(created.dedupeReason ? { dedupeReason: created.dedupeReason } : {}),
+        ...(created.message ? { message: created.message } : {}),
         ...(startError ? { startError } : {}),
       },
-      { status: 201 }
+      { status: created.deduplicated ? 200 : 201 }
     );
   } catch (error) {
     return handleEngineRouteError("create", error);

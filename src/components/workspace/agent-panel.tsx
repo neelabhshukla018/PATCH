@@ -21,6 +21,11 @@ import { AiPromptComposer } from "@/components/workspace/ai-prompt-composer";
 import { DependencyInstallCard } from "@/components/workspace/dependency-install-card";
 import { TaskPlanPanel } from "@/components/workspace/task-plan-panel";
 import { ExecutionEnginePanel } from "@/components/workspace/execution-engine-panel";
+import { DecisionCard } from "@/components/workspace/decision-card";
+import {
+  buildDecisionFollowUpPrompt,
+  type AgentDecisionDTO,
+} from "@/lib/agent/decisions/decision-types";
 import {
   getLiveInstallExecutions,
   getServerLiveInstallExecutions,
@@ -413,6 +418,8 @@ export function AgentPanel({
   const [streamingText, setStreamingText] = useState("");
   const [streamingPlan, setStreamingPlan] =
     useState<ImplementationPlan | null>(null);
+  const [streamingDecision, setStreamingDecision] =
+    useState<AgentDecisionDTO | null>(null);
   const [streamingContext, setStreamingContext] =
     useState<AgentContextSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -755,17 +762,20 @@ export function AgentPanel({
     }
   };
 
-  const handleSend = async () => {
-    const trimmed = input.trim();
+  const handleSend = async (overrideMessage?: string) => {
+    const trimmed = (overrideMessage ?? input).trim();
     if (!trimmed || streaming) return;
 
-    const filesToSend = attachedFiles;
+    const filesToSend = overrideMessage ? [] : attachedFiles;
     setError(null);
-    setInput("");
-    setAttachedFiles([]);
+    if (!overrideMessage) {
+      setInput("");
+      setAttachedFiles([]);
+    }
     setStreaming(true);
     setStreamingText("");
     setStreamingPlan(null);
+    setStreamingDecision(null);
     setStreamingContext(null);
 
     const tempUserMsg: AgentMessageDTO = {
@@ -865,6 +875,8 @@ export function AgentPanel({
             setStreamingText((prev) => prev + event.text);
           } else if (event.type === "plan") {
             setStreamingPlan(event.plan);
+          } else if (event.type === "decision") {
+            setStreamingDecision(event.decision);
           } else if (event.type === "task_plan") {
             setSelectedPlanId(event.taskPlanId);
             setPlanRefreshToken((v) => v + 1);
@@ -874,6 +886,7 @@ export function AgentPanel({
             setMessages((prev) => [...prev, event.assistantMessage]);
             setStreamingText("");
             setStreamingPlan(null);
+            setStreamingDecision(null);
             setStreamingContext(null);
             void loadConversations();
           } else if (event.type === "error") {
@@ -917,16 +930,16 @@ export function AgentPanel({
         </div>
       )}
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#f0eee8] px-4 py-3">
-        <div className="flex min-w-0 items-center font-serif text-[22px] font-normal leading-none tracking-[-0.01em] text-[#111110]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0eee8] px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="flex min-w-0 items-center font-serif text-[20px] font-normal leading-none tracking-[-0.01em] text-[#111110] sm:text-[22px]">
           <span className="truncate">PATCH Agent</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <div className="mr-1 inline-flex rounded-full border border-[#e8e6df] bg-[#faf9f6] p-0.5 text-[11px] font-medium">
+          <div className="mr-0.5 inline-flex shrink-0 rounded-full border border-[#e8e6df] bg-[#faf9f6] p-0.5 text-[11px] font-medium">
             <button
               type="button"
               onClick={() => setPanelTab("chat")}
-              className={`rounded-full px-2.5 py-0.5 transition-colors ${panelTab === "chat"
+              className={`whitespace-nowrap rounded-full px-2 py-0.5 transition-colors sm:px-2.5 ${panelTab === "chat"
                 ? "bg-[#111110] text-[#faf9f6]"
                 : "text-[#5c5b55] hover:text-[#111110]"
                 }`}
@@ -939,7 +952,7 @@ export function AgentPanel({
                 setPanelTab("plans");
                 setPlanRefreshToken((v) => v + 1);
               }}
-              className={`rounded-full px-2.5 py-0.5 transition-colors ${panelTab === "plans"
+              className={`whitespace-nowrap rounded-full px-2 py-0.5 transition-colors sm:px-2.5 ${panelTab === "plans"
                 ? "bg-[#111110] text-[#faf9f6]"
                 : "text-[#5c5b55] hover:text-[#111110]"
                 }`}
@@ -949,7 +962,7 @@ export function AgentPanel({
             <button
               type="button"
               onClick={() => setPanelTab("run")}
-              className={`rounded-full px-2.5 py-0.5 transition-colors ${panelTab === "run"
+              className={`whitespace-nowrap rounded-full px-2 py-0.5 transition-colors sm:px-2.5 ${panelTab === "run"
                 ? "bg-[#111110] text-[#faf9f6]"
                 : "text-[#5c5b55] hover:text-[#111110]"
                 }`}
@@ -1271,6 +1284,34 @@ export function AgentPanel({
                         }}
                       />
                     )}
+                    {msg.role === "assistant" && msg.metadata?.decision && (
+                      <DecisionCard
+                        projectId={project.id}
+                        decision={msg.metadata.decision}
+                        onOpenFile={onOpenFile}
+                        onResolved={(updated, info) => {
+                          setMessages((prev) =>
+                            prev.map((m) =>
+                              m.id === msg.id
+                                ? {
+                                    ...m,
+                                    metadata: {
+                                      ...(m.metadata ?? {}),
+                                      decision: updated,
+                                      decisionId: updated.id,
+                                    },
+                                  }
+                                : m
+                            )
+                          );
+                          if (info?.executionUpdated && updated.executionId) {
+                            setSelectedExecutionId(updated.executionId);
+                          }
+                          const followUp = buildDecisionFollowUpPrompt(updated);
+                          void handleSend(followUp);
+                        }}
+                      />
+                    )}
                     {msg.role === "assistant" && msg.contextSummary && (
                       <ContextFooter
                         summary={msg.contextSummary}
@@ -1300,6 +1341,14 @@ export function AgentPanel({
                     )}
                     {streamingPlan && (
                       <PlanCard plan={streamingPlan} onOpenFile={onOpenFile} />
+                    )}
+                    {streamingDecision && (
+                      <DecisionCard
+                        projectId={project.id}
+                        decision={streamingDecision}
+                        onOpenFile={onOpenFile}
+                        onResolved={(updated) => setStreamingDecision(updated)}
+                      />
                     )}
                     {streamingContext && (
                       <ContextFooter

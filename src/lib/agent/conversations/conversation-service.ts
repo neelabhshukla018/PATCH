@@ -15,6 +15,7 @@ import type {
   AgentMessageRole,
 } from "@/lib/agent/types";
 import { AgentError } from "@/lib/agent/types";
+import { toAgentDecisionDTO } from "@/lib/agent/decisions/decision-service";
 
 const uuidSchema = z.string().uuid();
 
@@ -131,6 +132,11 @@ export async function getProjectConversation(
     include: {
       messages: {
         orderBy: { createdAt: "asc" },
+        include: {
+          decisions: {
+            orderBy: { createdAt: "asc" },
+          },
+        },
       },
     },
   });
@@ -151,21 +157,32 @@ export async function getProjectConversation(
       row.messages.length > 0
         ? row.messages[row.messages.length - 1].content.slice(0, 100)
         : null,
-    messages: row.messages.map((m) => ({
-      id: m.id,
-      conversationId: m.conversationId,
-      role: fromDbRole(m.role),
-      content: m.content,
-      metadata:
+    messages: row.messages.map((m) => {
+      const meta =
         m.metadata && typeof m.metadata === "object"
-          ? (m.metadata as unknown as AgentMessageMetadata)
-          : null,
-      contextSummary:
-        m.contextSummary && typeof m.contextSummary === "object"
-          ? (m.contextSummary as unknown as AgentContextSummary)
-          : null,
-      createdAt: m.createdAt.toISOString(),
-    })),
+          ? ({ ...(m.metadata as unknown as AgentMessageMetadata) } as AgentMessageMetadata)
+          : null;
+      const latestDecision =
+        m.decisions && m.decisions.length > 0
+          ? toAgentDecisionDTO(m.decisions[m.decisions.length - 1])
+          : null;
+      const mergedMeta: AgentMessageMetadata | null = latestDecision
+        ? { ...(meta ?? {}), decision: latestDecision, decisionId: latestDecision.id }
+        : meta;
+
+      return {
+        id: m.id,
+        conversationId: m.conversationId,
+        role: fromDbRole(m.role),
+        content: m.content,
+        metadata: mergedMeta,
+        contextSummary:
+          m.contextSummary && typeof m.contextSummary === "object"
+            ? (m.contextSummary as unknown as AgentContextSummary)
+            : null,
+        createdAt: m.createdAt.toISOString(),
+      };
+    }),
   };
 }
 

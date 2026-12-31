@@ -30,6 +30,7 @@ model User {
   commandExecutions   CommandExecution[]
   previewServers      PreviewServer[]
   agentExecutions     AgentExecution[]
+  agentDecisions      AgentDecision[]
 
   @@map("users")
 }
@@ -158,6 +159,7 @@ model Project {
   commandExecutions  CommandExecution[]
   previewServer      PreviewServer?
   agentExecutions    AgentExecution[]
+  agentDecisions     AgentDecision[]
 
   @@unique([userId, githubRepoId])
   @@index([userId, lastOpenedAt])
@@ -246,6 +248,7 @@ model AgentConversation {
   taskPlans         AgentTaskPlan[]
   commandExecutions CommandExecution[]
   agentExecutions   AgentExecution[]
+  decisions         AgentDecision[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, updatedAt])
@@ -262,6 +265,7 @@ model AgentMessage {
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
 
   conversation AgentConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  decisions    AgentDecision[]
 
   @@index([conversationId, createdAt])
   @@map("agent_messages")
@@ -361,6 +365,7 @@ model AgentTaskPlan {
   fileOperations    FileOperationRecord[]
   commandExecutions CommandExecution[]
   agentExecutions   AgentExecution[]
+  decisions         AgentDecision[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, status])
@@ -659,6 +664,9 @@ model AgentExecution {
   conversationId          String?              @map("conversation_id") @db.Uuid
   planId                  String?              @map("plan_id") @db.Uuid
   planVersion             Int?                 @map("plan_version")
+  idempotencyKey          String?              @unique @map("idempotency_key")
+  isRerun                 Boolean              @default(false) @map("is_rerun")
+  rerunOfExecutionId      String?              @map("rerun_of_execution_id") @db.Uuid
   request                 String
   title                   String               @default("Agent Execution")
   objective               String               @default("")
@@ -692,10 +700,12 @@ model AgentExecution {
   verifications AgentVerification[]
   events        AgentExecutionEvent[]
   approvals     AgentExecutionApproval[]
+  decisions     AgentDecision[]
 
   @@index([userId, projectId, createdAt])
   @@index([projectId, status])
   @@index([planId])
+  @@index([planId, createdAt])
   @@index([conversationId])
   @@map("agent_executions")
 }
@@ -831,8 +841,63 @@ model AgentExecutionApproval {
   execution AgentExecution      @relation(fields: [executionId], references: [id], onDelete: Cascade)
   task      AgentExecutionTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
   toolCall  AgentToolCall?      @relation(fields: [toolCallId], references: [id], onDelete: SetNull)
+  decisions AgentDecision[]
 
   @@index([executionId, decision])
   @@index([taskId])
   @@map("agent_execution_approvals")
+}
+
+enum AgentDecisionType {
+  CHOICE
+  APPROVAL
+}
+
+enum AgentDecisionStatus {
+  PENDING
+  SUBMITTED
+  ACCEPTED
+  REJECTED
+  SKIPPED
+}
+
+model AgentDecision {
+  id                  String              @id @default(uuid()) @db.Uuid
+  userId              String              @map("user_id") @db.Uuid
+  projectId           String              @map("project_id") @db.Uuid
+  conversationId      String              @map("conversation_id") @db.Uuid
+  messageId           String?             @map("message_id") @db.Uuid
+  executionId         String?             @map("execution_id") @db.Uuid
+  executionApprovalId String?             @map("execution_approval_id") @db.Uuid
+  planId              String?             @map("plan_id") @db.Uuid
+  decisionType        AgentDecisionType   @map("decision_type")
+  title               String
+  prompt              String
+  options             Json                @default("[]")
+  affectedFiles       Json                @default("[]") @map("affected_files")
+  command             String?
+  risks               Json                @default("[]")
+  recommendedOptionId String?             @map("recommended_option_id")
+  selectedOptionId    String?             @map("selected_option_id")
+  status              AgentDecisionStatus @default(PENDING)
+  userResponse        String?             @map("user_response")
+  submissionKey       String?             @unique @map("submission_key")
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  submittedAt         DateTime?           @map("submitted_at") @db.Timestamptz
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  user              User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project           Project                 @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  conversation      AgentConversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message           AgentMessage?           @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  execution         AgentExecution?         @relation(fields: [executionId], references: [id], onDelete: SetNull)
+  executionApproval AgentExecutionApproval? @relation(fields: [executionApprovalId], references: [id], onDelete: SetNull)
+  plan              AgentTaskPlan?          @relation(fields: [planId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([messageId])
+  @@index([userId, projectId, status])
+  @@index([executionId])
+  @@index([executionApprovalId])
+  @@map("agent_decisions")
 }

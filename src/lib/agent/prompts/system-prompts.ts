@@ -77,5 +77,15 @@ export function buildAgentSystemInstruction(
     );
   }
 
+  sections.push(
+    "",
+    "INTERACTIVE DECISION FORMAT (WHEN USER INPUT OR APPROVAL IS NEEDED):",
+    "When the user should choose between 2-4 distinct approaches OR explicitly approve a proposed file edit / terminal command, append a single fenced code block labeled ```patch-decision containing valid JSON:",
+    'For alternative selection (choice): { "decisionType": "choice", "title": "...", "prompt": "...", "recommendedOptionId": "opt-2", "options": [{ "id": "opt-1", "label": "...", "description": "...", "tradeOffs": "..." }, { "id": "opt-2", "label": "...", "description": "...", "tradeOffs": "...", "recommended": true }] }',
+    'For explicit approval (approval): { "decisionType": "approval", "title": "...", "prompt": "...", "affectedFiles": ["src/index.ts"], "command": "optional command", "risks": ["..."] }',
+    "- Never assume the user chose an option or approved an action until they submit a decision.",
+    "- Clearly explain trade-offs and why one option may be recommended without forcing the choice."
+  );
+
   return sections.join("\n");
 }

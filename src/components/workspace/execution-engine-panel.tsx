@@ -30,7 +30,9 @@ import type {
   ExecutionEventDTO,
 } from "@/lib/agent/engine/execution-types";
 import {
+  computeProgressDisplayCounts,
   formatActivityMessage,
+  formatExecutionHistoryLabel,
   getExecutionStatusMeta,
   getTaskStatusMeta,
   resolveWorkflowEmptyState,
@@ -112,6 +114,9 @@ export function ExecutionEnginePanel({
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [showActivityLog, setShowActivityLog] = useState(false);
   const [showAdvancedExec, setShowAdvancedExec] = useState(false);
+  const [expandedVerificationIds, setExpandedVerificationIds] = useState<Set<string>>(
+    new Set()
+  );
   const [newRequest, setNewRequest] = useState("");
   const [expandedTaskIds, setExpandedTaskIds] = useState<Set<string>>(
     new Set()
@@ -407,20 +412,25 @@ export function ExecutionEnginePanel({
     }
   };
 
-  const handleStartApprovedPlan = async (planId: string) => {
+  const handleStartApprovedPlan = async (
+    planId: string,
+    options?: { rerun?: boolean; rerunOfExecutionId?: string }
+  ) => {
     const plan = localPlans.find((p) => p.id === planId);
-    if (!plan) return;
-    setActionBusy("start-plan");
+    if (!plan && !options?.rerun) return;
+    setActionBusy(options?.rerun ? "rerun" : "start-plan");
     setError(null);
     setErrorDetails(null);
     try {
       const result = await approveAndRunPlan({
         projectId,
         plan: {
-          id: plan.id,
-          status: plan.status,
-          version: plan.version,
+          id: plan?.id ?? planId,
+          status: plan?.status ?? "approved",
+          version: plan?.version ?? detail?.planVersion ?? 1,
         },
+        rerun: options?.rerun,
+        rerunOfExecutionId: options?.rerunOfExecutionId,
       });
       if (result.ok) {
         setSelectedId(result.execution.id);
@@ -497,11 +507,25 @@ export function ExecutionEnginePanel({
 
   const pendingApprovals =
     detail?.approvals.filter((a) => a.decision === "pending") ?? [];
-  const totalTasks = detail?.taskCounts.total ?? 0;
-  const doneTasks =
-    (detail?.taskCounts.completed ?? 0) + (detail?.taskCounts.skipped ?? 0);
-  const progressPct =
-    totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+  const progressCounts = detail
+    ? computeProgressDisplayCounts(detail.taskCounts)
+    : {
+        total: 0,
+        completed: 0,
+        running: 0,
+        awaitingApproval: 0,
+        waiting: 0,
+        failed: 0,
+        skipped: 0,
+        done: 0,
+        progressPct: 0,
+      };
+  const progressPct = progressCounts.progressPct;
+  const isTerminalExec =
+    detail?.status === "completed" ||
+    detail?.status === "partially_completed" ||
+    detail?.status === "failed" ||
+    detail?.status === "cancelled";
 
   const latestEvent = events.length > 0 ? events[events.length - 1] : null;
   const currentActivity = latestEvent
@@ -538,7 +562,7 @@ export function ExecutionEnginePanel({
           >
             {executions.map((ex) => (
               <option key={ex.id} value={ex.id}>
-                {ex.title} ({getExecutionStatusMeta(ex.status).label})
+                {formatExecutionHistoryLabel(ex)}
               </option>
             ))}
           </select>
@@ -750,12 +774,16 @@ export function ExecutionEnginePanel({
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap justify-between gap-2 text-[12.5px] text-[#4a4942]">
                       <span>
-                        {detail.taskCounts.completed} completed ·{" "}
-                        {detail.taskCounts.running} in progress ·{" "}
-                        {detail.taskCounts.pending +
-                          detail.taskCounts.ready +
-                          detail.taskCounts.blocked}{" "}
-                        waiting · {detail.taskCounts.failed} failed
+                        {progressCounts.completed} completed ·{" "}
+                        {progressCounts.running} in progress ·{" "}
+                        {progressCounts.awaitingApproval > 0
+                          ? `${progressCounts.awaitingApproval} awaiting approval · `
+                          : ""}
+                        {progressCounts.waiting} waiting ·{" "}
+                        {progressCounts.failed} failed
+                        {progressCounts.skipped > 0
+                          ? ` · ${progressCounts.skipped} skipped`
+                          : ""}
                       </span>
                       <span className="font-semibold text-[#111110]">
                         {progressPct}%
@@ -849,6 +877,26 @@ export function ExecutionEnginePanel({
                           Keep Running
                         </button>
                       </div>
+                    )}
+                    {isTerminalExec && detail.planId && (
+                      <button
+                        type="button"
+                        disabled={actionBusy !== null}
+                        onClick={() =>
+                          void handleStartApprovedPlan(detail.planId!, {
+                            rerun: true,
+                            rerunOfExecutionId: detail.id,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e2d9] bg-white px-4 py-2 text-[13px] font-medium text-[#111110] hover:bg-[#f3f2ed] disabled:opacity-50 whitespace-nowrap"
+                      >
+                        {actionBusy === "rerun" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <RotateCcw className="h-3.5 w-3.5" />
+                        )}
+                        Run Again
+                      </button>
                     )}
                     <button
                       type="button"
@@ -1158,10 +1206,74 @@ export function ExecutionEnginePanel({
                   <h5 className="text-[13px] font-semibold text-[#111110]">
                     Verification
                   </h5>
-                  {detail.summary.verifiedFacts.verifications.length === 0 ? (
+                  {detail.verifications.length === 0 &&
+                  detail.summary.verifiedFacts.verifications.length === 0 ? (
                     <p className="text-[13px] text-[#6d6b63]">
-                      No automated checks were recorded.
+                      Not run — no verification commands were executed.
                     </p>
+                  ) : detail.verifications.length > 0 ? (
+                    <div className="space-y-1.5">
+                      {detail.verifications.map((v) => {
+                        const isExpanded = expandedVerificationIds.has(v.id);
+                        const hasOutput = Boolean(v.stdout || v.stderr || v.errorMessage);
+                        return (
+                          <div
+                            key={v.id}
+                            className="rounded-xl border border-[#eceae2] bg-[#faf9f6] px-3 py-2 text-[12.5px]"
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Terminal className="h-3.5 w-3.5 shrink-0 text-[#6d6b63]" />
+                              <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[#111110]">
+                                {v.command === "none" ? v.checkType : v.command}
+                              </span>
+                              {v.exitCode !== null && (
+                                <span className="font-mono text-[11px] text-[#5c5b55]">
+                                  exit {v.exitCode}
+                                </span>
+                              )}
+                              {v.durationMs !== null && (
+                                <span className="font-mono text-[11px] text-[#6d6b63]">
+                                  {v.durationMs}ms
+                                </span>
+                              )}
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[11.5px] font-medium ${VERIFICATION_STATUS_META[v.status].className}`}
+                              >
+                                {VERIFICATION_STATUS_META[v.status].label}
+                              </span>
+                              {hasOutput && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedVerificationIds((prev) => {
+                                      const next = new Set(prev);
+                                      if (next.has(v.id)) next.delete(v.id);
+                                      else next.add(v.id);
+                                      return next;
+                                    })
+                                  }
+                                  className="text-[11px] font-medium text-[#4a4942] underline underline-offset-2"
+                                >
+                                  {isExpanded ? "Hide output" : "Output"}
+                                </button>
+                              )}
+                            </div>
+                            {v.summary && (
+                              <p className="mt-1 text-[11.5px] text-[#5c5b55]">
+                                {v.summary}
+                              </p>
+                            )}
+                            {isExpanded && hasOutput && (
+                              <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-[#141412] p-2.5 font-mono text-[11px] leading-relaxed text-[#eae8e1]">
+                                {[v.stdout, v.stderr || v.errorMessage]
+                                  .filter(Boolean)
+                                  .join("\n")}
+                              </pre>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   ) : (
                     <div className="space-y-1.5">
                       {detail.summary.verifiedFacts.verifications.map((v, i) => (
@@ -1173,6 +1285,16 @@ export function ExecutionEnginePanel({
                           <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[#111110]">
                             {v.command === "none" ? v.checkType : v.command}
                           </span>
+                          {v.exitCode !== null && (
+                            <span className="font-mono text-[11px] text-[#5c5b55]">
+                              exit {v.exitCode}
+                            </span>
+                          )}
+                          {v.durationMs !== null && (
+                            <span className="font-mono text-[11px] text-[#6d6b63]">
+                              {v.durationMs}ms
+                            </span>
+                          )}
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11.5px] font-medium ${VERIFICATION_STATUS_META[v.status].className}`}
                           >

@@ -22,7 +22,8 @@ import {
   DEFAULT_TOOL_TIMEOUT_MS,
   type ToolCallDTO,
 } from "@/lib/agent/engine/execution-types";
-import { toToolCallDTO } from "@/lib/agent/engine/execution-mappers";
+import { toToolCallDTO, toVerificationDTO } from "@/lib/agent/engine/execution-mappers";
+import { getHumanToolLabel } from "@/lib/agent/engine/status-presentation";
 
 const runCommandArgsSchema = z.object({
   command: z.string().trim().min(1).max(128),
@@ -83,6 +84,20 @@ function extractAffectedFiles(args: Record<string, unknown>): string[] {
   if (typeof args.oldPath === "string" && args.oldPath.trim()) files.push(args.oldPath.trim());
   if (typeof args.newPath === "string" && args.newPath.trim()) files.push(args.newPath.trim());
   return files;
+}
+
+function classifyVerificationCheckType(
+  command: string,
+  args: string[]
+): "typecheck" | "lint" | "test" | "build" | "pytest" | null {
+  const cmd = command.toLowerCase();
+  const joined = args.join(" ").toLowerCase();
+  if (cmd === "pytest" || (cmd.startsWith("python") && joined.includes("pytest"))) return "pytest";
+  if (joined.includes("typecheck") || (cmd === "npx" && joined.includes("tsc"))) return "typecheck";
+  if (joined.includes("lint") || cmd === "eslint") return "lint";
+  if (joined.includes("test") || cmd === "vitest" || cmd === "jest") return "test";
+  if (joined.includes("build")) return "build";
+  return null;
 }
 
 /**
@@ -160,6 +175,7 @@ export async function executeAgentToolCall(
             .trim()
         : null;
 
+    const humanLabel = getHumanToolLabel(input.toolName);
     const approval = await prisma.agentExecutionApproval.create({
       data: {
         executionId: input.executionId,
@@ -173,8 +189,12 @@ export async function executeAgentToolCall(
           | "DEPENDENCY_INSTALL"
           | "RECOVERY_RETRY",
         riskCategory: policy.riskCategory,
-        title: `Approve ${input.toolName}`,
-        reason: policy.reason ?? `Tool "${input.toolName}" requires explicit approval.`,
+        title: commandDisplay
+          ? `Approve command: ${commandDisplay}`
+          : `Approve: ${humanLabel}`,
+        reason:
+          policy.reason ??
+          `${humanLabel} requires your explicit approval before continuing.`,
         risks: policy.risks as Prisma.InputJsonValue,
         affectedFiles: extractAffectedFiles(input.rawArgs) as Prisma.InputJsonValue,
         command: commandDisplay,
@@ -190,6 +210,7 @@ export async function executeAgentToolCall(
         approvalId: approval.id,
         toolCallId: row.id,
         toolName: input.toolName,
+        toolLabel: humanLabel,
         kind: approval.kind.toLowerCase(),
         riskCategory: policy.riskCategory,
         reason: approval.reason,
@@ -318,13 +339,74 @@ export async function executeAgentToolCall(
         signal: input.signal,
       });
 
-      let finalExec: unknown = null;
+      let finalExec: Record<string, unknown> | null = null;
       for await (const evt of stream) {
         if (evt.type === "done") {
-          finalExec = evt.execution;
+          finalExec = evt.execution as unknown as Record<string, unknown>;
         }
       }
       result = finalExec;
+
+      // Persist verification record whenever a verification command actually executed
+      const checkType = classifyVerificationCheckType(parsed.command, parsed.args);
+      if (checkType && finalExec) {
+        const execExitCode =
+          typeof finalExec.exitCode === "number" ? finalExec.exitCode : null;
+        const execStatus =
+          typeof finalExec.status === "string" ? finalExec.status : "failed";
+        const execStdout =
+          typeof finalExec.stdout === "string"
+            ? truncateAndScrubOutput(finalExec.stdout, 16_000).value
+            : "";
+        const execStderr =
+          typeof finalExec.stderr === "string"
+            ? truncateAndScrubOutput(finalExec.stderr, 16_000).value
+            : "";
+        const execDuration =
+          typeof finalExec.durationMs === "number"
+            ? finalExec.durationMs
+            : Date.now() - startedAt.getTime();
+        const displayCmd = [parsed.command, ...parsed.args].join(" ").trim();
+        const passed = execStatus === "completed" && execExitCode === 0;
+        const vRow = await prisma.agentVerification.create({
+          data: {
+            executionId: input.executionId,
+            taskId: input.taskId,
+            commandExecutionId: prepared.execution.id,
+            checkType,
+            command: displayCmd,
+            status: passed ? "PASSED" : "FAILED",
+            exitCode: execExitCode,
+            stdout: execStdout,
+            stderr: execStderr,
+            durationMs: execDuration,
+            summary: passed
+              ? `${checkType} passed (exit 0) in ${execDuration}ms.`
+              : `${checkType} failed (exit ${execExitCode ?? "unknown"}).`,
+            errorMessage: passed
+              ? null
+              : typeof finalExec.errorMessage === "string"
+                ? finalExec.errorMessage
+                : execStderr || "Command exited with non-zero status.",
+            startedAt,
+            completedAt: new Date(),
+          },
+        });
+        const vDto = toVerificationDTO(vRow);
+        await emitExecutionEvent({
+          executionId: input.executionId,
+          taskId: input.taskId,
+          type: "verification.completed",
+          payload: {
+            verificationId: vDto.id,
+            checkType: vDto.checkType,
+            command: vDto.command,
+            status: vDto.status,
+            exitCode: vDto.exitCode,
+            durationMs: vDto.durationMs,
+          },
+        });
+      }
     } else {
       const mappedToolName = input.toolName;
       const toolDef = AGENT_FILE_TOOLS[mappedToolName];

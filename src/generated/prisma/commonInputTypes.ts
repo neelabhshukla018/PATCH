@@ -786,6 +786,40 @@ export type EnumAgentApprovalDecisionWithAggregatesFilter<$PrismaModel = never> 
   _max?: Prisma.NestedEnumAgentApprovalDecisionFilter<$PrismaModel>
 }
 
+export type EnumAgentDecisionTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.AgentDecisionType | Prisma.EnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.AgentDecisionType[] | Prisma.ListEnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AgentDecisionType[] | Prisma.ListEnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAgentDecisionTypeFilter<$PrismaModel> | $Enums.AgentDecisionType
+}
+
+export type EnumAgentDecisionStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.AgentDecisionStatus | Prisma.EnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.AgentDecisionStatus[] | Prisma.ListEnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AgentDecisionStatus[] | Prisma.ListEnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAgentDecisionStatusFilter<$PrismaModel> | $Enums.AgentDecisionStatus
+}
+
+export type EnumAgentDecisionTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AgentDecisionType | Prisma.EnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.AgentDecisionType[] | Prisma.ListEnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AgentDecisionType[] | Prisma.ListEnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAgentDecisionTypeWithAggregatesFilter<$PrismaModel> | $Enums.AgentDecisionType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAgentDecisionTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAgentDecisionTypeFilter<$PrismaModel>
+}
+
+export type EnumAgentDecisionStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AgentDecisionStatus | Prisma.EnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.AgentDecisionStatus[] | Prisma.ListEnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AgentDecisionStatus[] | Prisma.ListEnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAgentDecisionStatusWithAggregatesFilter<$PrismaModel> | $Enums.AgentDecisionStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAgentDecisionStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAgentDecisionStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1511,6 +1545,40 @@ export type NestedEnumAgentApprovalDecisionWithAggregatesFilter<$PrismaModel = n
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumAgentApprovalDecisionFilter<$PrismaModel>
   _max?: Prisma.NestedEnumAgentApprovalDecisionFilter<$PrismaModel>
+}
+
+export type NestedEnumAgentDecisionTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.AgentDecisionType | Prisma.EnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.AgentDecisionType[] | Prisma.ListEnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AgentDecisionType[] | Prisma.ListEnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAgentDecisionTypeFilter<$PrismaModel> | $Enums.AgentDecisionType
+}
+
+export type NestedEnumAgentDecisionStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.AgentDecisionStatus | Prisma.EnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.AgentDecisionStatus[] | Prisma.ListEnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AgentDecisionStatus[] | Prisma.ListEnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAgentDecisionStatusFilter<$PrismaModel> | $Enums.AgentDecisionStatus
+}
+
+export type NestedEnumAgentDecisionTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AgentDecisionType | Prisma.EnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.AgentDecisionType[] | Prisma.ListEnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AgentDecisionType[] | Prisma.ListEnumAgentDecisionTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAgentDecisionTypeWithAggregatesFilter<$PrismaModel> | $Enums.AgentDecisionType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAgentDecisionTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAgentDecisionTypeFilter<$PrismaModel>
+}
+
+export type NestedEnumAgentDecisionStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AgentDecisionStatus | Prisma.EnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.AgentDecisionStatus[] | Prisma.ListEnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AgentDecisionStatus[] | Prisma.ListEnumAgentDecisionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAgentDecisionStatusWithAggregatesFilter<$PrismaModel> | $Enums.AgentDecisionStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAgentDecisionStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAgentDecisionStatusFilter<$PrismaModel>
 }
 
 

@@ -262,3 +262,22 @@ export const AgentApprovalDecision = {
 } as const
 
 export type AgentApprovalDecision = (typeof AgentApprovalDecision)[keyof typeof AgentApprovalDecision]
+
+
+export const AgentDecisionType = {
+  CHOICE: 'CHOICE',
+  APPROVAL: 'APPROVAL'
+} as const
+
+export type AgentDecisionType = (typeof AgentDecisionType)[keyof typeof AgentDecisionType]
+
+
+export const AgentDecisionStatus = {
+  PENDING: 'PENDING',
+  SUBMITTED: 'SUBMITTED',
+  ACCEPTED: 'ACCEPTED',
+  REJECTED: 'REJECTED',
+  SKIPPED: 'SKIPPED'
+} as const
+
+export type AgentDecisionStatus = (typeof AgentDecisionStatus)[keyof typeof AgentDecisionStatus]

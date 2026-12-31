@@ -132,3 +132,8 @@ export type AgentExecutionEvent = Prisma.AgentExecutionEventModel
  * 
  */
 export type AgentExecutionApproval = Prisma.AgentExecutionApprovalModel
+/**
+ * Model AgentDecision
+ * 
+ */
+export type AgentDecision = Prisma.AgentDecisionModel

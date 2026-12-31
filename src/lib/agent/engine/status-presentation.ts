@@ -227,13 +227,125 @@ export function getTaskStatusMeta(status: AgentExecutionTaskStatus) {
 }
 
 /**
+ * User-friendly labels for internal tool and event identifiers.
+ * Never expose raw internal identifiers in normal activity messages.
+ */
+export const HUMAN_TOOL_LABELS: Record<string, string> = {
+  read_file: "Reading file",
+  edit_file: "Editing file",
+  write_file: "Creating file",
+  create_file: "Creating file",
+  delete_file: "Deleting file",
+  rename_file: "Renaming file",
+  create_directory: "Creating folder",
+  search_files: "Searching files",
+  read_directory: "Inspecting folder",
+  list_files: "Listing files",
+  inspect_architecture: "Analyzing architecture",
+  read_package_manifest: "Reading project manifest",
+  generate_diff: "Preparing diff",
+  inspect_history: "Reviewing change history",
+  revert_change: "Reverting change",
+  run_command: "Running command",
+  run_verification: "Verifying project",
+  verify_project: "Verifying project",
+  "approval.required": "Approval required",
+  "approval.resolved": "Approval updated",
+};
+
+export function getHumanToolLabel(identifier: string | null | undefined): string {
+  if (!identifier) return "Running step";
+  const mapped = HUMAN_TOOL_LABELS[identifier];
+  if (mapped) return mapped;
+  return identifier
+    .replace(/[._]/g, " ")
+    .replace(/^\w/, (c) => c.toUpperCase());
+}
+
+/**
+ * Formats an execution selector dropdown label so users can clearly
+ * distinguish previous runs of the same plan.
+ */
+export function formatExecutionHistoryLabel(execution: {
+  id: string;
+  status: AgentExecutionStatus;
+  createdAt: string;
+  title?: string;
+  isRerun?: boolean;
+}): string {
+  const statusLabel = getExecutionStatusMeta(execution.status).label;
+  const shortId = execution.id.slice(0, 8);
+  let dateLabel = "";
+  try {
+    const dt = new Date(execution.createdAt);
+    if (!Number.isNaN(dt.getTime())) {
+      dateLabel = new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(dt);
+    }
+  } catch {
+    dateLabel = "";
+  }
+  const titlePart = execution.title?.trim()
+    ? ` · ${execution.title.trim()}${execution.isRerun ? " (Run Again)" : ""}`
+    : execution.isRerun
+      ? " (Run Again)"
+      : "";
+  return [statusLabel, dateLabel, `#${shortId}`].filter(Boolean).join(" · ") + titlePart;
+}
+
+/**
+ * Aggregates task counts into clear user-facing progress counters whose sum
+ * always equals the total task count.
+ */
+export function computeProgressDisplayCounts(taskCounts: {
+  total: number;
+  pending: number;
+  ready: number;
+  running: number;
+  completed: number;
+  failed: number;
+  skipped: number;
+  blocked: number;
+  awaitingApproval: number;
+}) {
+  const completed = taskCounts.completed;
+  const running = taskCounts.running;
+  const awaitingApproval = taskCounts.awaitingApproval;
+  const waiting =
+    taskCounts.pending +
+    taskCounts.ready +
+    taskCounts.blocked;
+  const failed = taskCounts.failed;
+  const skipped = taskCounts.skipped;
+  const accounted = completed + running + awaitingApproval + waiting + failed + skipped;
+  const total = Math.max(taskCounts.total, accounted);
+
+  return {
+    total,
+    completed,
+    running,
+    awaitingApproval,
+    waiting,
+    failed,
+    skipped,
+    done: completed + skipped,
+    progressPct: total > 0 ? Math.round(((completed + skipped) / total) * 100) : 0,
+  };
+}
+
+/**
  * Formats an actual persisted execution event into human-readable activity text.
- * Never fabricates progress beyond what the event payload contains.
+ * Never fabricates progress beyond what the event payload contains and never
+ * exposes raw internal tool identifiers.
  */
 export function formatActivityMessage(evt: ExecutionEventDTO): string {
   const p = evt.payload ?? {};
   const affectedFiles = Array.isArray(p.affectedFiles)
-    ? (p.affectedFiles.filter((f): f is string => typeof f === "string"))
+    ? p.affectedFiles.filter((f): f is string => typeof f === "string")
     : [];
   const primaryFile = affectedFiles[0] ?? null;
 
@@ -264,16 +376,7 @@ export function formatActivityMessage(evt: ExecutionEventDTO): string {
       return `Working on ${String(p.title ?? p.taskKey ?? "task")}`;
     case "task.progress": {
       const toolName = typeof p.toolName === "string" ? p.toolName : "";
-      if (toolName === "read_file") return "Reading project file";
-      if (toolName === "edit_file") return "Updating project file";
-      if (toolName === "create_file") return "Creating new file";
-      if (toolName === "delete_file") return "Deleting file";
-      if (toolName === "search_files") return "Searching project files";
-      if (toolName === "read_directory" || toolName === "list_files")
-        return "Inspecting project structure";
-      if (toolName === "run_command" || toolName === "run_verification")
-        return "Running project checks";
-      return toolName ? `Running ${toolName.replace(/_/g, " ")}` : "Making progress";
+      return toolName ? getHumanToolLabel(toolName) : "Making progress";
     }
     case "task.completed":
       return `Finished ${String(p.title ?? p.taskKey ?? "task")}`;
@@ -284,26 +387,31 @@ export function formatActivityMessage(evt: ExecutionEventDTO): string {
     case "tool.started": {
       const toolName = typeof p.toolName === "string" ? p.toolName : "";
       if (toolName === "read_file" && primaryFile) return `Reading ${primaryFile}`;
-      if (toolName === "edit_file" && primaryFile) return `Updating ${primaryFile}`;
-      if (toolName === "create_file" && primaryFile) return `Creating ${primaryFile}`;
-      if (toolName === "delete_file" && primaryFile) return `Removing ${primaryFile}`;
+      if (toolName === "edit_file" && primaryFile) return `Editing ${primaryFile}`;
+      if ((toolName === "create_file" || toolName === "write_file") && primaryFile)
+        return `Creating ${primaryFile}`;
+      if (toolName === "delete_file" && primaryFile) return `Deleting ${primaryFile}`;
       if (toolName === "rename_file" && affectedFiles.length >= 2)
         return `Renaming ${affectedFiles[0]} to ${affectedFiles[1]}`;
-      if (toolName === "run_command" || toolName === "run_verification")
-        return "Running verification command";
-      return primaryFile ? `Inspecting ${primaryFile}` : `Running ${toolName.replace(/_/g, " ") || "tool"}`;
+      if (toolName === "run_command") return "Running command";
+      if (toolName === "run_verification" || toolName === "verify_project")
+        return "Verifying project";
+      return primaryFile ? `Inspecting ${primaryFile}` : getHumanToolLabel(toolName);
     }
     case "tool.completed": {
       const toolName = typeof p.toolName === "string" ? p.toolName : "";
       if (toolName === "edit_file") return "Saved file updates";
-      if (toolName === "create_file") return "Created file";
+      if (toolName === "create_file" || toolName === "write_file") return "Created file";
       if (toolName === "read_file") return "Finished reading file";
-      return `Completed ${toolName.replace(/_/g, " ") || "step"}`;
+      if (toolName === "run_command") return "Command completed";
+      if (toolName === "run_verification" || toolName === "verify_project")
+        return "Verification finished";
+      return `Finished ${getHumanToolLabel(toolName).toLowerCase()}`;
     }
     case "tool.failed":
       return `Step failed${p.error ? `: ${String(p.error)}` : ""}`;
     case "verification.started":
-      return `Checking changes (${String(p.command ?? "verification")})`;
+      return `Verifying project (${String(p.command ?? "check")})`;
     case "verification.completed": {
       const status = String(p.status ?? "");
       if (status === "passed") return `Verification passed (${String(p.command ?? "check")})`;
@@ -315,12 +423,22 @@ export function formatActivityMessage(evt: ExecutionEventDTO): string {
       return `Fixing an issue (attempt ${String(p.recoveryAttempt ?? 1)})`;
     case "recovery.completed":
       return "Recovered and continuing";
-    case "approval.required":
-      return `Waiting for your approval: ${String(p.toolName ?? "action").replace(/_/g, " ")}`;
+    case "approval.required": {
+      const rawTool = typeof p.toolName === "string" ? p.toolName : "";
+      const cmd = typeof p.command === "string" && p.command.trim() ? p.command.trim() : null;
+      const label = cmd
+        ? `Running command (${cmd})`
+        : rawTool
+          ? getHumanToolLabel(rawTool)
+          : "Requested action";
+      return `Approval required: ${label}`;
+    }
     case "approval.resolved":
       return p.decision === "approved"
         ? "Approval granted"
-        : "Action declined";
+        : p.decision === "skipped"
+          ? "Approval skipped"
+          : "Approval declined";
     default:
       return evt.type.replace(/[._]/g, " ");
   }

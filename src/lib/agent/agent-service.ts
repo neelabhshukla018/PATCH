@@ -15,6 +15,9 @@ import { runAgentReasoning } from "@/lib/agent/reasoning/reasoning-engine";
 import { buildAgentSystemInstruction } from "@/lib/agent/prompts/system-prompts";
 import { extractAndValidateImplementationPlan } from "@/lib/agent/planning/implementation-plan";
 import { createTaskPlanFromImplementation } from "@/lib/agent/planning/task-planner-service";
+import { extractAndValidateAgentDecision } from "@/lib/agent/decisions/decision-types";
+import { createAgentDecision } from "@/lib/agent/decisions/decision-service";
+import { prisma } from "@/lib/prisma";
 import {
   appendAgentMessage,
   createProjectConversation,
@@ -250,13 +253,18 @@ export async function* runAgentChatStream(
     if (chunk.usage) usage = chunk.usage;
   }
 
-  // 13. Validate and ground structured implementation plan if present
+  // 13. Validate and ground structured implementation plan & interactive decision if present
   const knownPaths = collectKnownProjectPaths(
     session.structure.fileTree,
     intelligence?.files
   );
-  const { cleanText, plan, parseWarning } =
+  const { cleanText: textAfterPlan, plan, parseWarning } =
     extractAndValidateImplementationPlan(rawResponseText, knownPaths);
+  const {
+    cleanText,
+    proposal: decisionProposal,
+    parseWarning: decisionWarning,
+  } = extractAndValidateAgentDecision(textAfterPlan);
 
   if (plan) {
     yield { type: "plan", plan };
@@ -269,7 +277,10 @@ export async function* runAgentChatStream(
     title: string;
     taskCount: number;
   } | null = null;
-  const warnings: string[] = parseWarning ? [parseWarning] : [];
+  const warnings: string[] = [
+    ...(parseWarning ? [parseWarning] : []),
+    ...(decisionWarning ? [decisionWarning] : []),
+  ];
 
   if (plan) {
     try {
@@ -306,7 +317,7 @@ export async function* runAgentChatStream(
   }
 
   // 15. Persist assistant message
-  const assistantMessage = await appendAgentMessage({
+  let assistantMessage = await appendAgentMessage({
     conversationId,
     role: "assistant",
     content: cleanText,
@@ -325,6 +336,47 @@ export async function* runAgentChatStream(
     },
     contextSummary: builtContext.summary,
   });
+
+  // 16. Persist interactive decision card linked to this assistant message if proposed
+  if (decisionProposal) {
+    try {
+      const createdDecision = await createAgentDecision({
+        userId: input.userId,
+        projectId: input.projectId,
+        conversationId,
+        messageId: assistantMessage.id,
+        planId: createdTaskPlan?.id ?? null,
+        decisionType: decisionProposal.decisionType,
+        title: decisionProposal.title,
+        prompt: decisionProposal.prompt,
+        options: decisionProposal.options,
+        recommendedOptionId: decisionProposal.recommendedOptionId,
+        affectedFiles: decisionProposal.affectedFiles,
+        command: decisionProposal.command,
+        risks: decisionProposal.risks,
+      });
+      assistantMessage = {
+        ...assistantMessage,
+        metadata: {
+          ...(assistantMessage.metadata ?? {}),
+          decision: createdDecision,
+          decisionId: createdDecision.id,
+        },
+      };
+      await prisma.agentMessage.update({
+        where: { id: assistantMessage.id },
+        data: {
+          metadata: assistantMessage.metadata as object,
+        },
+      });
+      yield { type: "decision", decision: createdDecision };
+    } catch (decErr) {
+      console.error(
+        "[agent-service] Failed to persist interactive decision:",
+        decErr instanceof Error ? decErr.message : "unknown error"
+      );
+    }
+  }
 
   yield {
     type: "done",

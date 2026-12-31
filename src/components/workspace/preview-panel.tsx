@@ -293,10 +293,10 @@ export function PreviewPanel({
       {/* Two-row IDE Preview Toolbar */}
       <div className="flex flex-col border-b border-[#e6e4dd] bg-white">
         {/* Row 1: Status & Address Bar */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#f0eee8] px-3.5 py-2">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0eee8] px-3 py-2 sm:gap-3 sm:px-3.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span
-              className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-[#111110]"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-medium text-[#111110]"
             >
               <span className={`h-2 w-2 rounded-full ${badge.dotClass}`} />
               {badge.label}
@@ -304,8 +304,8 @@ export function PreviewPanel({
 
             {detected?.supported && (
               <>
-                <span className="h-3 w-px shrink-0 bg-[#e3e1da]" aria-hidden="true" />
-                <span className="truncate text-[12px] text-[#6b6961]">
+                <span className="hidden h-3 w-px shrink-0 bg-[#e3e1da] sm:inline-block" aria-hidden="true" />
+                <span className="whitespace-nowrap text-[12px] text-[#6b6961]">
                   {detected.displayName}
                 </span>
               </>

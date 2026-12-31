@@ -419,7 +419,8 @@ export const ModelName = {
   AgentToolCall: 'AgentToolCall',
   AgentVerification: 'AgentVerification',
   AgentExecutionEvent: 'AgentExecutionEvent',
-  AgentExecutionApproval: 'AgentExecutionApproval'
+  AgentExecutionApproval: 'AgentExecutionApproval',
+  AgentDecision: 'AgentDecision'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -435,7 +436,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer" | "agentExecution" | "agentExecutionTask" | "agentToolCall" | "agentVerification" | "agentExecutionEvent" | "agentExecutionApproval"
+    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer" | "agentExecution" | "agentExecutionTask" | "agentToolCall" | "agentVerification" | "agentExecutionEvent" | "agentExecutionApproval" | "agentDecision"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2141,6 +2142,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    AgentDecision: {
+      payload: Prisma.$AgentDecisionPayload<ExtArgs>
+      fields: Prisma.AgentDecisionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AgentDecisionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AgentDecisionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload>
+        }
+        findFirst: {
+          args: Prisma.AgentDecisionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AgentDecisionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload>
+        }
+        findMany: {
+          args: Prisma.AgentDecisionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload>[]
+        }
+        create: {
+          args: Prisma.AgentDecisionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload>
+        }
+        createMany: {
+          args: Prisma.AgentDecisionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AgentDecisionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload>[]
+        }
+        delete: {
+          args: Prisma.AgentDecisionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload>
+        }
+        update: {
+          args: Prisma.AgentDecisionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload>
+        }
+        deleteMany: {
+          args: Prisma.AgentDecisionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AgentDecisionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AgentDecisionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload>[]
+        }
+        upsert: {
+          args: Prisma.AgentDecisionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AgentDecisionPayload>
+        }
+        aggregate: {
+          args: Prisma.AgentDecisionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAgentDecision>
+        }
+        groupBy: {
+          args: Prisma.AgentDecisionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AgentDecisionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AgentDecisionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AgentDecisionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2536,6 +2611,9 @@ export const AgentExecutionScalarFieldEnum = {
   conversationId: 'conversationId',
   planId: 'planId',
   planVersion: 'planVersion',
+  idempotencyKey: 'idempotencyKey',
+  isRerun: 'isRerun',
+  rerunOfExecutionId: 'rerunOfExecutionId',
   request: 'request',
   title: 'title',
   objective: 'objective',
@@ -2673,6 +2751,35 @@ export const AgentExecutionApprovalScalarFieldEnum = {
 } as const
 
 export type AgentExecutionApprovalScalarFieldEnum = (typeof AgentExecutionApprovalScalarFieldEnum)[keyof typeof AgentExecutionApprovalScalarFieldEnum]
+
+
+export const AgentDecisionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  conversationId: 'conversationId',
+  messageId: 'messageId',
+  executionId: 'executionId',
+  executionApprovalId: 'executionApprovalId',
+  planId: 'planId',
+  decisionType: 'decisionType',
+  title: 'title',
+  prompt: 'prompt',
+  options: 'options',
+  affectedFiles: 'affectedFiles',
+  command: 'command',
+  risks: 'risks',
+  recommendedOptionId: 'recommendedOptionId',
+  selectedOptionId: 'selectedOptionId',
+  status: 'status',
+  userResponse: 'userResponse',
+  submissionKey: 'submissionKey',
+  createdAt: 'createdAt',
+  submittedAt: 'submittedAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentDecisionScalarFieldEnum = (typeof AgentDecisionScalarFieldEnum)[keyof typeof AgentDecisionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -3115,6 +3222,34 @@ export type ListEnumAgentApprovalDecisionFieldRefInput<$PrismaModel> = FieldRefI
 
 
 /**
+ * Reference to a field of type 'AgentDecisionType'
+ */
+export type EnumAgentDecisionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentDecisionType'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentDecisionType[]'
+ */
+export type ListEnumAgentDecisionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentDecisionType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentDecisionStatus'
+ */
+export type EnumAgentDecisionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentDecisionStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'AgentDecisionStatus[]'
+ */
+export type ListEnumAgentDecisionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AgentDecisionStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -3301,6 +3436,7 @@ export type GlobalOmitConfig = {
   agentVerification?: Prisma.AgentVerificationOmit
   agentExecutionEvent?: Prisma.AgentExecutionEventOmit
   agentExecutionApproval?: Prisma.AgentExecutionApprovalOmit
+  agentDecision?: Prisma.AgentDecisionOmit
 }
 
 /* Types for Logging */

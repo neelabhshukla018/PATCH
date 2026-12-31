@@ -358,7 +358,24 @@ async function runTaskWithVerificationAndRecovery(params: {
             .join("\n---\n");
         }
       } else {
-        verificationStatus = "not_available";
+        // Check if this task already ran a verification command directly
+        const existingVerifications = await prisma.agentVerification.findMany({
+          where: { executionId: execution.id, taskId: task.id },
+          select: { status: true, command: true, exitCode: true, stdout: true, stderr: true },
+        });
+        if (existingVerifications.some((v) => v.status === "FAILED")) {
+          verificationStatus = "failed";
+          verificationFailureOutput = existingVerifications
+            .filter((v) => v.status === "FAILED")
+            .map((v) => `${v.command} (exit ${v.exitCode}):\n${v.stderr || v.stdout}`)
+            .join("\n---\n");
+        } else if (existingVerifications.some((v) => v.status === "PASSED")) {
+          verificationStatus = "passed";
+        } else if (existingVerifications.some((v) => v.status === "SKIPPED")) {
+          verificationStatus = "skipped";
+        } else {
+          verificationStatus = "not_available";
+        }
       }
     }
 

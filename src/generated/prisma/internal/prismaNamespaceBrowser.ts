@@ -73,7 +73,8 @@ export const ModelName = {
   AgentToolCall: 'AgentToolCall',
   AgentVerification: 'AgentVerification',
   AgentExecutionEvent: 'AgentExecutionEvent',
-  AgentExecutionApproval: 'AgentExecutionApproval'
+  AgentExecutionApproval: 'AgentExecutionApproval',
+  AgentDecision: 'AgentDecision'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -448,6 +449,9 @@ export const AgentExecutionScalarFieldEnum = {
   conversationId: 'conversationId',
   planId: 'planId',
   planVersion: 'planVersion',
+  idempotencyKey: 'idempotencyKey',
+  isRerun: 'isRerun',
+  rerunOfExecutionId: 'rerunOfExecutionId',
   request: 'request',
   title: 'title',
   objective: 'objective',
@@ -585,6 +589,35 @@ export const AgentExecutionApprovalScalarFieldEnum = {
 } as const
 
 export type AgentExecutionApprovalScalarFieldEnum = (typeof AgentExecutionApprovalScalarFieldEnum)[keyof typeof AgentExecutionApprovalScalarFieldEnum]
+
+
+export const AgentDecisionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  conversationId: 'conversationId',
+  messageId: 'messageId',
+  executionId: 'executionId',
+  executionApprovalId: 'executionApprovalId',
+  planId: 'planId',
+  decisionType: 'decisionType',
+  title: 'title',
+  prompt: 'prompt',
+  options: 'options',
+  affectedFiles: 'affectedFiles',
+  command: 'command',
+  risks: 'risks',
+  recommendedOptionId: 'recommendedOptionId',
+  selectedOptionId: 'selectedOptionId',
+  status: 'status',
+  userResponse: 'userResponse',
+  submissionKey: 'submissionKey',
+  createdAt: 'createdAt',
+  submittedAt: 'submittedAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentDecisionScalarFieldEnum = (typeof AgentDecisionScalarFieldEnum)[keyof typeof AgentDecisionScalarFieldEnum]
 
 
 export const SortOrder = {

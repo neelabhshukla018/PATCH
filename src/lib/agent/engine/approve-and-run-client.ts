@@ -4,6 +4,8 @@ import type { AgentTaskPlanDetailDTO } from "@/lib/agent/planning/task-types";
 export interface ApproveAndRunParams {
   projectId: string;
   plan: Pick<AgentTaskPlanDetailDTO, "id" | "status" | "version">;
+  rerun?: boolean;
+  rerunOfExecutionId?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -87,6 +89,10 @@ async function executeApproveAndRun(
       body: JSON.stringify({
         planId: params.plan.id,
         autoStartAfterApproval: true,
+        ...(params.rerun ? { rerun: true } : {}),
+        ...(params.rerunOfExecutionId
+          ? { rerunOfExecutionId: params.rerunOfExecutionId }
+          : {}),
       }),
     });
   } catch (err) {
@@ -102,6 +108,7 @@ async function executeApproveAndRun(
   const createData = (await createRes.json().catch(() => null)) as {
     execution?: AgentExecutionDetailDTO;
     started?: boolean;
+    deduplicated?: boolean;
     startError?: string;
     error?: string;
     code?: string;
@@ -160,7 +167,7 @@ async function executeApproveAndRun(
     ok: true,
     plan: approvedPlan,
     execution: createData.execution,
-    reusedExisting: false,
+    reusedExisting: Boolean(createData.deduplicated),
     started: Boolean(createData.started),
     startError: createData.startError ?? null,
   };

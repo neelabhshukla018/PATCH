@@ -109,7 +109,7 @@ test("Activity messages are derived strictly from real execution events", () => 
       payload: { toolName: "edit_file", affectedFiles: ["src/index.ts"] },
       createdAt: new Date().toISOString(),
     }),
-    "Updating src/index.ts"
+    "Editing src/index.ts"
   );
   assert.equal(
     formatActivityMessage({
