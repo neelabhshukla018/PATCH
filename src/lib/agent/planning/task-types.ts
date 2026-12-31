@@ -3,6 +3,7 @@ import type {
   RiskLevel,
 } from "@/lib/agent/types";
 import type { ProjectSource } from "@/lib/projects/types";
+import type { AdvancedEngineeringPlan } from "@/lib/agent/planning/engineering-plan-types";
 
 export type TaskCategory =
   | "frontend"
@@ -56,6 +57,7 @@ export interface TaskSourceContext {
   readOnlyNotice: string;
   capabilityNotes: string[];
   requiresReconnect?: boolean;
+  engineeringPlan?: AdvancedEngineeringPlan | null;
 }
 
 export interface PlannedTaskInput {
@@ -136,6 +138,12 @@ export interface TaskDependencyGraphResult {
   cycles: string[][];
   /** Human-readable validation errors. */
   errors: string[];
+  /** Longest complexity-weighted dependency chain (Stage 10.2). */
+  criticalPath?: string[];
+  /** Sum of complexity weights along the critical path (Stage 10.2). */
+  criticalPathWeight?: number;
+  /** Human-readable explanation per task ID (Stage 10.2). */
+  dependencyExplanations?: Record<string, string>;
 }
 
 export interface TaskValidationResult {
@@ -179,6 +187,7 @@ export interface AgentTaskPlanDetailDTO extends AgentTaskPlanSummaryDTO {
   tasks: AgentTaskDTO[];
   revisions: TaskPlanRevisionDTO[];
   dependencyGraph: TaskDependencyGraphResult;
+  engineeringPlan?: AdvancedEngineeringPlan | null;
 }
 
 export const STAGE4_READ_ONLY_NOTICE =

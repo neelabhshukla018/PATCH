@@ -9,6 +9,123 @@ export interface DependencyNodeInput {
   dependencies: string[];
   status?: TaskStatus;
   executionOrder?: number;
+  complexity?: string;
+}
+
+const COMPLEXITY_WEIGHT: Record<string, number> = {
+  small: 1,
+  medium: 2,
+  large: 4,
+  extra_large: 6,
+  unknown: 2,
+};
+
+/**
+ * Computes the longest weighted dependency chain (critical path) across a valid DAG.
+ * Returns empty path when the graph has cycles or no nodes.
+ */
+export function computeCriticalPath(
+  tasks: DependencyNodeInput[],
+  graph: Pick<TaskDependencyGraphResult, "valid" | "executionOrder" | "dependents">
+): { path: string[]; totalWeight: number; explanation: string } {
+  if (!graph.valid || tasks.length === 0 || graph.executionOrder.length === 0) {
+    return {
+      path: [],
+      totalWeight: 0,
+      explanation: graph.valid
+        ? "No tasks available to compute a critical path."
+        : "Critical path cannot be computed because the dependency graph is invalid.",
+    };
+  }
+
+  const nodeMap = new Map<string, DependencyNodeInput>();
+  for (const t of tasks) nodeMap.set(t.id, t);
+
+  const dist = new Map<string, number>();
+  const prev = new Map<string, string | null>();
+
+  for (const id of graph.executionOrder) {
+    const task = nodeMap.get(id);
+    const weight =
+      task?.status === "skipped"
+        ? 0
+        : COMPLEXITY_WEIGHT[task?.complexity ?? "medium"] ?? 2;
+
+    let bestDepWeight = 0;
+    let bestDep: string | null = null;
+    for (const depId of task?.dependencies ?? []) {
+      const depDist = dist.get(depId);
+      if (depDist !== undefined && depDist > bestDepWeight) {
+        bestDepWeight = depDist;
+        bestDep = depId;
+      }
+    }
+
+    dist.set(id, bestDepWeight + weight);
+    prev.set(id, bestDep);
+  }
+
+  let endId: string | null = null;
+  let maxDist = -1;
+  for (const id of graph.executionOrder) {
+    const d = dist.get(id) ?? 0;
+    if (d > maxDist) {
+      maxDist = d;
+      endId = id;
+    }
+  }
+
+  const path: string[] = [];
+  let cursor = endId;
+  while (cursor) {
+    path.unshift(cursor);
+    cursor = prev.get(cursor) ?? null;
+  }
+
+  const explanation =
+    path.length > 0
+      ? `Longest dependency chain spans ${path.length} task(s) (complexity weight ${Math.max(0, maxDist)}): ${path.join(" -> ")}.`
+      : "No critical path identified.";
+
+  return { path, totalWeight: Math.max(0, maxDist), explanation };
+}
+
+/**
+ * Generates human-readable dependency explanations for every task node.
+ */
+export function buildDependencyExplanations(
+  tasks: DependencyNodeInput[],
+  graph: Pick<TaskDependencyGraphResult, "dependents" | "missingDependencies">
+): Record<string, string> {
+  const explanations: Record<string, string> = {};
+  const idSet = new Set(tasks.map((t) => t.id));
+
+  for (const task of tasks) {
+    const validDeps = task.dependencies.filter((d) => idSet.has(d) && d !== task.id);
+    const missingDeps = graph.missingDependencies[task.id] ?? [];
+    const downstream = graph.dependents[task.id] ?? [];
+    const parts: string[] = [];
+
+    if (validDeps.length > 0) {
+      parts.push(`Waits on ${validDeps.join(", ")}`);
+    } else {
+      parts.push("Has no upstream dependencies (can start immediately)");
+    }
+
+    if (missingDeps.length > 0) {
+      parts.push(`references missing task(s): ${missingDeps.join(", ")}`);
+    }
+
+    if (downstream.length > 0) {
+      parts.push(`unblocks ${downstream.join(", ")}`);
+    } else {
+      parts.push("does not block any other task");
+    }
+
+    explanations[task.id] = `${parts.join("; ")}.`;
+  }
+
+  return explanations;
 }
 
 /**
@@ -183,7 +300,7 @@ export function resolveTaskDependencies(
     }
   }
 
-  return {
+  const baseGraph: TaskDependencyGraphResult = {
     valid: errors.length === 0,
     executionOrder,
     levels,
@@ -194,6 +311,16 @@ export function resolveTaskDependencies(
     missingDependencies,
     cycles,
     errors,
+  };
+
+  const critical = computeCriticalPath(tasks, baseGraph);
+  const dependencyExplanations = buildDependencyExplanations(tasks, baseGraph);
+
+  return {
+    ...baseGraph,
+    criticalPath: critical.path,
+    criticalPathWeight: critical.totalWeight,
+    dependencyExplanations,
   };
 }
 

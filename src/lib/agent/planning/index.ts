@@ -41,3 +41,18 @@ export {
   rejectProjectTaskPlan,
   reviseProjectTaskPlan,
 } from "@/lib/agent/planning/approval-service";
+export * from "@/lib/agent/planning/engineering-plan-types";
+export {
+  extractRequirements,
+  generateAdvancedEngineeringPlan,
+  validateEngineeringPlan,
+  type GenerateAdvancedEngineeringPlanInput,
+} from "@/lib/agent/planning/engineering-planner";
+export {
+  createAdvancedEngineeringPlanForProject,
+  type CreateAdvancedEngineeringPlanInput,
+} from "@/lib/agent/planning/engineering-plan-service";
+export {
+  buildDependencyExplanations,
+  computeCriticalPath,
+} from "@/lib/agent/planning/dependency-resolver";

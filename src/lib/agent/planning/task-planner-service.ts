@@ -207,6 +207,11 @@ export function toPlanDetailDTO(row: PlanWithTasks): AgentTaskPlanDetailDTO {
     }))
   );
 
+  const parsedSourceContext =
+    row.sourceContext && typeof row.sourceContext === "object"
+      ? (row.sourceContext as unknown as TaskSourceContext)
+      : null;
+
   return {
     ...toPlanSummaryDTO(row),
     sourceImplementationPlan:
@@ -216,16 +221,14 @@ export function toPlanDetailDTO(row: PlanWithTasks): AgentTaskPlanDetailDTO {
     risks: asStringArray(row.risks),
     missingInformation: asStringArray(row.missingInformation),
     validationWarnings: asStringArray(row.validationWarnings),
-    sourceContext:
-      row.sourceContext && typeof row.sourceContext === "object"
-        ? (row.sourceContext as unknown as TaskSourceContext)
-        : null,
+    sourceContext: parsedSourceContext,
     approvedByUserId: row.approvedByUserId,
     tasks,
     revisions: (row.revisions ?? [])
       .sort((a, b) => b.version - a.version || b.createdAt.getTime() - a.createdAt.getTime())
       .map(toRevisionDTO),
     dependencyGraph,
+    engineeringPlan: parsedSourceContext?.engineeringPlan ?? null,
   };
 }
 

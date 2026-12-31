@@ -23,9 +23,11 @@ import {
   RotateCcw,
   ShieldCheck,
   SkipForward,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
+import { EngineeringPlanSections } from "@/components/workspace/engineering-plan-sections";
 import { approveAndRunPlan } from "@/lib/agent/engine/approve-and-run-client";
 import type { AgentExecutionDetailDTO } from "@/lib/agent/engine/execution-types";
 import {
@@ -150,7 +152,12 @@ export function TaskPlanPanel({
   const [showErrorDetails, setShowErrorDetails] = useState(false);
   const [showAdvancedPlan, setShowAdvancedPlan] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [subTab, setSubTab] = useState<"tasks" | "deps" | "history">("tasks");
+  const [subTab, setSubTab] = useState<
+    "engineering" | "tasks" | "deps" | "history"
+  >("tasks");
+  const [showEngPlanner, setShowEngPlanner] = useState(false);
+  const [engRequest, setEngRequest] = useState("");
+  const [generatingEngPlan, setGeneratingEngPlan] = useState(false);
   const [expandedTaskKeys, setExpandedTaskKeys] = useState<Set<string>>(
     new Set()
   );
@@ -491,6 +498,43 @@ export function TaskPlanPanel({
     }
   };
 
+  const handleGenerateEngineeringPlan = async () => {
+    const trimmed = engRequest.trim();
+    if (trimmed.length < 3 || generatingEngPlan) return;
+    setGeneratingEngPlan(true);
+    setError(null);
+    setErrorDetails(null);
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/agent/plans/engineering`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ request: trimmed, persist: true }),
+        }
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error || "Unable to generate engineering plan.");
+        return;
+      }
+      if (data?.plan) {
+        await loadPlans();
+        setActivePlanId(data.plan.id);
+        setActivePlan(data.plan);
+        onPlanUpdated?.(data.plan);
+        setSubTab("engineering");
+        setShowEngPlanner(false);
+        setEngRequest("");
+        flashNotice("Stage 10.2 engineering plan generated (read-only).");
+      }
+    } catch {
+      setError("Network error while generating engineering plan.");
+    } finally {
+      setGeneratingEngPlan(false);
+    }
+  };
+
   const handleAddTask = async () => {
     if (!newTaskDraft.title.trim() || !newTaskDraft.description.trim()) {
       setError("Please enter both a task title and description.");
@@ -582,7 +626,7 @@ export function TaskPlanPanel({
 
   return (
     <div className="patch-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 text-[14px]">
-      {/* Plan selector */}
+      {/* Plan selector + Stage 10.2 Engineering Planner trigger */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <select
           aria-label="Select task plan"
@@ -604,7 +648,52 @@ export function TaskPlanPanel({
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          onClick={() => setShowEngPlanner((v) => !v)}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#e8e6df] bg-white px-3 py-2 text-[12px] font-medium text-[#111110] transition-colors hover:bg-[#f3f2ed]"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          New Engineering Plan
+        </button>
       </div>
+
+      {showEngPlanner && (
+        <div className="mb-3 space-y-2 rounded-2xl border border-[#e4e2da] bg-[#faf9f6] p-3">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-[#8b8980]">
+            Stage 10.2 Engineering Planner (Read-Only)
+          </div>
+          <textarea
+            rows={2}
+            value={engRequest}
+            onChange={(e) => setEngRequest(e.target.value)}
+            placeholder="Describe the change (e.g. Add authentication middleware to /api/status, protect the route, and add tests for missing, malformed, expired and valid tokens)..."
+            className="w-full rounded-xl border border-[#e8e6df] bg-white px-3 py-2 text-[12.5px] text-[#111110] placeholder:text-[#8b8980] focus:border-[#111110] focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={generatingEngPlan || engRequest.trim().length < 3}
+              onClick={() => void handleGenerateEngineeringPlan()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#111110] px-3.5 py-1.5 text-[11.5px] font-medium text-[#faf9f6] disabled:opacity-40"
+            >
+              {generatingEngPlan ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
+              {generatingEngPlan ? "Analyzing & Planning..." : "Generate Plan"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowEngPlanner(false)}
+              className="rounded-full border border-[#e8e6df] bg-white px-3 py-1.5 text-[11.5px] text-[#5c5b55]"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div
@@ -935,14 +1024,23 @@ export function TaskPlanPanel({
           </div>
 
           {/* Sub-tabs */}
-          <div className="flex items-center justify-between gap-2 border-b border-[#eceae2] pb-2">
-            <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eceae2] pb-2">
+            <div className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { id: "tasks", label: `Tasks (${activePlan.tasks.length})`, icon: ListChecks },
-                  { id: "deps", label: "Dependencies", icon: GitBranch },
-                  { id: "history", label: `History (${activePlan.revisions.length})`, icon: History },
-                ] as const
+                  ...(activePlan.engineeringPlan
+                    ? [
+                        {
+                          id: "engineering" as const,
+                          label: "Engineering",
+                          icon: Sparkles,
+                        },
+                      ]
+                    : []),
+                  { id: "tasks" as const, label: `Tasks (${activePlan.tasks.length})`, icon: ListChecks },
+                  { id: "deps" as const, label: "Dependencies", icon: GitBranch },
+                  { id: "history" as const, label: `History (${activePlan.revisions.length})`, icon: History },
+                ]
               ).map((t) => {
                 const Icon = t.icon;
                 return (
@@ -973,6 +1071,14 @@ export function TaskPlanPanel({
               </button>
             )}
           </div>
+
+          {/* Stage 10.2 Engineering Plan Overview */}
+          {subTab === "engineering" && activePlan.engineeringPlan && (
+            <EngineeringPlanSections
+              plan={activePlan.engineeringPlan}
+              onOpenFile={onOpenFile}
+            />
+          )}
 
           {/* Add task form */}
           {showAddTask && canEdit && subTab === "tasks" && (
@@ -1463,6 +1569,18 @@ export function TaskPlanPanel({
                 </span>
               </div>
 
+              {activePlan.dependencyGraph.criticalPath &&
+                activePlan.dependencyGraph.criticalPath.length > 0 && (
+                  <div className="rounded-xl border border-[#e4e2da] bg-[#faf9f6] px-3 py-2 font-mono text-[10.5px] text-[#3b3a36]">
+                    <span className="font-semibold text-[#111110]">
+                      Critical path:{" "}
+                    </span>
+                    <span className="break-all">
+                      {activePlan.dependencyGraph.criticalPath.join(" → ")}
+                    </span>
+                  </div>
+                )}
+
               {activePlan.dependencyGraph.levels.map((levelKeys, levelIdx) => (
                 <div
                   key={levelIdx}
@@ -1503,6 +1621,16 @@ export function TaskPlanPanel({
                           {task.dependencies.length > 0 && (
                             <div className="mt-1 font-mono text-[10px] text-[#8b8980]">
                               ← requires {task.dependencies.join(", ")}
+                            </div>
+                          )}
+                          {activePlan.dependencyGraph.dependencyExplanations?.[
+                            task.taskKey
+                          ] && (
+                            <div className="mt-0.5 text-[10.5px] text-[#6d6c66]">
+                              {
+                                activePlan.dependencyGraph
+                                  .dependencyExplanations[task.taskKey]
+                              }
                             </div>
                           )}
                         </div>
