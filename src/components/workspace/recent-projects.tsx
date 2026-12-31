@@ -11,6 +11,7 @@ interface RecentProjectsProps {
   error?: string | null;
   deletingId?: string | null;
   onRetry?: () => void;
+  onEdit?: (project: ProjectDTO) => void;
   onDelete?: (projectId: string) => void;
 }
 
@@ -20,6 +21,7 @@ export function RecentProjects({
   error = null,
   deletingId = null,
   onRetry,
+  onEdit,
   onDelete,
 }: RecentProjectsProps) {
   return (
@@ -77,6 +79,7 @@ export function RecentProjects({
             <ProjectCard
               key={project.id}
               project={project}
+              onEdit={onEdit}
               onDelete={onDelete}
               deleting={deletingId === project.id}
             />

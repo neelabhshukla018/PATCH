@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Folder,
   GitBranch,
+  PencilLine,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import type { ProjectDTO, ProjectSourceType } from "@/lib/project-types";
 interface ProjectCardProps {
   project: ProjectDTO;
   index?: number;
+  onEdit?: (project: ProjectDTO) => void;
   onDelete?: (projectId: string) => void;
   deleting?: boolean;
 }
@@ -126,6 +128,7 @@ function buildFolderSheets(project: ProjectDTO): GlassFolderSheet[] {
 export function ProjectCard({
   project,
   index = 0,
+  onEdit,
   onDelete,
   deleting,
 }: ProjectCardProps) {
@@ -163,17 +166,32 @@ export function ProjectCard({
             {project.name}
           </Link>
 
-          {onDelete && (
-            <button
-              type="button"
-              onClick={() => onDelete(project.id)}
-              disabled={deleting}
-              aria-label={`Remove ${project.name}`}
-              title="Remove project from PATCH"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#111110]/10 bg-white/60 text-[#5c5b55] transition-all duration-200 hover:border-[#f0c6c3] hover:bg-[#fbeceb] hover:text-[#8f2d27] disabled:opacity-40"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
+          {(onEdit || onDelete) && (
+            <div className="flex shrink-0 items-center gap-1.5">
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={() => onEdit(project)}
+                  aria-label={`Edit ${project.name}`}
+                  title="Rename or edit description"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#111110]/10 bg-white/60 text-[#5c5b55] transition-all duration-200 hover:border-[#111110]/30 hover:bg-white hover:text-[#111110]"
+                >
+                  <PencilLine className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(project.id)}
+                  disabled={deleting}
+                  aria-label={`Remove ${project.name}`}
+                  title="Remove project from PATCH"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#111110]/10 bg-white/60 text-[#5c5b55] transition-all duration-200 hover:border-[#f0c6c3] hover:bg-[#fbeceb] hover:text-[#8f2d27] disabled:opacity-40"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           )}
         </div>
 

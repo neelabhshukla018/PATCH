@@ -9,6 +9,7 @@ import { WelcomeSection } from "@/components/workspace/welcome-section";
 import { ProjectSourceCard } from "@/components/workspace/project-source-card";
 import { RecentProjects } from "@/components/workspace/recent-projects";
 import { CreateProjectDialog } from "@/components/workspace/create-project-dialog";
+import { EditProjectDialog } from "@/components/workspace/edit-project-dialog";
 import { LocalProjectPicker } from "@/components/workspace/local-project-picker";
 import { GitHubConnect } from "@/components/workspace/github-connect";
 import { Footer } from "@/components/layout/footer";
@@ -56,6 +57,7 @@ export function WorkspaceDashboard({
   const [githubOpen, setGithubOpen] = useState(Boolean(githubCallbackStatus));
   const [localOpen, setLocalOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<ProjectDTO | null>(null);
 
   const displayName = user.name || user.email.split("@")[0];
   const isReturningUser = projects.length > 0;
@@ -104,6 +106,19 @@ export function WorkspaceDashboard({
     if (navigate) {
       router.push(`/workspace/${project.id}`);
     }
+  };
+
+  const handleProjectUpdated = (updated: ProjectDTO) => {
+    setProjects((prev) =>
+      prev.map((project) => (project.id === updated.id ? updated : project))
+    );
+    setEditingProject(null);
+    addToast({
+      title: "Project updated",
+      message: `${updated.name} details have been saved.`,
+      type: "success",
+      duration: 3000,
+    });
   };
 
   const handleDeleteProject = async (projectId: string) => {
@@ -210,6 +225,7 @@ export function WorkspaceDashboard({
               error={projectsError}
               deletingId={deletingId}
               onRetry={() => void refreshProjects()}
+              onEdit={(project) => setEditingProject(project)}
               onDelete={(id) => void handleDeleteProject(id)}
             />
           </>
@@ -292,6 +308,12 @@ export function WorkspaceDashboard({
           setCreateOpen(false);
           handleProjectAdded(project, true);
         }}
+      />
+
+      <EditProjectDialog
+        project={editingProject}
+        onClose={() => setEditingProject(null)}
+        onUpdated={handleProjectUpdated}
       />
     </div>
   );
