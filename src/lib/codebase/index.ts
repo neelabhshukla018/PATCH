@@ -9,4 +9,6 @@ export * from "@/lib/codebase/entry-point-analyzer";
 export * from "@/lib/codebase/architecture-analyzer";
 export * from "@/lib/codebase/project-summarizer";
 export * from "@/lib/codebase/scanner-cache";
+export * from "@/lib/codebase/symbol-analyzer";
+export * from "@/lib/codebase/relationship-graph";
 export * from "@/lib/codebase/scanner";

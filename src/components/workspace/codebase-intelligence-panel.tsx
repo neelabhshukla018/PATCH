@@ -17,6 +17,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { LanguageIcon } from "@/components/workspace/file-icons";
+import { IntelligenceExplorerSections } from "@/components/workspace/intelligence-explorer-sections";
 import { scanLocalProjectInBrowser } from "@/lib/codebase/local-browser-scanner";
 import type {
   ProjectIntelligence,
@@ -554,6 +555,13 @@ export function CodebaseIntelligencePanel({
               </div>
             </div>
           )}
+
+          {/* Stage 9.1 Interactive Explorer: Search, Symbols, Impact, Testing & Env Names */}
+          <IntelligenceExplorerSections
+            projectId={project.id}
+            intelligence={intelligence}
+            onOpenFile={onOpenFile}
+          />
 
           {/* Warnings & Limitations */}
           {(intelligence.warnings.length > 0 ||

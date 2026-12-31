@@ -11,6 +11,10 @@ import { analyzeFrameworksAndTechnologies } from "@/lib/codebase/framework-analy
 import { analyzeImports } from "@/lib/codebase/import-analyzer";
 import { analyzeEntryPoints } from "@/lib/codebase/entry-point-analyzer";
 import { analyzeArchitecture } from "@/lib/codebase/architecture-analyzer";
+import {
+  analyzeSymbolsAndEnv,
+  analyzeTestingInfrastructure,
+} from "@/lib/codebase/symbol-analyzer";
 import { buildProjectSummary } from "@/lib/codebase/project-summarizer";
 import { computeSnapshotHash } from "@/lib/codebase/scanner-cache";
 import {
@@ -229,6 +233,14 @@ export async function runCodebaseScan(
   await input.onStage?.("Detecting entry points and architecture");
 
   const entryPointAnalysis = analyzeEntryPoints(files, contents);
+  const { symbolIndex, envVariableNames } = analyzeSymbolsAndEnv(
+    files,
+    contents
+  );
+  const testingInfrastructure = analyzeTestingInfrastructure(
+    files,
+    dependencies
+  );
   const architecture = analyzeArchitecture({
     files,
     technologies,
@@ -323,5 +335,8 @@ export async function runCodebaseScan(
     limitations,
     completeness,
     contentHash,
+    symbolIndex,
+    envVariableNames,
+    testingInfrastructure,
   };
 }

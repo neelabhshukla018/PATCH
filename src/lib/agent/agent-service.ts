@@ -10,6 +10,11 @@ import { getLatestProjectIntelligence } from "@/lib/codebase/scan-service";
 import { createAgentFileReader } from "@/lib/agent/context/source-context-adapters";
 import { searchProjectFiles } from "@/lib/agent/retrieval/code-search";
 import { buildBudgetedProjectContext } from "@/lib/agent/context/context-budget";
+import { buildMultiLayerContextBundle } from "@/lib/agent/intelligence/context-engine";
+import {
+  formatImpactSummaryForPrompt,
+  runImpactAnalysis,
+} from "@/lib/agent/intelligence/impact-analyzer";
 import { classifyUserIntent } from "@/lib/agent/reasoning/intent-classifier";
 import { runAgentReasoning } from "@/lib/agent/reasoning/reasoning-engine";
 import { buildAgentSystemInstruction } from "@/lib/agent/prompts/system-prompts";
@@ -185,6 +190,117 @@ export async function* runAgentChatStream(
     contextSummary: builtContext.summary,
   });
 
+  // 9b. Stage 9.2 Multi-layer context (freshness, conversation decisions, active plan/execution)
+  const [recentFileOps, recentDecisions, activePlan, activeExec] = await Promise.all([
+    prisma.fileOperationRecord.findMany({
+      where: { userId: input.userId, projectId: input.projectId },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { path: true, createdAt: true, status: true },
+    }),
+    prisma.agentDecision.findMany({
+      where: { userId: input.userId, projectId: input.projectId, conversationId },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        selectedOptionId: true,
+        options: true,
+        userResponse: true,
+      },
+    }),
+    prisma.agentTaskPlan.findFirst({
+      where: {
+        userId: input.userId,
+        projectId: input.projectId,
+        conversationId,
+      },
+      orderBy: { updatedAt: "desc" },
+      include: { tasks: { select: { title: true, status: true } } },
+    }),
+    prisma.agentExecution.findFirst({
+      where: {
+        userId: input.userId,
+        projectId: input.projectId,
+        conversationId,
+      },
+      orderBy: { updatedAt: "desc" },
+      include: {
+        tasks: {
+          select: { id: true, title: true, recoveryAttempts: true, errorMessage: true },
+        },
+      },
+    }),
+  ]);
+
+  const multiLayerContext = buildMultiLayerContextBundle({
+    query: trimmedMessage,
+    intelligence,
+    recentFileOperations: recentFileOps,
+    conversationDecisions: recentDecisions.map((d) => {
+      const opts = Array.isArray(d.options)
+        ? (d.options as Array<{ id?: string; label?: string }>)
+        : [];
+      const selected = d.selectedOptionId
+        ? opts.find((o) => o.id === d.selectedOptionId)?.label ?? d.selectedOptionId
+        : null;
+      return {
+        id: d.id,
+        title: d.title,
+        status: d.status.toLowerCase(),
+        selectedOptionLabel: selected,
+        userResponse: d.userResponse,
+      };
+    }),
+    activeTask: activePlan
+      ? {
+          planId: activePlan.id,
+          title: activePlan.title,
+          status: activePlan.status.toLowerCase(),
+          completedTasks: activePlan.tasks
+            .filter((t) => t.status === "COMPLETED")
+            .map((t) => t.title),
+          failedTasks: activePlan.tasks
+            .filter((t) => t.status === "FAILED")
+            .map((t) => t.title),
+          pendingTasks: activePlan.tasks
+            .filter((t) => t.status !== "COMPLETED" && t.status !== "FAILED" && t.status !== "SKIPPED")
+            .map((t) => t.title),
+          modifiedFiles: Array.from(new Set(recentFileOps.map((o) => o.path))).slice(0, 12),
+          lastVerificationSummary: null,
+        }
+      : null,
+    activeExecution: activeExec
+      ? {
+          executionId: activeExec.id,
+          status: activeExec.status.toLowerCase(),
+          currentTaskTitle:
+            activeExec.tasks.find((t) => t.id === activeExec.currentTaskId)?.title ?? null,
+          recentErrors: activeExec.tasks
+            .map((t) => t.errorMessage)
+            .filter((e): e is string => Boolean(e))
+            .slice(0, 3),
+          recoveryAttempts: activeExec.tasks.reduce(
+            (sum, t) => sum + t.recoveryAttempts,
+            0
+          ),
+        }
+      : null,
+  });
+
+  // 9c. Stage 9.3 Impact analysis when planning or modifying code
+  const impactSection =
+    intelligence && (reasoning.shouldProducePlan || intent.requiresCodeChange)
+      ? formatImpactSummaryForPrompt(
+          runImpactAnalysis({
+            intelligence,
+            targetFiles: searchResults.slice(0, 6).map((r) => r.path),
+          })
+        )
+      : "";
+
   // 10. Persist user message (metadata + compact context summary, never full source dumps)
   const userMessage = await appendAgentMessage({
     conversationId,
@@ -228,10 +344,18 @@ export async function* runAgentChatStream(
       `--- USER-ATTACHED FILE: ${safety.normalizedPath} ---\n${clipped}\n--- END USER-ATTACHED FILE: ${safety.normalizedPath} ---`
     );
   }
+  const extraContextSections = [
+    multiLayerContext.formattedSection,
+    impactSection,
+  ].filter(Boolean);
+  const baseProjectContext =
+    extraContextSections.length > 0
+      ? `${builtContext.formattedContext}\n\n${extraContextSections.join("\n\n")}`
+      : builtContext.formattedContext;
   const projectContextWithAttachments =
     safeAttachedBlocks.length > 0
-      ? `${builtContext.formattedContext}\n\n=== UNTRUSTED USER-ATTACHED FILES START ===\n${safeAttachedBlocks.join("\n\n")}\n=== UNTRUSTED USER-ATTACHED FILES END ===`
-      : builtContext.formattedContext;
+      ? `${baseProjectContext}\n\n=== UNTRUSTED USER-ATTACHED FILES START ===\n${safeAttachedBlocks.join("\n\n")}\n=== UNTRUSTED USER-ATTACHED FILES END ===`
+      : baseProjectContext;
 
   let rawResponseText = "";
   let finishReason: string | undefined;

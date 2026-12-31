@@ -1,6 +1,6 @@
 import type { ProjectSource } from "@/lib/projects/types";
 
-export const SCANNER_VERSION = "2.0.0";
+export const SCANNER_VERSION = "3.0.0";
 
 export type ScanStatus =
   | "not_scanned"
@@ -255,6 +255,67 @@ export interface ComponentOrHookInfo {
   exported: boolean;
 }
 
+export type CodeSymbolKind =
+  | "function"
+  | "class"
+  | "interface"
+  | "type"
+  | "enum"
+  | "component"
+  | "hook"
+  | "constant"
+  | "middleware"
+  | "api-handler"
+  | "db-operation";
+
+export interface CodeSymbolInfo {
+  name: string;
+  path: string;
+  line: number;
+  kind: CodeSymbolKind;
+  exported: boolean;
+  confidence: "ast" | "heuristic";
+  signature?: string;
+}
+
+export interface EnvVariableReference {
+  name: string;
+  files: string[];
+  count: number;
+}
+
+export interface TestingInfrastructureInfo {
+  frameworks: string[];
+  testFiles: string[];
+  testScripts: Record<string, string>;
+  configFiles: string[];
+  hasUnitTests: boolean;
+  hasIntegrationTests: boolean;
+  hasE2ETests: boolean;
+}
+
+export interface SymbolIndexSummary {
+  totalSymbols: number;
+  astParsedFiles: number;
+  heuristicParsedFiles: number;
+  byKind: Partial<Record<CodeSymbolKind, number>>;
+  symbols: CodeSymbolInfo[];
+}
+
+export interface ImpactAnalysisReport {
+  targetFiles: string[];
+  directImporters: string[];
+  transitiveDependents: Array<{ path: string; depth: number; via: string }>;
+  directDependencies: string[];
+  affectedApiRoutes: ApiRouteInfo[];
+  affectedDatabaseSchemas: DatabaseSchemaInfo[];
+  affectedTests: string[];
+  affectedLayers: ArchitectureLayerId[];
+  potentialBreakingChanges: string[];
+  riskLevel: "low" | "medium" | "high";
+  verificationStrategy: string[];
+}
+
 export interface ArchitectureLayer {
   id: ArchitectureLayerId;
   label: string;
@@ -342,6 +403,10 @@ export interface ProjectIntelligence {
   limitations: string[];
   completeness: ScanCompleteness;
   contentHash?: string;
+  /** Stage 9.1 enriched intelligence (optional for backward compatibility) */
+  symbolIndex?: SymbolIndexSummary;
+  envVariableNames?: EnvVariableReference[];
+  testingInfrastructure?: TestingInfrastructureInfo;
 }
 
 export interface ScanRecordSummary {

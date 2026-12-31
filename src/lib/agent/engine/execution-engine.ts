@@ -16,6 +16,7 @@ import {
   buildRecoveryContextPrompt,
   evaluateTaskRecoveryPolicy,
 } from "@/lib/agent/engine/execution-recovery";
+import { diagnoseExecutionErrors } from "@/lib/agent/intelligence/error-intelligence";
 import { emitExecutionEvent } from "@/lib/agent/engine/execution-events";
 import { logExecutionError, logExecutionInfo } from "@/lib/agent/engine/execution-logger";
 import {
@@ -277,6 +278,7 @@ async function runTaskWithVerificationAndRecovery(params: {
   let recoveryAttempts = task.recoveryAttempts;
   let recoveryContext: string | undefined;
   let approvedToolCallId = params.approvedToolCallId;
+  const previousFailureSignatures: string[] = [];
 
   while (true) {
     attempt += 1;
@@ -438,11 +440,18 @@ async function runTaskWithVerificationAndRecovery(params: {
       return;
     }
 
-    // Failure or failed verification -> evaluate bounded recovery policy
+    // Failure or failed verification -> Stage 9.5 root-cause diagnosis & bounded recovery
     const errorMessage =
       verificationStatus === "failed"
         ? `Verification failed after applying changes.`
         : taskResult.errorMessage || "Task failed.";
+
+    const diagnosis = diagnoseExecutionErrors({
+      errorMessage,
+      stderr: verificationFailureOutput || undefined,
+      recentlyModifiedFiles: task.relevantFilePaths,
+      previousFailureSignatures,
+    });
 
     const decision = evaluateTaskRecoveryPolicy({
       attemptCount: attempt,
@@ -454,7 +463,8 @@ async function runTaskWithVerificationAndRecovery(params: {
       errorCode: taskResult.errorCode,
     });
 
-    if (decision.shouldAutoRetry) {
+    if (decision.shouldAutoRetry && !diagnosis.shouldEscalate) {
+      previousFailureSignatures.push(diagnosis.failureSignature);
       recoveryAttempts += 1;
       await prisma.agentExecution.update({
         where: { id: execution.id },
@@ -469,6 +479,8 @@ async function runTaskWithVerificationAndRecovery(params: {
           recoveryAttempt: recoveryAttempts,
           reason: decision.reason,
           errorMessage,
+          diagnosisCategory: diagnosis.primaryCategory,
+          diagnosisSummary: diagnosis.summary,
         },
       });
       recoveryContext = buildRecoveryContextPrompt({
@@ -476,6 +488,8 @@ async function runTaskWithVerificationAndRecovery(params: {
         attempt,
         errorMessage,
         verificationOutput: verificationFailureOutput || undefined,
+        recentlyModifiedFiles: task.relevantFilePaths,
+        previousFailureSignatures,
       });
       continue;
     }
