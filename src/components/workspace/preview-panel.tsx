@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  AlertTriangle,
   Eraser,
   ExternalLink,
   Globe,
@@ -15,6 +14,7 @@ import {
   Square,
   Terminal,
 } from "lucide-react";
+import { useAnimatedToast } from "@/components/ui/animated-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
   PreviewLogEntry,
@@ -72,12 +72,12 @@ export function PreviewPanel({
   onOpenTerminal,
   viewResetKey = 0,
 }: PreviewPanelProps) {
+  const { addToast } = useAnimatedToast();
   const [statusData, setStatusData] = useState<PreviewStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionBusy, setActionBusy] = useState<"start" | "stop" | "restart" | null>(
     null
   );
-  const [error, setError] = useState<string | null>(null);
   const [logs, setLogs] = useState<PreviewLogEntry[]>([]);
   const [viewMode, setViewMode] = useState<"preview" | "logs">("preview");
   const [prevViewResetKey, setPrevViewResetKey] = useState(viewResetKey);
@@ -87,7 +87,20 @@ export function PreviewPanel({
   }
   const [iframeReloadKey, setIframeReloadKey] = useState(0);
   const lastSeqRef = useRef(0);
+  const lastServerErrorRef = useRef<string | null>(null);
   const logEndRef = useRef<HTMLDivElement | null>(null);
+
+  const notifyPreviewError = useCallback(
+    (message: string, type: "warning" | "error" = "error", key = "preview-error") => {
+      addToast({
+        title: "Preview",
+        message,
+        type,
+        dedupeKey: `${key}-${projectId}`,
+      });
+    },
+    [addToast, projectId]
+  );
 
   const server = statusData?.server ?? null;
   const serverStatus: PreviewServerStatus = server?.status ?? "stopped";
@@ -101,16 +114,21 @@ export function PreviewPanel({
       });
       const json = (await res.json()) as PreviewStatusResponse & { error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Unable to load preview status.");
+        notifyPreviewError(json.error ?? "Unable to load preview status.", "error", "preview-status");
         return;
       }
       setStatusData(json);
+      const nextServerError = json.server?.lastError ?? null;
+      if (nextServerError && nextServerError !== lastServerErrorRef.current) {
+        notifyPreviewError(nextServerError, "error", "preview-server-error");
+      }
+      lastServerErrorRef.current = nextServerError;
     } catch {
-      setError("Unable to reach the PATCH preview API.");
+      notifyPreviewError("Unable to reach the PATCH preview API.", "error", "preview-api");
     } finally {
       setLoading(false);
     }
-  }, [projectId]);
+  }, [projectId, notifyPreviewError]);
 
   const fetchLogs = useCallback(
     async (reset = false) => {
@@ -177,7 +195,6 @@ export function PreviewPanel({
   }, [logs.length, viewMode]);
 
   const handleStart = async () => {
-    setError(null);
     setActionBusy("start");
     setViewMode("preview");
     try {
@@ -186,22 +203,27 @@ export function PreviewPanel({
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Failed to start preview server.");
+        notifyPreviewError(
+          json.error ?? "Failed to start preview server.",
+          res.status === 409 ? "warning" : "error",
+          "preview-start"
+        );
+        await fetchStatus();
       } else {
+        lastServerErrorRef.current = null;
         setLogs([]);
         lastSeqRef.current = 0;
         await fetchStatus();
         await fetchLogs(true);
       }
     } catch {
-      setError("Failed to start preview server.");
+      notifyPreviewError("Failed to start preview server.", "error", "preview-start");
     } finally {
       setActionBusy(null);
     }
   };
 
   const handleStop = async () => {
-    setError(null);
     setActionBusy("stop");
     try {
       const res = await fetch(`/api/projects/${projectId}/preview/stop`, {
@@ -209,19 +231,18 @@ export function PreviewPanel({
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Failed to stop preview server.");
+        notifyPreviewError(json.error ?? "Failed to stop preview server.", "error", "preview-stop");
       }
       await fetchStatus();
       await fetchLogs(false);
     } catch {
-      setError("Failed to stop preview server.");
+      notifyPreviewError("Failed to stop preview server.", "error", "preview-stop");
     } finally {
       setActionBusy(null);
     }
   };
 
   const handleRestart = async () => {
-    setError(null);
     setActionBusy("restart");
     setViewMode("preview");
     try {
@@ -230,8 +251,13 @@ export function PreviewPanel({
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(json.error ?? "Failed to restart preview server.");
+        notifyPreviewError(
+          json.error ?? "Failed to restart preview server.",
+          res.status === 409 ? "warning" : "error",
+          "preview-restart"
+        );
       } else {
+        lastServerErrorRef.current = null;
         setLogs([]);
         lastSeqRef.current = 0;
         setIframeReloadKey((k) => k + 1);
@@ -239,7 +265,7 @@ export function PreviewPanel({
       await fetchStatus();
       await fetchLogs(true);
     } catch {
-      setError("Failed to restart preview server.");
+      notifyPreviewError("Failed to restart preview server.", "error", "preview-restart");
     } finally {
       setActionBusy(null);
     }
@@ -264,7 +290,7 @@ export function PreviewPanel({
   return (
     <div className="@container flex h-full min-h-0 flex-col bg-[#faf9f5]">
       {/* Toolbar */}
-      <div className="flex items-center justify-between gap-2 overflow-x-auto border-b border-[#e3e1da] bg-white/80 px-3 py-2 backdrop-blur-sm sm:px-4">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto border-b border-[#e3e1da] bg-white/80 px-3 py-2 backdrop-blur-sm [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden">
         <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           <span
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.className}`}
@@ -280,7 +306,7 @@ export function PreviewPanel({
             </span>
           )}
 
-          {server?.port ? (
+          {isLive && server?.port ? (
             <span className="hidden shrink-0 rounded-md border border-[#e3e1da] bg-white px-2 py-0.5 font-mono text-[11px] text-[#5c5b55] @[440px]:inline-flex">
               127.0.0.1:{server.port}
             </span>
@@ -365,16 +391,6 @@ export function PreviewPanel({
           </button>
         </div>
       </div>
-
-      {/* Inline error / stale notice */}
-      {(error || server?.lastError) && (
-        <div className="mx-3 mt-2.5 flex items-start gap-2 rounded-xl border border-[#ecc8c5] bg-[#fbeceb] px-3 py-2 text-[12px] text-[#8f2d27] sm:mx-4">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="min-w-0 flex-1 break-words">
-            {error ?? server?.lastError}
-          </div>
-        </div>
-      )}
 
       {/* Full-Height Preview OR Full-Height Server Logs */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-4">

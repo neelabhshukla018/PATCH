@@ -39,10 +39,7 @@ import {
   type StartPreviewOptions,
 } from "@/lib/agent/preview/preview-types";
 import { BoundedPreviewLogBuffer } from "@/lib/agent/preview/log-buffer";
-import {
-  PreviewPortManager,
-  checkLoopbackPortAvailable,
-} from "@/lib/agent/preview/port-manager";
+import { PreviewPortManager } from "@/lib/agent/preview/port-manager";
 import {
   detectPreviewFramework,
   resolvePreviewCommandArgs,
@@ -839,14 +836,23 @@ export class PreviewServerManager implements PreviewRunner {
         );
       }
 
-      const preferredPort = options?.preferredPort ?? detected.defaultPort;
+      const hostPortRaw = process.env.PORT?.trim();
+      const hostPort =
+        hostPortRaw && /^\d+$/.test(hostPortRaw)
+          ? Number.parseInt(hostPortRaw, 10)
+          : 3000;
+      const preferredPort =
+        options?.preferredPort ??
+        (!this.deps.isPortAvailable && detected.defaultPort === hostPort
+          ? Math.min(detected.portRangeEnd, detected.defaultPort + 1)
+          : detected.defaultPort);
       allocatedPort = await this.portManager.allocatePort(
         project.id,
         preferredPort,
         detected.portRangeEnd,
         {
           host: PREVIEW_HOST,
-          isPortAvailable: this.deps.isPortAvailable ?? checkLoopbackPortAvailable,
+          ...(this.deps.isPortAvailable ? { isPortAvailable: this.deps.isPortAvailable } : {}),
         }
       );
 
@@ -1230,14 +1236,24 @@ export class PreviewServerManager implements PreviewRunner {
   }
 }
 
+const PREVIEW_MANAGER_VERSION = 2;
+
 const globalForPreview = globalThis as unknown as {
   __patchPreviewServerManager?: PreviewServerManager;
+  __patchPreviewServerManagerVersion?: number;
   __patchPreviewShutdownRegistered?: boolean;
 };
 
 export function getPreviewServerManager(): PreviewServerManager {
-  if (!globalForPreview.__patchPreviewServerManager) {
+  if (
+    !globalForPreview.__patchPreviewServerManager ||
+    globalForPreview.__patchPreviewServerManagerVersion !== PREVIEW_MANAGER_VERSION
+  ) {
+    if (globalForPreview.__patchPreviewServerManager) {
+      void globalForPreview.__patchPreviewServerManager.shutdownAll();
+    }
     globalForPreview.__patchPreviewServerManager = new PreviewServerManager();
+    globalForPreview.__patchPreviewServerManagerVersion = PREVIEW_MANAGER_VERSION;
   }
   if (!globalForPreview.__patchPreviewShutdownRegistered) {
     globalForPreview.__patchPreviewShutdownRegistered = true;

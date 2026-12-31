@@ -10,12 +10,16 @@ export interface PortProbeOptions {
 }
 
 /**
- * Checks whether a loopback TCP port is currently free to bind.
+ * Checks whether a TCP port can be bound on the given loopback host without
+ * colliding with an existing listener on IPv4 (`127.0.0.1` / `0.0.0.0`) or
+ * IPv6 (`::1` / `::`).
+ *
+ * On Windows, binding specifically to `127.0.0.1:3000` can succeed even when
+ * another server (such as the host PATCH Next.js dev server) is already
+ * listening on `[::]:3000`. Checking both bindability and active TCP reachability
+ * prevents preview servers from colliding with the host app.
  */
-export function checkLoopbackPortAvailable(
-  port: number,
-  host: string = PREVIEW_HOST
-): Promise<boolean> {
+function canBindPort(port: number, host: string): Promise<boolean> {
   return new Promise((resolve) => {
     const server = net.createServer();
     server.unref();
@@ -28,11 +32,64 @@ export function checkLoopbackPortAvailable(
       });
     });
     try {
-      server.listen(port, host);
+      server.listen({ port, host, exclusive: true });
     } catch {
       resolve(false);
     }
   });
+}
+
+function isTcpPortReachable(port: number, host: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ port, host });
+    const done = (reachable: boolean) => {
+      socket.removeAllListeners();
+      socket.destroy();
+      resolve(reachable);
+    };
+    socket.setTimeout(250, () => done(false));
+    socket.once("connect", () => done(true));
+    socket.once("error", () => done(false));
+  });
+}
+
+export async function checkLoopbackPortAvailable(
+  port: number,
+  host: string = PREVIEW_HOST
+): Promise<boolean> {
+  // First verify nothing is already accepting connections on IPv4 or IPv6 loopback
+  const [v4Busy, v6Busy] = await Promise.all([
+    isTcpPortReachable(port, host),
+    host === "127.0.0.1" ? isTcpPortReachable(port, "::1") : Promise.resolve(false),
+  ]);
+  if (v4Busy || v6Busy) {
+    return false;
+  }
+
+  // Then verify we can exclusively bind on IPv4 loopback (and wildcard if applicable)
+  const v4Bindable = await canBindPort(port, host);
+  if (!v4Bindable) {
+    return false;
+  }
+  if (host === "127.0.0.1") {
+    const v6Bindable = await canBindPort(port, "::1");
+    if (!v6Bindable) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function getHostAppPort(): number | null {
+  const raw = process.env.PORT?.trim();
+  if (raw) {
+    const parsed = Number.parseInt(raw, 10);
+    if (Number.isInteger(parsed) && parsed > 0 && parsed <= 65535) {
+      return parsed;
+    }
+  }
+  return 3000;
 }
 
 /**
@@ -87,8 +144,12 @@ export class PreviewPortManager {
     // Build ordered candidate list without duplicates
     const seen = new Set<number>();
     const candidates: number[] = [];
+    const usingDefaultProbe =
+      !options?.isPortAvailable || options.isPortAvailable === checkLoopbackPortAvailable;
+    const hostAppPort = usingDefaultProbe ? getHostAppPort() : null;
     const addCandidate = (p: number) => {
       if (!Number.isInteger(p) || p < 1024 || p > 65535) return;
+      if (hostAppPort !== null && p === hostAppPort) return;
       if (seen.has(p)) return;
       seen.add(p);
       candidates.push(p);
