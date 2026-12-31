@@ -196,6 +196,19 @@ export async function respondToAgentDecision(input: {
     throw new AgentError("Decision not found.", 404, "DECISION_NOT_FOUND");
   }
 
+  // Enforce conversation ownership as well as project ownership
+  const conversation = await prisma.agentConversation.findFirst({
+    where: {
+      id: existing.conversationId,
+      userId: input.userId,
+      projectId: input.projectId,
+    },
+    select: { id: true },
+  });
+  if (!conversation) {
+    throw new AgentError("Decision not found.", 404, "DECISION_NOT_FOUND");
+  }
+
   const currentDTO = toAgentDecisionDTO(existing);
   const validation = validateDecisionResponse({
     decisionType: currentDTO.decisionType,
@@ -206,6 +219,11 @@ export async function respondToAgentDecision(input: {
   });
 
   if (!validation.ok) {
+    if (validation.code === "DECISION_ALREADY_RESOLVED") {
+      throw new AgentError(validation.message, validation.status, validation.code, {
+        details: { decision: currentDTO },
+      });
+    }
     throw new AgentError(validation.message, validation.status, validation.code);
   }
 
@@ -217,30 +235,64 @@ export async function respondToAgentDecision(input: {
       : null);
 
   // Atomic conditional update so simultaneous requests cannot both succeed
-  const updatedCount = await prisma.$transaction(async (tx) => {
-    const res = await tx.agentDecision.updateMany({
+  let updatedCount = 0;
+  try {
+    updatedCount = await prisma.$transaction(async (tx) => {
+      const res = await tx.agentDecision.updateMany({
+        where: {
+          id: existing.id,
+          userId: input.userId,
+          projectId: input.projectId,
+          conversationId: existing.conversationId,
+          status: "PENDING",
+        },
+        data: {
+          status: toDbStatus(validation.nextStatus),
+          selectedOptionId: validation.selectedOptionId,
+          userResponse: userResponseText,
+          submissionKey: input.submissionKey ?? `${existing.id}:resolved`,
+          submittedAt: now,
+        },
+      });
+      return res.count;
+    });
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code === "P2002") {
+      const authoritative = await prisma.agentDecision.findFirst({
+        where: {
+          id: existing.id,
+          userId: input.userId,
+          projectId: input.projectId,
+        },
+      });
+      throw new AgentError(
+        "This decision has already been submitted.",
+        409,
+        "DECISION_ALREADY_RESOLVED",
+        authoritative
+          ? { details: { decision: toAgentDecisionDTO(authoritative) } }
+          : undefined
+      );
+    }
+    throw err;
+  }
+
+  if (updatedCount === 0) {
+    const authoritative = await prisma.agentDecision.findFirst({
       where: {
         id: existing.id,
         userId: input.userId,
         projectId: input.projectId,
-        status: "PENDING",
-      },
-      data: {
-        status: toDbStatus(validation.nextStatus),
-        selectedOptionId: validation.selectedOptionId,
-        userResponse: userResponseText,
-        submissionKey: input.submissionKey ?? `${existing.id}:resolved`,
-        submittedAt: now,
       },
     });
-    return res.count;
-  });
-
-  if (updatedCount === 0) {
     throw new AgentError(
       "This decision has already been submitted.",
       409,
-      "DECISION_ALREADY_RESOLVED"
+      "DECISION_ALREADY_RESOLVED",
+      authoritative
+        ? { details: { decision: toAgentDecisionDTO(authoritative) } }
+        : undefined
     );
   }
 

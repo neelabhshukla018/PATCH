@@ -12,6 +12,7 @@ import type {
   AgentTaskPriority,
   AgentTaskRiskLevel,
   AgentTaskStatus,
+  AgentDecision,
   Prisma,
 } from "@/generated/prisma/client";
 import {
@@ -166,7 +167,54 @@ export function toRevisionDTO(row: AgentTaskPlanRevision): TaskPlanRevisionDTO {
 type PlanWithTasks = AgentTaskPlan & {
   tasks: AgentTask[];
   revisions?: AgentTaskPlanRevision[];
+  decisions?: AgentDecision[];
 };
+
+function mergeAuthoritativeDecisions(
+  sourceContext: TaskSourceContext | null,
+  decisions: AgentDecision[] | undefined
+): TaskSourceContext["engineeringPlan"] {
+  const engineeringPlan = sourceContext?.engineeringPlan ?? null;
+  if (!engineeringPlan || !decisions || decisions.length === 0) {
+    return engineeringPlan;
+  }
+
+  const byId = new Map(decisions.map((d) => [d.id, d]));
+  const usedIds = new Set<string>();
+
+  const mergedUserDecisions = engineeringPlan.userDecisions.map((dec) => {
+    let matched = dec.agentDecisionId ? byId.get(dec.agentDecisionId) : undefined;
+    if (!matched) {
+      const normalizedTitle = dec.question.slice(0, 180);
+      matched = decisions.find(
+        (d) => !usedIds.has(d.id) && d.title === normalizedTitle
+      );
+    }
+    if (!matched) return dec;
+    usedIds.add(matched.id);
+
+    const status = matched.status.toLowerCase() as
+      | "pending"
+      | "submitted"
+      | "accepted"
+      | "rejected"
+      | "skipped";
+
+    return {
+      ...dec,
+      agentDecisionId: matched.id,
+      status,
+      selectedOptionId: matched.selectedOptionId ?? null,
+      userResponse: matched.userResponse ?? null,
+      submittedAt: matched.submittedAt ? matched.submittedAt.toISOString() : null,
+    };
+  });
+
+  return {
+    ...engineeringPlan,
+    userDecisions: mergedUserDecisions,
+  };
+}
 
 export function toPlanSummaryDTO(row: PlanWithTasks): AgentTaskPlanSummaryDTO {
   const tasks = row.tasks.map(toTaskDTO);
@@ -211,6 +259,16 @@ export function toPlanDetailDTO(row: PlanWithTasks): AgentTaskPlanDetailDTO {
     row.sourceContext && typeof row.sourceContext === "object"
       ? (row.sourceContext as unknown as TaskSourceContext)
       : null;
+  const mergedEngineeringPlan = mergeAuthoritativeDecisions(
+    parsedSourceContext,
+    row.decisions
+  );
+  const resolvedSourceContext = parsedSourceContext
+    ? {
+        ...parsedSourceContext,
+        engineeringPlan: mergedEngineeringPlan,
+      }
+    : null;
 
   return {
     ...toPlanSummaryDTO(row),
@@ -221,14 +279,14 @@ export function toPlanDetailDTO(row: PlanWithTasks): AgentTaskPlanDetailDTO {
     risks: asStringArray(row.risks),
     missingInformation: asStringArray(row.missingInformation),
     validationWarnings: asStringArray(row.validationWarnings),
-    sourceContext: parsedSourceContext,
+    sourceContext: resolvedSourceContext,
     approvedByUserId: row.approvedByUserId,
     tasks,
     revisions: (row.revisions ?? [])
       .sort((a, b) => b.version - a.version || b.createdAt.getTime() - a.createdAt.getTime())
       .map(toRevisionDTO),
     dependencyGraph,
-    engineeringPlan: parsedSourceContext?.engineeringPlan ?? null,
+    engineeringPlan: mergedEngineeringPlan,
   };
 }
 
@@ -262,7 +320,13 @@ export async function loadOwnedPlanWithDetails(
   userId: string,
   projectId: string,
   planId: string
-): Promise<AgentTaskPlan & { tasks: AgentTask[]; revisions: AgentTaskPlanRevision[] }> {
+): Promise<
+  AgentTaskPlan & {
+    tasks: AgentTask[];
+    revisions: AgentTaskPlanRevision[];
+    decisions: AgentDecision[];
+  }
+> {
   await validateProjectOwnership(userId, projectId);
   assertValidPlanId(planId);
 
@@ -278,6 +342,9 @@ export async function loadOwnedPlanWithDetails(
       },
       revisions: {
         orderBy: [{ version: "desc" }, { createdAt: "desc" }],
+      },
+      decisions: {
+        orderBy: [{ createdAt: "asc" }],
       },
     },
   });

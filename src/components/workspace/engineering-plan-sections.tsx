@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
+  AlertCircle,
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
@@ -9,9 +10,11 @@ import {
   GitBranch,
   HelpCircle,
   Layers,
+  Loader2,
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
+import type { AgentDecisionDTO } from "@/lib/agent/decisions/decision-types";
 import type {
   AdvancedEngineeringPlan,
   EngineeringRiskLevel,
@@ -19,12 +22,14 @@ import type {
 } from "@/lib/agent/planning/engineering-plan-types";
 
 interface EngineeringPlanSectionsProps {
+  projectId: string;
   plan: AdvancedEngineeringPlan;
   onOpenFile: (filePath: string) => void;
   onDecisionResolved?: (
     decisionId: string,
     action: "submit" | "skip",
-    selectedOptionId?: string
+    selectedOptionId?: string,
+    authoritativeDecision?: AgentDecisionDTO
   ) => void;
 }
 
@@ -47,38 +52,134 @@ const VALIDATION_BADGE: Record<
   invalid: { label: "Invalid", className: "bg-[#fbeceb] text-[#8f2d27]" },
 };
 
+const DECISION_STATUS_BADGE: Record<
+  Exclude<EngineeringUserDecision["status"], "pending">,
+  { label: string; className: string }
+> = {
+  submitted: { label: "submitted", className: "bg-[#edf5e4] text-[#3f6b18]" },
+  accepted: { label: "accepted", className: "bg-[#edf5e4] text-[#3f6b18]" },
+  rejected: { label: "rejected", className: "bg-[#fbeceb] text-[#8f2d27]" },
+  skipped: { label: "skipped", className: "bg-[#f3f2ed] text-[#5c5b55]" },
+  expired: { label: "expired", className: "bg-[#fcf2dc] text-[#8a5d00]" },
+};
+
 function DecisionItem({
+  projectId,
   decision,
   onResolve,
 }: {
+  projectId: string;
   decision: EngineeringUserDecision;
   onResolve?: (
     decisionId: string,
     action: "submit" | "skip",
-    selectedOptionId?: string
+    selectedOptionId?: string,
+    authoritativeDecision?: AgentDecisionDTO
   ) => void;
 }) {
   const [selected, setSelected] = useState<string>(
     decision.selectedOptionId ?? ""
   );
-  const [submitted, setSubmitted] = useState(decision.status !== "pending");
-  const [submitting, setSubmitting] = useState(false);
+  const [authoritativeStatus, setAuthoritativeStatus] = useState<
+    EngineeringUserDecision["status"]
+  >(decision.status);
+  const [submittingAction, setSubmittingAction] = useState<
+    "submit" | "skip" | null
+  >(null);
+  const [error, setError] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
 
-  const handleSubmit = () => {
-    if (!selected || submitted || submitting) return;
-    setSubmitting(true);
-    setSubmitted(true);
-    onResolve?.(decision.id, "submit", selected);
-    setSubmitting(false);
+  const isPending = authoritativeStatus === "pending";
+  const isBusy = submittingAction !== null;
+  const resolvedOption =
+    selected && decision.options.find((opt) => opt.id === selected);
+
+  const submitDecision = async (action: "submit" | "skip") => {
+    if (!isPending || inFlightRef.current || isBusy) return;
+    if (action === "skip" && decision.essential) return;
+    if (action === "submit" && !selected) {
+      setError("Please select an option before confirming.");
+      return;
+    }
+    if (!decision.agentDecisionId) {
+      setError(
+        "This decision is not linked to a persisted record yet. Regenerate the engineering plan to save choices."
+      );
+      return;
+    }
+
+    inFlightRef.current = true;
+    setSubmittingAction(action);
+    setError(null);
+
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/agent/decisions/${decision.agentDecisionId}/respond`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action,
+            ...(action === "submit" ? { selectedOptionId: selected } : {}),
+            submissionKey: `${decision.agentDecisionId}:${action}`,
+          }),
+        }
+      );
+
+      const data = (await res.json().catch(() => null)) as {
+        decision?: AgentDecisionDTO;
+        error?: string;
+        code?: string;
+      } | null;
+
+      if (res.status === 409 && data?.decision) {
+        const serverDecision = data.decision;
+        setAuthoritativeStatus(serverDecision.status);
+        if (serverDecision.selectedOptionId) {
+          setSelected(serverDecision.selectedOptionId);
+        }
+        setError(
+          data.error ||
+            `This decision has already been ${serverDecision.status}. Showing the saved choice.`
+        );
+        onResolve?.(
+          decision.id,
+          serverDecision.status === "skipped" ? "skip" : "submit",
+          serverDecision.selectedOptionId ?? undefined,
+          serverDecision
+        );
+        return;
+      }
+
+      if (!res.ok || !data?.decision) {
+        setError(
+          data?.error ||
+            "Could not save your decision. Please check your connection and try again."
+        );
+        return;
+      }
+
+      const saved = data.decision;
+      setAuthoritativeStatus(saved.status);
+      setSelected(saved.selectedOptionId ?? "");
+      onResolve?.(
+        decision.id,
+        saved.status === "skipped" ? "skip" : "submit",
+        saved.selectedOptionId ?? undefined,
+        saved
+      );
+    } catch {
+      setError("Network error while saving your decision. Please try again.");
+    } finally {
+      inFlightRef.current = false;
+      setSubmittingAction(null);
+    }
   };
 
-  const handleSkip = () => {
-    if (decision.essential || submitted || submitting) return;
-    setSubmitting(true);
-    setSubmitted(true);
-    onResolve?.(decision.id, "skip");
-    setSubmitting(false);
-  };
+  const statusMeta =
+    authoritativeStatus !== "pending"
+      ? DECISION_STATUS_BADGE[authoritativeStatus]
+      : null;
 
   return (
     <div className="space-y-2 rounded-xl border border-[#e4e2da] bg-white p-3">
@@ -97,16 +198,18 @@ function DecisionItem({
             >
               {decision.essential ? "essential" : "optional"}
             </span>
-            {submitted && (
-              <span className="rounded-full bg-[#edf5e4] px-1.5 py-0.5 font-mono text-[9.5px] text-[#3f6b18]">
-                {decision.status === "skipped" ? "skipped" : "selected"}
+            {statusMeta && (
+              <span
+                className={`rounded-full px-1.5 py-0.5 font-mono text-[9.5px] ${statusMeta.className}`}
+              >
+                {statusMeta.label}
               </span>
             )}
           </div>
-          <p className="mt-1 text-[12.5px] font-medium text-[#111110]">
+          <p className="mt-1 break-words text-[12.5px] font-medium text-[#111110]">
             {decision.question}
           </p>
-          <p className="mt-0.5 text-[11.5px] text-[#5c5b55]">
+          <p className="mt-0.5 break-words text-[11.5px] text-[#5c5b55]">
             {decision.whyItMatters}
           </p>
         </div>
@@ -118,33 +221,42 @@ function DecisionItem({
           return (
             <label
               key={opt.id}
-              className={`flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 text-[11.5px] transition-colors ${
+              className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-[11.5px] transition-colors ${
                 isChosen
                   ? "border-[#111110] bg-[#faf9f6]"
                   : "border-[#e8e6df] bg-white hover:bg-[#faf9f6]"
-              } ${submitted ? "cursor-default opacity-80" : ""}`}
+              } ${!isPending || isBusy ? "cursor-default opacity-80" : "cursor-pointer"}`}
             >
               <input
                 type="radio"
                 name={`decision-${decision.id}`}
                 value={opt.id}
                 checked={isChosen}
-                disabled={submitted}
-                onChange={() => setSelected(opt.id)}
-                className="mt-0.5 accent-[#111110]"
+                disabled={!isPending || isBusy}
+                onChange={() => {
+                  if (isPending && !isBusy) {
+                    setSelected(opt.id);
+                    setError(null);
+                  }
+                }}
+                className="mt-0.5 shrink-0 accent-[#111110]"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-medium text-[#111110]">{opt.label}</span>
+                  <span className="break-words font-medium text-[#111110]">
+                    {opt.label}
+                  </span>
                   {opt.recommended && (
                     <span className="rounded-full bg-[#eef3ff] px-1.5 py-0.5 font-mono text-[9px] text-[#294c9e]">
                       recommended
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-[#5c5b55]">{opt.description}</p>
+                <p className="mt-0.5 break-words text-[#5c5b55]">
+                  {opt.description}
+                </p>
                 {opt.consequences && (
-                  <p className="mt-0.5 font-mono text-[10px] text-[#8b8980]">
+                  <p className="mt-0.5 break-words font-mono text-[10px] text-[#8b8980]">
                     Impact: {opt.consequences}
                   </p>
                 )}
@@ -154,25 +266,62 @@ function DecisionItem({
         })}
       </div>
 
-      {!submitted && (
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-1.5 rounded-lg border border-[#f2d0ce] bg-[#fbeceb] px-2.5 py-1.5 text-[11px] text-[#84251f]"
+        >
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0 flex-1 break-words">{error}</span>
+        </div>
+      )}
+
+      {isPending ? (
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <button
             type="button"
-            disabled={!selected || submitting}
-            onClick={handleSubmit}
-            className="rounded-full bg-[#111110] px-3 py-1 text-[11px] font-medium text-[#faf9f6] disabled:opacity-40"
+            disabled={!selected || isBusy}
+            onClick={() => void submitDecision("submit")}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#111110] px-3 py-1 text-[11px] font-medium text-[#faf9f6] disabled:opacity-40"
           >
-            Confirm Choice
+            {submittingAction === "submit" && (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            )}
+            {submittingAction === "submit" ? "Saving..." : "Confirm Choice"}
           </button>
           {!decision.essential && (
             <button
               type="button"
-              disabled={submitting}
-              onClick={handleSkip}
-              className="rounded-full border border-[#e8e6df] bg-white px-3 py-1 text-[11px] font-medium text-[#5c5b55] hover:bg-[#f3f2ed]"
+              disabled={isBusy}
+              onClick={() => void submitDecision("skip")}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#e8e6df] bg-white px-3 py-1 text-[11px] font-medium text-[#5c5b55] hover:bg-[#f3f2ed] disabled:opacity-40"
             >
-              Skip
+              {submittingAction === "skip" && (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              )}
+              {submittingAction === "skip" ? "Skipping..." : "Skip"}
             </button>
+          )}
+        </div>
+      ) : (
+        <div className="border-t border-[#eceae2] pt-2 text-[11px] text-[#5c5b55]">
+          {authoritativeStatus === "skipped" && (
+            <span>Skipped — no option was selected.</span>
+          )}
+          {authoritativeStatus === "submitted" && resolvedOption && (
+            <span>
+              Selected:{" "}
+              <strong className="text-[#111110]">{resolvedOption.label}</strong>
+            </span>
+          )}
+          {authoritativeStatus === "accepted" && (
+            <span>This decision has been accepted.</span>
+          )}
+          {authoritativeStatus === "rejected" && (
+            <span>This decision has been rejected.</span>
+          )}
+          {authoritativeStatus === "expired" && (
+            <span>This decision has expired and can no longer be submitted.</span>
           )}
         </div>
       )}
@@ -181,6 +330,7 @@ function DecisionItem({
 }
 
 export function EngineeringPlanSections({
+  projectId,
   plan,
   onOpenFile,
   onDecisionResolved,
@@ -274,7 +424,8 @@ export function EngineeringPlanSections({
           </div>
           {plan.userDecisions.map((dec) => (
             <DecisionItem
-              key={dec.id}
+              key={`${dec.id}:${dec.agentDecisionId ?? ""}:${dec.status}:${dec.selectedOptionId ?? ""}`}
+              projectId={projectId}
               decision={dec}
               onResolve={onDecisionResolved}
             />

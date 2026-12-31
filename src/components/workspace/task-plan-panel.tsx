@@ -47,6 +47,7 @@ import type {
 
 interface TaskPlanPanelProps {
   projectId: string;
+  conversationId?: string | null;
   initialPlanId?: string | null;
   onOpenFile: (filePath: string) => void;
   onExecutionStarted?: (execution: AgentExecutionDetailDTO) => void;
@@ -130,6 +131,7 @@ function formatDate(iso: string | null): string {
 
 export function TaskPlanPanel({
   projectId,
+  conversationId,
   initialPlanId,
   onOpenFile,
   onExecutionStarted,
@@ -510,7 +512,11 @@ export function TaskPlanPanel({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ request: trimmed, persist: true }),
+          body: JSON.stringify({
+            request: trimmed,
+            persist: true,
+            ...(conversationId ? { conversationId } : {}),
+          }),
         }
       );
       const data = await res.json().catch(() => null);
@@ -1075,8 +1081,59 @@ export function TaskPlanPanel({
           {/* Stage 10.2 Engineering Plan Overview */}
           {subTab === "engineering" && activePlan.engineeringPlan && (
             <EngineeringPlanSections
+              projectId={projectId}
               plan={activePlan.engineeringPlan}
               onOpenFile={onOpenFile}
+              onDecisionResolved={(
+                decisionId,
+                action,
+                selectedOptionId,
+                authoritativeDecision
+              ) => {
+                setActivePlan((prev) => {
+                  if (!prev || !prev.engineeringPlan) return prev;
+                  const nextUserDecisions = prev.engineeringPlan.userDecisions.map(
+                    (dec) => {
+                      if (dec.id !== decisionId) return dec;
+                      if (authoritativeDecision) {
+                        return {
+                          ...dec,
+                          agentDecisionId: authoritativeDecision.id,
+                          status: authoritativeDecision.status,
+                          selectedOptionId:
+                            authoritativeDecision.selectedOptionId ?? null,
+                          userResponse:
+                            authoritativeDecision.userResponse ?? null,
+                          submittedAt:
+                            authoritativeDecision.submittedAt ?? null,
+                        };
+                      }
+                      return {
+                        ...dec,
+                        status:
+                          action === "skip"
+                            ? ("skipped" as const)
+                            : ("submitted" as const),
+                        selectedOptionId: selectedOptionId ?? null,
+                      };
+                    }
+                  );
+                  const updatedPlan: AgentTaskPlanDetailDTO = {
+                    ...prev,
+                    engineeringPlan: {
+                      ...prev.engineeringPlan,
+                      userDecisions: nextUserDecisions,
+                    },
+                  };
+                  onPlanUpdated?.(updatedPlan);
+                  return updatedPlan;
+                });
+                flashNotice(
+                  authoritativeDecision?.status === "skipped" || action === "skip"
+                    ? "Decision skipped."
+                    : "Decision saved."
+                );
+              }}
             />
           )}
 

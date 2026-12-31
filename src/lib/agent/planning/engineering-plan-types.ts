@@ -105,6 +105,8 @@ export interface EngineeringUserDecisionOption {
 
 export interface EngineeringUserDecision {
   id: string;
+  /** Authoritative database UUID in AgentDecision when persisted. */
+  agentDecisionId?: string | null;
   question: string;
   whyItMatters: string;
   essential: boolean;
@@ -113,8 +115,10 @@ export interface EngineeringUserDecision {
   recommendedOptionId: string | null;
   affectedRequirementIds: string[];
   affectedTaskIds: string[];
-  status: "pending" | "submitted" | "skipped";
+  status: "pending" | "submitted" | "accepted" | "rejected" | "skipped" | "expired";
   selectedOptionId: string | null;
+  userResponse?: string | null;
+  submittedAt?: string | null;
 }
 
 export interface EngineeringImplementationStrategy {

@@ -24,6 +24,7 @@ import type {
   AgentTaskPlanDetailDTO,
   TaskSourceContext,
 } from "@/lib/agent/planning/task-types";
+import { TaskPlanError } from "@/lib/agent/planning/task-types";
 import type { RiskLevel } from "@/lib/agent/types";
 import { fromDbProjectSource } from "@/lib/projects/types";
 
@@ -140,11 +141,48 @@ export async function createAdvancedEngineeringPlanForProject(
   };
 
   const created = await prisma.$transaction(async (tx) => {
+    let resolvedConversationId: string | null = input.conversationId ?? null;
+    if (resolvedConversationId) {
+      const conv = await tx.agentConversation.findFirst({
+        where: {
+          id: resolvedConversationId,
+          userId: input.userId,
+          projectId: input.projectId,
+        },
+        select: { id: true },
+      });
+      if (!conv) {
+        throw new TaskPlanError("Conversation not found.", 404, "CONVERSATION_NOT_FOUND");
+      }
+    } else if (engineeringPlan.userDecisions.length > 0) {
+      const latestConv = await tx.agentConversation.findFirst({
+        where: {
+          userId: input.userId,
+          projectId: input.projectId,
+        },
+        orderBy: [{ updatedAt: "desc" }],
+        select: { id: true },
+      });
+      if (latestConv) {
+        resolvedConversationId = latestConv.id;
+      } else {
+        const createdConv = await tx.agentConversation.create({
+          data: {
+            userId: input.userId,
+            projectId: input.projectId,
+            title: engineeringPlan.title.slice(0, 120) || "Engineering Plan",
+          },
+          select: { id: true },
+        });
+        resolvedConversationId = createdConv.id;
+      }
+    }
+
     const planRow = await tx.agentTaskPlan.create({
       data: {
         userId: input.userId,
         projectId: input.projectId,
-        conversationId: input.conversationId ?? null,
+        conversationId: resolvedConversationId,
         title: engineeringPlan.title,
         objective: engineeringPlan.objective,
         expectedOutcome: engineeringPlan.expectedOutcome,
@@ -215,14 +253,16 @@ export async function createAdvancedEngineeringPlanForProject(
       },
     });
 
-    // Persist pending architectural user decisions via existing AgentDecision table when linked to a conversation
-    if (input.conversationId && engineeringPlan.userDecisions.length > 0) {
+    // Persist pending architectural user decisions via existing AgentDecision table
+    // and record the authoritative AgentDecision UUID on each plan decision entry.
+    if (resolvedConversationId && engineeringPlan.userDecisions.length > 0) {
+      const updatedUserDecisions = [];
       for (const dec of engineeringPlan.userDecisions) {
-        await tx.agentDecision.create({
+        const createdDecision = await tx.agentDecision.create({
           data: {
             userId: input.userId,
             projectId: input.projectId,
-            conversationId: input.conversationId,
+            conversationId: resolvedConversationId,
             planId: planRow.id,
             decisionType: "CHOICE",
             title: dec.question.slice(0, 180),
@@ -240,8 +280,28 @@ export async function createAdvancedEngineeringPlanForProject(
               : ([] as unknown as Prisma.InputJsonValue),
             status: "PENDING",
           },
+          select: { id: true },
+        });
+        updatedUserDecisions.push({
+          ...dec,
+          agentDecisionId: createdDecision.id,
         });
       }
+
+      const updatedSourceContext: TaskSourceContext = {
+        ...sourceContext,
+        engineeringPlan: {
+          ...engineeringPlan,
+          planId: planRow.id,
+          userDecisions: updatedUserDecisions,
+        },
+      };
+      await tx.agentTaskPlan.update({
+        where: { id: planRow.id },
+        data: {
+          sourceContext: updatedSourceContext as unknown as Prisma.InputJsonValue,
+        },
+      });
     }
 
     return tx.agentTaskPlan.findUniqueOrThrow({
@@ -249,13 +309,14 @@ export async function createAdvancedEngineeringPlanForProject(
       include: {
         tasks: { orderBy: [{ executionOrder: "asc" }, { taskKey: "asc" }] },
         revisions: { orderBy: [{ version: "desc" }, { createdAt: "desc" }] },
+        decisions: { orderBy: [{ createdAt: "asc" }] },
       },
     });
   });
 
   const persistedPlan = toPlanDetailDTO(created);
   return {
-    engineeringPlan: {
+    engineeringPlan: persistedPlan.engineeringPlan ?? {
       ...engineeringPlan,
       planId: persistedPlan.id,
     },

@@ -1050,6 +1050,7 @@ export function AgentPanel({
       {panelTab === "plans" ? (
         <TaskPlanPanel
           projectId={project.id}
+          conversationId={activeConversationId}
           initialPlanId={selectedPlanId}
           refreshToken={planRefreshToken}
           onOpenFile={onOpenFile}

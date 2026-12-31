@@ -51,8 +51,12 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof ProjectSessionError || error instanceof AgentError) {
+      const authoritativeDecision =
+        error instanceof AgentError && error.details?.decision
+          ? { decision: error.details.decision }
+          : {};
       return NextResponse.json(
-        { error: error.message, code: error.code },
+        { error: error.message, code: error.code, ...authoritativeDecision },
         { status: error.status }
       );
     }
