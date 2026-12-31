@@ -40,6 +40,7 @@ import type {
   ImplementationPlan,
   PlanFileStatus,
 } from "@/lib/agent/types";
+import type { AgentTaskPlanSummaryDTO } from "@/lib/agent/planning/task-types";
 import type { FileTreeNode, ProjectDTO } from "@/lib/project-types";
 
 interface ProviderStatus {
@@ -422,7 +423,26 @@ export function AgentPanel({
   const [selectedModel, setSelectedModel] = useState("gemini-3.5-flash-lite");
   const [panelTab, setPanelTab] = useState<"chat" | "plans" | "run">("chat");
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [selectedExecutionId, setSelectedExecutionId] = useState<string | null>(null);
+  const [workflowPlans, setWorkflowPlans] = useState<AgentTaskPlanSummaryDTO[]>([]);
   const [planRefreshToken, setPlanRefreshToken] = useState(0);
+
+  const loadWorkflowPlans = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/projects/${project.id}/agent/plans`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = (await res.json().catch(() => null)) as {
+        plans?: AgentTaskPlanSummaryDTO[];
+      } | null;
+      if (Array.isArray(data?.plans)) {
+        setWorkflowPlans(data.plans);
+      }
+    } catch {
+      // non-fatal background sync
+    }
+  }, [project.id]);
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -491,6 +511,17 @@ export function AgentPanel({
           setProviderStatus(data.providerStatus ?? null);
           if (data.providerStatus?.model) {
             setSelectedModel(data.providerStatus.model);
+          }
+        }
+        const plansRes = await fetch(`/api/projects/${project.id}/agent/plans`, {
+          cache: "no-store",
+        });
+        if (!cancelled && plansRes.ok) {
+          const plansData = (await plansRes.json().catch(() => null)) as {
+            plans?: AgentTaskPlanSummaryDTO[];
+          } | null;
+          if (!cancelled && Array.isArray(plansData?.plans)) {
+            setWorkflowPlans(plansData.plans);
           }
         }
       } catch (err) {
@@ -837,6 +868,8 @@ export function AgentPanel({
           } else if (event.type === "task_plan") {
             setSelectedPlanId(event.taskPlanId);
             setPlanRefreshToken((v) => v + 1);
+            void loadWorkflowPlans();
+            setPanelTab("plans");
           } else if (event.type === "done") {
             setMessages((prev) => [...prev, event.assistantMessage]);
             setStreamingText("");
@@ -958,12 +991,32 @@ export function AgentPanel({
           initialPlanId={selectedPlanId}
           refreshToken={planRefreshToken}
           onOpenFile={onOpenFile}
+          onPlanUpdated={() => {
+            void loadWorkflowPlans();
+          }}
+          onExecutionStarted={(execution) => {
+            setSelectedExecutionId(execution.id);
+            void loadWorkflowPlans();
+            setPanelTab("run");
+          }}
+          onSwitchToChat={() => setPanelTab("chat")}
         />
       ) : panelTab === "run" ? (
         <ExecutionEnginePanel
           projectId={project.id}
           projectName={project.name}
+          initialExecutionId={selectedExecutionId}
+          plans={workflowPlans}
           onOpenFile={onOpenFile}
+          onReviewPlan={(planId) => {
+            setSelectedPlanId(planId);
+            setPlanRefreshToken((v) => v + 1);
+            setPanelTab("plans");
+          }}
+          onSwitchToChat={() => setPanelTab("chat")}
+          onExecutionChange={(exec) => {
+            if (exec?.id) setSelectedExecutionId(exec.id);
+          }}
         />
       ) : (
         <>

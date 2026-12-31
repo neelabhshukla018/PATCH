@@ -62,7 +62,14 @@ const hasCurrentModels = (client: PrismaClient | undefined): client is PrismaCli
       "agentTaskPlan" in client &&
       "agentTaskPlanRevision" in client &&
       "fileOperationRecord" in client &&
-      "commandExecution" in client
+      "commandExecution" in client &&
+      "previewServer" in client &&
+      "agentExecution" in client &&
+      "agentExecutionTask" in client &&
+      "agentToolCall" in client &&
+      "agentVerification" in client &&
+      "agentExecutionEvent" in client &&
+      "agentExecutionApproval" in client
   );
 
 export const prisma = hasCurrentModels(globalForPrisma.prisma)

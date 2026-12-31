@@ -23,79 +23,59 @@ import {
   Terminal,
   X,
 } from "lucide-react";
+import { approveAndRunPlan } from "@/lib/agent/engine/approve-and-run-client";
 import type {
   AgentExecutionDetailDTO,
-  AgentExecutionStatus,
   AgentExecutionSummaryDTO,
-  AgentExecutionTaskStatus,
-  AgentVerificationStatus,
   ExecutionEventDTO,
 } from "@/lib/agent/engine/execution-types";
+import {
+  formatActivityMessage,
+  getExecutionStatusMeta,
+  getTaskStatusMeta,
+  resolveWorkflowEmptyState,
+  VERIFICATION_STATUS_META,
+  type StatusPresentation,
+} from "@/lib/agent/engine/status-presentation";
+import type { AgentTaskPlanSummaryDTO } from "@/lib/agent/planning/task-types";
 
 interface ExecutionEnginePanelProps {
   projectId: string;
   projectName: string;
   initialExecutionId?: string | null;
+  plans?: AgentTaskPlanSummaryDTO[];
   onOpenFile?: (filePath: string) => void;
+  onReviewPlan?: (planId: string) => void;
+  onSwitchToChat?: () => void;
+  onExecutionChange?: (execution: AgentExecutionDetailDTO | null) => void;
 }
 
-const EXEC_STATUS_META: Record<
-  AgentExecutionStatus,
-  { label: string; className: string }
-> = {
-  pending: { label: "Pending", className: "bg-[#f3f2ed] text-[#5c5b55]" },
-  planning: { label: "Planning", className: "bg-[#eef3ff] text-[#294c9e]" },
-  awaiting_approval: {
-    label: "Awaiting approval",
-    className: "bg-[#fcf2dc] text-[#8a5d00]",
-  },
-  approved: { label: "Approved", className: "bg-[#edf5e4] text-[#3f6b18]" },
-  running: { label: "Running", className: "bg-[#eef3ff] text-[#294c9e]" },
-  paused: { label: "Paused", className: "bg-[#fcf2dc] text-[#8a5d00]" },
-  recovering: { label: "Recovering", className: "bg-[#fcf2dc] text-[#8a5d00]" },
-  completed: { label: "Completed", className: "bg-[#edf5e4] text-[#3f6b18]" },
-  partially_completed: {
-    label: "Partial",
-    className: "bg-[#fcf2dc] text-[#8a5d00]",
-  },
-  failed: { label: "Failed", className: "bg-[#fbeceb] text-[#8f2d27]" },
-  cancelled: { label: "Cancelled", className: "bg-[#f3f2ed] text-[#8b8980]" },
-};
-
-const TASK_STATUS_META: Record<
-  AgentExecutionTaskStatus,
-  { label: string; className: string }
-> = {
-  pending: { label: "pending", className: "bg-[#f3f2ed] text-[#5c5b55]" },
-  ready: { label: "ready", className: "bg-[#eef3ff] text-[#294c9e]" },
-  running: { label: "running", className: "bg-[#eef3ff] text-[#294c9e]" },
-  completed: { label: "completed", className: "bg-[#edf5e4] text-[#3f6b18]" },
-  failed: { label: "failed", className: "bg-[#fbeceb] text-[#8f2d27]" },
-  skipped: {
-    label: "skipped",
-    className: "bg-[#f3f2ed] text-[#8b8980] line-through",
-  },
-  blocked: { label: "blocked", className: "bg-[#fcf2dc] text-[#8a5d00]" },
-  awaiting_approval: {
-    label: "approval",
-    className: "bg-[#fcf2dc] text-[#8a5d00]",
-  },
-};
-
-const VERIFY_STATUS_META: Record<
-  AgentVerificationStatus,
-  { label: string; className: string }
-> = {
-  pending: { label: "unverified", className: "bg-[#f3f2ed] text-[#8b8980]" },
-  running: { label: "verifying…", className: "bg-[#eef3ff] text-[#294c9e]" },
-  passed: { label: "verified", className: "bg-[#edf5e4] text-[#3f6b18]" },
-  failed: { label: "verify failed", className: "bg-[#fbeceb] text-[#8f2d27]" },
-  not_available: {
-    label: "no checks",
-    className: "bg-[#f3f2ed] text-[#5c5b55]",
-  },
-  skipped: { label: "skipped", className: "bg-[#f3f2ed] text-[#8b8980]" },
-};
+function StatusIcon({
+  kind,
+  className = "h-3.5 w-3.5 shrink-0",
+}: {
+  kind: StatusPresentation["iconKind"];
+  className?: string;
+}) {
+  switch (kind) {
+    case "working":
+      return <Loader2 className={`${className} animate-spin`} />;
+    case "success":
+      return <CheckCircle2 className={className} />;
+    case "partial":
+      return <AlertTriangle className={className} />;
+    case "error":
+      return <AlertCircle className={className} />;
+    case "approval":
+      return <ShieldAlert className={className} />;
+    case "paused":
+      return <Pause className={className} />;
+    case "cancelled":
+      return <Ban className={className} />;
+    default:
+      return <Clock className={className} />;
+  }
+}
 
 function formatDuration(startedAt: string | null, completedAt: string | null) {
   if (!startedAt) return "—";
@@ -107,65 +87,15 @@ function formatDuration(startedAt: string | null, completedAt: string | null) {
   return `${mins}m ${secs % 60}s`;
 }
 
-function formatEventMessage(evt: ExecutionEventDTO): string {
-  const p = evt.payload ?? {};
-  switch (evt.type) {
-    case "execution.created":
-      return `Execution created (${String(p.taskCount ?? 0)} tasks)`;
-    case "execution.awaiting_approval":
-      return "Waiting for human approval before proceeding";
-    case "execution.approved":
-      return "Execution plan approved by user";
-    case "execution.started":
-      return "Execution started";
-    case "execution.paused":
-      return "Execution paused by user";
-    case "execution.resumed":
-      return "Execution resumed";
-    case "execution.cancelled":
-      return "Execution cancelled";
-    case "execution.completed":
-      return "All tasks completed";
-    case "execution.partially_completed":
-      return "Execution finished with partial results";
-    case "execution.failed":
-      return `Execution failed${p.error ? `: ${String(p.error)}` : ""}`;
-    case "task.started":
-      return `Started ${String(p.taskKey ?? "task")} (attempt ${String(p.attempt ?? 1)})`;
-    case "task.progress":
-      return `Calling ${String(p.toolName ?? "tool")} (${String(p.step ?? 1)}/${String(p.maxToolCalls ?? "?")})`;
-    case "task.completed":
-      return `Completed ${String(p.taskKey ?? "task")} — ${String(p.verificationStatus ?? "unverified")}`;
-    case "task.failed":
-      return `Failed ${String(p.taskKey ?? "task")}: ${String(p.errorMessage ?? "")}`;
-    case "task.skipped":
-      return `Skipped ${String(p.taskKey ?? "task")}`;
-    case "tool.started":
-      return `Running tool ${String(p.toolName ?? "")}`;
-    case "tool.completed":
-      return `Tool ${String(p.toolName ?? "")} completed (${String(p.durationMs ?? 0)}ms)`;
-    case "tool.failed":
-      return `Tool ${String(p.toolName ?? "")} failed: ${String(p.error ?? "")}`;
-    case "verification.started":
-      return `Verifying with ${String(p.command ?? "check")}`;
-    case "verification.completed":
-      return `Verification ${String(p.status ?? "")}${p.command ? ` (${String(p.command)})` : ""}`;
-    case "recovery.started":
-      return `Recovery attempt #${String(p.recoveryAttempt ?? 1)} for ${String(p.taskKey ?? "task")}`;
-    case "approval.required":
-      return `Approval required: ${String(p.toolName ?? p.kind ?? "operation")}`;
-    case "approval.resolved":
-      return `Approval ${String(p.decision ?? "resolved")}`;
-    default:
-      return evt.type;
-  }
-}
-
 export function ExecutionEnginePanel({
   projectId,
   projectName,
   initialExecutionId,
+  plans = [],
   onOpenFile,
+  onReviewPlan,
+  onSwitchToChat,
+  onExecutionChange,
 }: ExecutionEnginePanelProps) {
   const [executions, setExecutions] = useState<AgentExecutionSummaryDTO[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -177,113 +107,219 @@ export function ExecutionEnginePanel({
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorDetails, setErrorDetails] = useState<string | null>(null);
+  const [showErrorDetails, setShowErrorDetails] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [showActivityLog, setShowActivityLog] = useState(false);
+  const [showAdvancedExec, setShowAdvancedExec] = useState(false);
   const [newRequest, setNewRequest] = useState("");
   const [expandedTaskIds, setExpandedTaskIds] = useState<Set<string>>(
     new Set()
   );
   const [streamConnected, setStreamConnected] = useState(false);
+  const [fetchedPlans, setFetchedPlans] = useState<AgentTaskPlanSummaryDTO[]>([]);
+  const localPlans = plans.length > 0 ? plans : fetchedPlans;
+
   const seenSeqsRef = useRef<Set<number>>(new Set());
   const lastSeqRef = useRef<number>(0);
 
+  // Sync external initialExecutionId updates
+  const [prevInitialExecId, setPrevInitialExecId] = useState(initialExecutionId);
+  if (initialExecutionId !== prevInitialExecId) {
+    setPrevInitialExecId(initialExecutionId);
+    if (initialExecutionId) {
+      setSelectedId(initialExecutionId);
+    }
+  }
+
+  // Load plans from DB only when parent did not pass them
+  useEffect(() => {
+    if (plans.length > 0) return;
+    let active = true;
+    fetch(`/api/projects/${projectId}/agent/plans`, { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok || !active) return;
+        const data = (await res.json().catch(() => null)) as {
+          plans?: AgentTaskPlanSummaryDTO[];
+        } | null;
+        if (active && Array.isArray(data?.plans)) {
+          setFetchedPlans(data.plans);
+        }
+      })
+      .catch(() => {
+        // non-fatal for empty state hint
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectId, plans.length]);
+
   const loadList = useCallback(async () => {
-    setLoadingList(true);
     try {
-      const res = await fetch(`/api/projects/${projectId}/agent/executions`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load executions.");
-      const list = (data.executions ?? []) as AgentExecutionSummaryDTO[];
+      const res = await fetch(`/api/projects/${projectId}/agent/executions`, {
+        cache: "no-store",
+      });
+      const data = (await res.json().catch(() => null)) as {
+        executions?: AgentExecutionSummaryDTO[];
+        error?: string;
+        code?: string;
+      } | null;
+      if (!res.ok) {
+        setError(data?.error || "Unable to load agent executions.");
+        setErrorDetails(
+          `HTTP ${res.status}${data?.code ? ` (${data.code})` : ""}`
+        );
+        return;
+      }
+      const list = data?.executions ?? [];
       setExecutions(list);
-      setSelectedId((prev) => prev ?? list[0]?.id ?? null);
+      setSelectedId((prev) => {
+        if (initialExecutionId && list.some((e) => e.id === initialExecutionId)) {
+          return initialExecutionId;
+        }
+        if (prev && list.some((e) => e.id === prev)) return prev;
+        return list[0]?.id ?? null;
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load executions.");
+      setError("Unable to load agent executions.");
+      setErrorDetails(err instanceof Error ? err.message : "Network error");
     } finally {
       setLoadingList(false);
     }
-  }, [projectId]);
+  }, [projectId, initialExecutionId]);
 
   const loadDetail = useCallback(
     async (execId: string) => {
-      setLoadingDetail(true);
       try {
         const res = await fetch(
-          `/api/projects/${projectId}/agent/executions/${execId}`
+          `/api/projects/${projectId}/agent/executions/${execId}`,
+          { cache: "no-store" }
         );
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to load execution.");
-        const loaded = data.execution as AgentExecutionDetailDTO;
-        setDetail(loaded);
+        const data = (await res.json().catch(() => null)) as {
+          execution?: AgentExecutionDetailDTO;
+          error?: string;
+          code?: string;
+        } | null;
+        if (!res.ok || !data?.execution) {
+          setError(data?.error || "Unable to load execution details.");
+          setErrorDetails(
+            `HTTP ${res.status}${data?.code ? ` (${data.code})` : ""}`
+          );
+          return;
+        }
+        const loaded = data.execution;
+        setDetail((prev) => {
+          // Prevent stale snapshot from overwriting newer event state
+          if (prev && prev.id === loaded.id && prev.lastEventSeq > loaded.lastEventSeq) {
+            return prev;
+          }
+          return loaded;
+        });
+        onExecutionChange?.(loaded);
         seenSeqsRef.current = new Set(loaded.events.map((e) => e.seq));
-        lastSeqRef.current = loaded.lastEventSeq;
+        lastSeqRef.current = Math.max(
+          lastSeqRef.current,
+          loaded.lastEventSeq
+        );
         setEvents(loaded.events);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load execution.");
+        setError("Unable to load execution details.");
+        setErrorDetails(err instanceof Error ? err.message : "Network error");
       } finally {
         setLoadingDetail(false);
       }
     },
-    [projectId]
+    [projectId, onExecutionChange]
   );
 
-  const detailStatus = detail?.status ?? null;
-
   useEffect(() => {
     let active = true;
-    const run = async () => {
-      try {
-        const res = await fetch(`/api/projects/${projectId}/agent/executions`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to load executions.");
+    fetch(`/api/projects/${projectId}/agent/executions`, { cache: "no-store" })
+      .then(async (res) => {
+        const data = (await res.json().catch(() => null)) as {
+          executions?: AgentExecutionSummaryDTO[];
+          error?: string;
+          code?: string;
+        } | null;
         if (!active) return;
-        const list = (data.executions ?? []) as AgentExecutionSummaryDTO[];
+        if (!res.ok) {
+          setError(data?.error || "Unable to load agent executions.");
+          setErrorDetails(
+            `HTTP ${res.status}${data?.code ? ` (${data.code})` : ""}`
+          );
+          return;
+        }
+        const list = data?.executions ?? [];
         setExecutions(list);
-        setSelectedId((prev) => prev ?? list[0]?.id ?? null);
-      } catch (err) {
-        if (active) {
-          setError(err instanceof Error ? err.message : "Failed to load executions.");
-        }
-      } finally {
+        setSelectedId((prev) => {
+          if (initialExecutionId && list.some((e) => e.id === initialExecutionId)) {
+            return initialExecutionId;
+          }
+          if (prev && list.some((e) => e.id === prev)) return prev;
+          return list[0]?.id ?? null;
+        });
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError("Unable to load agent executions.");
+        setErrorDetails(err instanceof Error ? err.message : "Network error");
+      })
+      .finally(() => {
         if (active) setLoadingList(false);
-      }
-    };
-    void run();
+      });
     return () => {
       active = false;
     };
-  }, [projectId]);
+  }, [projectId, initialExecutionId]);
 
   useEffect(() => {
+    if (!selectedId) return;
     let active = true;
-    if (!selectedId) {
-      return () => {
-        active = false;
-      };
-    }
-    const run = async () => {
-      try {
-        const res = await fetch(
-          `/api/projects/${projectId}/agent/executions/${selectedId}`
-        );
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to load execution.");
+    seenSeqsRef.current = new Set();
+    lastSeqRef.current = 0;
+    fetch(`/api/projects/${projectId}/agent/executions/${selectedId}`, {
+      cache: "no-store",
+    })
+      .then(async (res) => {
+        const data = (await res.json().catch(() => null)) as {
+          execution?: AgentExecutionDetailDTO;
+          error?: string;
+          code?: string;
+        } | null;
         if (!active) return;
-        const loaded = data.execution as AgentExecutionDetailDTO;
-        setDetail(loaded);
-        seenSeqsRef.current = new Set(loaded.events.map((e) => e.seq));
-        lastSeqRef.current = loaded.lastEventSeq;
-        setEvents(loaded.events);
-      } catch (err) {
-        if (active) {
-          setError(err instanceof Error ? err.message : "Failed to load execution.");
+        if (!res.ok || !data?.execution) {
+          setError(data?.error || "Unable to load execution details.");
+          setErrorDetails(
+            `HTTP ${res.status}${data?.code ? ` (${data.code})` : ""}`
+          );
+          return;
         }
-      } finally {
+        const loaded = data.execution;
+        setDetail((prev) => {
+          if (prev && prev.id === loaded.id && prev.lastEventSeq > loaded.lastEventSeq) {
+            return prev;
+          }
+          return loaded;
+        });
+        onExecutionChange?.(loaded);
+        seenSeqsRef.current = new Set(loaded.events.map((e) => e.seq));
+        lastSeqRef.current = Math.max(lastSeqRef.current, loaded.lastEventSeq);
+        setEvents(loaded.events);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError("Unable to load execution details.");
+        setErrorDetails(err instanceof Error ? err.message : "Network error");
+      })
+      .finally(() => {
         if (active) setLoadingDetail(false);
-      }
-    };
-    void run();
+      });
     return () => {
       active = false;
     };
-  }, [projectId, selectedId]);
+  }, [projectId, selectedId, onExecutionChange]);
+
+  const detailStatus = detail?.status ?? null;
 
   // Live SSE subscription with reconnect & deduplication by sequence number
   useEffect(() => {
@@ -313,10 +349,11 @@ export function ExecutionEnginePanel({
 
         if (
           evt.type.startsWith("execution.") ||
-          evt.type.startsWith("task.completed") ||
-          evt.type.startsWith("task.failed") ||
-          evt.type.startsWith("task.skipped") ||
-          evt.type.startsWith("approval.")
+          evt.type === "task.completed" ||
+          evt.type === "task.failed" ||
+          evt.type === "task.skipped" ||
+          evt.type.startsWith("approval.") ||
+          evt.type === "verification.completed"
         ) {
           void loadDetail(selectedId);
           void loadList();
@@ -338,21 +375,66 @@ export function ExecutionEnginePanel({
     if (!trimmed) return;
     setActionBusy("create");
     setError(null);
+    setErrorDetails(null);
     try {
       const res = await fetch(`/api/projects/${projectId}/agent/executions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ request: trimmed }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Unable to create execution.");
-      const created = data.execution as AgentExecutionDetailDTO;
+      const data = (await res.json().catch(() => null)) as {
+        execution?: AgentExecutionDetailDTO;
+        error?: string;
+        code?: string;
+      } | null;
+      if (!res.ok || !data?.execution) {
+        setError(data?.error || "Unable to create execution request.");
+        setErrorDetails(
+          `HTTP ${res.status}${data?.code ? ` (${data.code})` : ""}`
+        );
+        return;
+      }
       setNewRequest("");
-      setSelectedId(created.id);
-      setDetail(created);
+      setSelectedId(data.execution.id);
+      setDetail(data.execution);
+      onExecutionChange?.(data.execution);
       await loadList();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to create execution.");
+      setError("Unable to create execution request.");
+      setErrorDetails(err instanceof Error ? err.message : "Network error");
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleStartApprovedPlan = async (planId: string) => {
+    const plan = localPlans.find((p) => p.id === planId);
+    if (!plan) return;
+    setActionBusy("start-plan");
+    setError(null);
+    setErrorDetails(null);
+    try {
+      const result = await approveAndRunPlan({
+        projectId,
+        plan: {
+          id: plan.id,
+          status: plan.status,
+          version: plan.version,
+        },
+      });
+      if (result.ok) {
+        setSelectedId(result.execution.id);
+        setDetail(result.execution);
+        onExecutionChange?.(result.execution);
+        await loadList();
+        if (result.startError) {
+          setError("Plan approved, but execution could not start.");
+          setErrorDetails(result.startError);
+        }
+      } else {
+        setError(result.error);
+        setErrorDetails(result.details ?? null);
+      }
     } finally {
       setActionBusy(null);
     }
@@ -366,6 +448,7 @@ export function ExecutionEnginePanel({
     if (!detail) return;
     setActionBusy(label);
     setError(null);
+    setErrorDetails(null);
     try {
       const res = await fetch(
         `/api/projects/${projectId}/agent/executions/${detail.id}${path}`,
@@ -375,16 +458,29 @@ export function ExecutionEnginePanel({
           body: body ? JSON.stringify(body) : undefined,
         }
       );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `Failed to ${label}.`);
-      if (data.execution) {
-        setDetail(data.execution as AgentExecutionDetailDTO);
+      const data = (await res.json().catch(() => null)) as {
+        execution?: AgentExecutionDetailDTO;
+        error?: string;
+        code?: string;
+      } | null;
+      if (!res.ok) {
+        setError(data?.error || `Unable to ${label}.`);
+        setErrorDetails(
+          `HTTP ${res.status}${data?.code ? ` (${data.code})` : ""}`
+        );
+        return;
+      }
+      if (data?.execution) {
+        setDetail(data.execution);
+        onExecutionChange?.(data.execution);
       } else {
         await loadDetail(detail.id);
       }
+      setConfirmCancel(false);
       await loadList();
     } catch (err) {
-      setError(err instanceof Error ? err.message : `Failed to ${label}.`);
+      setError(`Unable to ${label}.`);
+      setErrorDetails(err instanceof Error ? err.message : "Network error");
     } finally {
       setActionBusy(null);
     }
@@ -407,203 +503,410 @@ export function ExecutionEnginePanel({
   const progressPct =
     totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
+  const latestEvent = events.length > 0 ? events[events.length - 1] : null;
+  const currentActivity = latestEvent
+    ? formatActivityMessage(latestEvent)
+    : detail
+      ? getExecutionStatusMeta(detail.status).description
+      : null;
+
+  const emptyState = resolveWorkflowEmptyState({
+    plans: localPlans,
+    executions,
+  });
+
+  const changedFiles = detail?.summary
+    ? [
+        ...detail.summary.verifiedFacts.filesCreated,
+        ...detail.summary.verifiedFacts.filesModified,
+      ]
+    : [];
+
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[#faf9f6]">
-      {/* Top form to start a new controlled execution */}
-      <form
-        onSubmit={handleCreate}
-        className="border-b border-[#f0eee8] bg-white px-3 py-2.5"
-      >
-        <div className="flex items-center gap-1.5">
-          <input
-            type="text"
-            value={newRequest}
-            onChange={(e) => setNewRequest(e.target.value)}
-            placeholder="Describe a coding task to run…"
-            className="min-w-0 flex-1 rounded-lg border border-[#e5e2d9] bg-[#faf9f6] px-2.5 py-1.5 text-[12px] text-[#111110] placeholder:text-[#a29f95] focus:border-[#111110] focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={!newRequest.trim() || actionBusy === "create"}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#111110] px-2.5 py-1.5 text-[11px] font-medium text-[#faf9f6] transition-opacity hover:opacity-90 disabled:opacity-40"
-          >
-            {actionBusy === "create" ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <Sparkles className="h-3 w-3" />
-            )}
-            Queue
-          </button>
-        </div>
-      </form>
-
       {/* Execution selector */}
       {executions.length > 0 && (
-        <div className="flex items-center gap-1.5 border-b border-[#f0eee8] bg-white px-3 py-1.5">
+        <div className="flex items-center gap-2 border-b border-[#f0eee8] bg-white px-4 py-2.5">
           <select
+            aria-label="Select agent execution"
             value={selectedId ?? ""}
-            onChange={(e) => setSelectedId(e.target.value || null)}
-            className="min-w-0 flex-1 rounded-md border border-[#e5e2d9] bg-[#faf9f6] px-2 py-1 text-[11px] text-[#111110] focus:outline-none"
+            onChange={(e) => {
+              setSelectedId(e.target.value || null);
+              setConfirmCancel(false);
+            }}
+            className="min-w-0 flex-1 rounded-xl border border-[#e5e2d9] bg-[#faf9f6] px-3 py-1.5 text-[13px] font-medium text-[#111110] focus:border-[#111110] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111110]/20"
           >
             {executions.map((ex) => (
               <option key={ex.id} value={ex.id}>
-                {ex.title} ({EXEC_STATUS_META[ex.status].label})
+                {ex.title} ({getExecutionStatusMeta(ex.status).label})
               </option>
             ))}
           </select>
           <button
             type="button"
             onClick={() => {
+              setError(null);
               void loadList();
               if (selectedId) void loadDetail(selectedId);
             }}
-            className="rounded p-1 text-[#5c5b55] hover:bg-[#f3f2ed]"
+            className="rounded-lg p-1.5 text-[#5c5b55] hover:bg-[#f3f2ed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111110]"
             title="Refresh executions"
+            aria-label="Refresh executions"
           >
-            <RefreshCw className="h-3 w-3" />
+            <RefreshCw className="h-4 w-4" />
           </button>
         </div>
       )}
 
       {error && (
-        <div className="mx-3 mt-2 flex items-start gap-2 rounded-lg border border-[#f2d0ce] bg-[#fbeceb] px-2.5 py-2 text-[11px] text-[#8f2d27]">
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 flex-1">{error}</span>
-          <button type="button" onClick={() => setError(null)}>
-            <X className="h-3 w-3" />
-          </button>
+        <div
+          role="alert"
+          className="mx-4 mt-3 space-y-2 rounded-xl border border-[#f2d0ce] bg-[#fbeceb] px-3.5 py-3 text-[13px] text-[#84251f]"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1 font-medium">{error}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setErrorDetails(null);
+              }}
+              aria-label="Dismiss error"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pl-6">
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                void loadList();
+                if (selectedId) void loadDetail(selectedId);
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-[#111110] px-3 py-1 text-[12px] font-medium text-[#faf9f6] hover:bg-[#2a2a28]"
+            >
+              <RotateCcw className="h-3 w-3" /> Retry
+            </button>
+            {errorDetails && (
+              <button
+                type="button"
+                onClick={() => setShowErrorDetails((v) => !v)}
+                className="text-[12px] font-medium underline underline-offset-2"
+              >
+                {showErrorDetails ? "Hide advanced details" : "Advanced details"}
+              </button>
+            )}
+          </div>
+          {showErrorDetails && errorDetails && (
+            <pre className="ml-6 overflow-x-auto rounded-lg bg-white/80 p-2 font-mono text-[11px] text-[#5c5b55]">
+              {errorDetails}
+            </pre>
+          )}
         </div>
       )}
 
-      <div className="patch-scroll min-h-0 flex-1 overflow-y-auto p-3 space-y-3">
+      <div
+        className="patch-scroll min-h-0 flex-1 overflow-y-auto p-4 space-y-4"
+        aria-live="polite"
+      >
         {loadingList || loadingDetail ? (
-          <div className="flex items-center justify-center py-10 text-[12px] text-[#8b8980]">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Loading execution…
+          <div className="flex items-center justify-center py-12 text-[14px] text-[#6d6b63]">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            Loading execution status…
           </div>
         ) : !detail ? (
-          <div className="rounded-xl border border-dashed border-[#ddd9ce] bg-white p-5 text-center">
-            <Activity className="mx-auto mb-2 h-5 w-5 text-[#8b8980]" />
-            <p className="text-[12px] font-medium text-[#111110]">
-              No agent executions yet
+          <div className="rounded-2xl border border-dashed border-[#ddd9ce] bg-white p-6 text-center">
+            <Activity className="mx-auto mb-3 h-7 w-7 text-[#6d6b63]" />
+            <h3 className="text-[18px] font-semibold text-[#111110]">
+              {emptyState.title}
+            </h3>
+            <p className="mx-auto mt-2 max-w-sm text-[14px] leading-relaxed text-[#5c5b55]">
+              {emptyState.description}
             </p>
-            <p className="mt-1 text-[11px] text-[#8b8980]">
-              Queue a coding request above or run an approved plan from the Plans tab.
-            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {emptyState.kind === "approved_ready" && emptyState.planId && (
+                <button
+                  type="button"
+                  disabled={actionBusy !== null}
+                  onClick={() => void handleStartApprovedPlan(emptyState.planId!)}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#111110] px-5 py-2.5 text-[14.5px] font-medium text-[#faf9f6] transition-colors hover:bg-[#2a2a28] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111110] focus-visible:ring-offset-2 disabled:opacity-50"
+                >
+                  {actionBusy === "start-plan" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Play className="h-4 w-4" />
+                  )}
+                  Start Execution
+                </button>
+              )}
+              {emptyState.kind === "awaiting_approval" && emptyState.planId && (
+                <button
+                  type="button"
+                  onClick={() => onReviewPlan?.(emptyState.planId!)}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#111110] px-5 py-2.5 text-[14.5px] font-medium text-[#faf9f6] transition-colors hover:bg-[#2a2a28] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111110] focus-visible:ring-offset-2"
+                >
+                  Review Plan
+                </button>
+              )}
+              {emptyState.kind === "no_plan" && onSwitchToChat && (
+                <button
+                  type="button"
+                  onClick={onSwitchToChat}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#111110] px-5 py-2.5 text-[14.5px] font-medium text-[#faf9f6] transition-colors hover:bg-[#2a2a28] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111110] focus-visible:ring-offset-2"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Describe a Task
+                </button>
+              )}
+            </div>
+
+            {/* Optional quick request box for direct execution queuing */}
+            <form
+              onSubmit={handleCreate}
+              className="mx-auto mt-6 max-w-md border-t border-[#f0eee8] pt-4 text-left"
+            >
+              <label
+                htmlFor="quick-exec-request"
+                className="mb-1.5 block text-[12px] font-medium text-[#6d6b63]"
+              >
+                Or queue a quick task directly
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="quick-exec-request"
+                  type="text"
+                  value={newRequest}
+                  onChange={(e) => setNewRequest(e.target.value)}
+                  placeholder="Describe a coding task…"
+                  className="min-w-0 flex-1 rounded-xl border border-[#e5e2d9] bg-[#faf9f6] px-3 py-2 text-[13.5px] text-[#111110] placeholder:text-[#a29f95] focus:border-[#111110] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!newRequest.trim() || actionBusy === "create"}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#111110] px-3.5 py-2 text-[13px] font-medium text-[#faf9f6] hover:opacity-90 disabled:opacity-40"
+                >
+                  {actionBusy === "create" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  Queue Task
+                </button>
+              </div>
+            </form>
           </div>
         ) : (
           <>
-            {/* Overview card */}
-            <div className="rounded-xl border border-[#e5e2d9] bg-white p-3">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium ${EXEC_STATUS_META[detail.status].className}`}
-                    >
-                      {EXEC_STATUS_META[detail.status].label}
-                    </span>
-                    {streamConnected && (
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#3f6b18]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#3f6b18]" />
-                        live
-                      </span>
-                    )}
+            {/* Status & Progress Overview */}
+            {(() => {
+              const meta = getExecutionStatusMeta(detail.status);
+              return (
+                <div className="rounded-2xl border border-[#e5e2d9] bg-white p-4 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ${meta.className}`}
+                        >
+                          <StatusIcon kind={meta.iconKind} />
+                          {meta.label}
+                        </span>
+                        {streamConnected && (
+                          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#355c13]">
+                            <span className="h-2 w-2 rounded-full bg-[#355c13]" />
+                            Live updates
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-2 break-words text-[18px] font-semibold leading-snug text-[#111110]">
+                        {detail.title}
+                      </h3>
+                      <p className="mt-1 text-[13.5px] text-[#5c5b55]">
+                        {meta.description}
+                      </p>
+                      <p className="mt-1 text-[12px] text-[#6d6b63]">
+                        {projectName} · Elapsed{" "}
+                        {formatDuration(detail.startedAt, detail.completedAt)}
+                      </p>
+                    </div>
                   </div>
-                  <h4 className="mt-1.5 truncate text-[12px] font-semibold text-[#111110]">
-                    {detail.title}
-                  </h4>
-                  <p className="text-[10px] text-[#8b8980]">
-                    {projectName} · {formatDuration(detail.startedAt, detail.completedAt)}
-                  </p>
-                </div>
-              </div>
 
-              {/* Progress bar */}
-              <div className="mt-2.5">
-                <div className="mb-1 flex justify-between font-mono text-[10px] text-[#5c5b55]">
-                  <span>
-                    {detail.taskCounts.completed} done ·{" "}
-                    {detail.taskCounts.failed} failed ·{" "}
-                    {detail.taskCounts.pending + detail.taskCounts.ready + detail.taskCounts.blocked} pending
-                  </span>
-                  <span>{progressPct}%</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-[#f0eee8]">
-                  <div
-                    className="h-full rounded-full bg-[#111110] transition-all"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-              </div>
+                  {/* Current activity */}
+                  {currentActivity && (
+                    <div className="flex items-center gap-2 rounded-xl bg-[#faf9f6] px-3 py-2 text-[13px] text-[#3b3a36]">
+                      <StatusIcon
+                        kind={meta.iconKind}
+                        className="h-3.5 w-3.5 shrink-0 text-[#5c5b55]"
+                      />
+                      <span className="min-w-0 flex-1 truncate">
+                        {currentActivity}
+                      </span>
+                    </div>
+                  )}
 
-              {/* Controls */}
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                {(detail.status === "running" || detail.status === "recovering") && (
-                  <button
-                    type="button"
-                    disabled={actionBusy !== null}
-                    onClick={() => void runAction("pause", "/pause")}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#e5e2d9] bg-white px-2 py-1 text-[11px] text-[#111110] hover:bg-[#f3f2ed]"
-                  >
-                    <Pause className="h-3 w-3" /> Pause
-                  </button>
-                )}
-                {(detail.status === "paused" ||
-                  detail.status === "approved" ||
-                  detail.status === "partially_completed" ||
-                  detail.status === "failed") && (
-                  <button
-                    type="button"
-                    disabled={actionBusy !== null}
-                    onClick={() => void runAction("resume", "/resume")}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#111110] px-2 py-1 text-[11px] text-[#faf9f6] hover:opacity-90"
-                  >
-                    <Play className="h-3 w-3" />{" "}
-                    {detail.status === "approved" ? "Start" : "Resume"}
-                  </button>
-                )}
-                {detail.status !== "completed" &&
-                  detail.status !== "cancelled" &&
-                  detail.status !== "partially_completed" && (
+                  {/* Overall progress */}
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap justify-between gap-2 text-[12.5px] text-[#4a4942]">
+                      <span>
+                        {detail.taskCounts.completed} completed ·{" "}
+                        {detail.taskCounts.running} in progress ·{" "}
+                        {detail.taskCounts.pending +
+                          detail.taskCounts.ready +
+                          detail.taskCounts.blocked}{" "}
+                        waiting · {detail.taskCounts.failed} failed
+                      </span>
+                      <span className="font-semibold text-[#111110]">
+                        {progressPct}%
+                      </span>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-valuenow={progressPct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label="Execution progress"
+                      className="h-2 overflow-hidden rounded-full bg-[#f0eee8]"
+                    >
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          detail.status === "failed"
+                            ? "bg-[#8f2d27]"
+                            : detail.status === "completed"
+                              ? "bg-[#3f6b18]"
+                              : "bg-[#111110]"
+                        }`}
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Execution controls */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {(detail.status === "running" ||
+                      detail.status === "recovering") && (
+                      <button
+                        type="button"
+                        disabled={actionBusy !== null}
+                        onClick={() => void runAction("pause", "/pause")}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e2d9] bg-white px-4 py-2 text-[13px] font-medium text-[#111110] hover:bg-[#f3f2ed] disabled:opacity-50"
+                      >
+                        <Pause className="h-3.5 w-3.5" /> Pause Execution
+                      </button>
+                    )}
+                    {(detail.status === "paused" ||
+                      detail.status === "approved" ||
+                      detail.status === "partially_completed" ||
+                      detail.status === "failed") && (
+                      <button
+                        type="button"
+                        disabled={actionBusy !== null}
+                        onClick={() => void runAction("resume", "/resume")}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#111110] px-4 py-2 text-[13.5px] font-medium text-[#faf9f6] hover:bg-[#2a2a28] disabled:opacity-50"
+                      >
+                        {actionBusy === "resume" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Play className="h-3.5 w-3.5" />
+                        )}
+                        {detail.status === "approved"
+                          ? "Start Execution"
+                          : detail.status === "failed"
+                            ? "Retry Execution"
+                            : "Resume Execution"}
+                      </button>
+                    )}
+                    {detail.status !== "completed" &&
+                      detail.status !== "cancelled" &&
+                      detail.status !== "partially_completed" &&
+                      !confirmCancel && (
+                        <button
+                          type="button"
+                          disabled={actionBusy !== null}
+                          onClick={() => setConfirmCancel(true)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#f2d0ce] bg-[#fbeceb] px-4 py-2 text-[13px] font-medium text-[#84251f] hover:opacity-90 disabled:opacity-50"
+                        >
+                          <Ban className="h-3.5 w-3.5" /> Cancel Execution
+                        </button>
+                      )}
+                    {confirmCancel && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#f2d0ce] bg-[#fbeceb] px-3 py-1.5 text-[12.5px] text-[#84251f]">
+                        <span>Cancel this execution?</span>
+                        <button
+                          type="button"
+                          disabled={actionBusy !== null}
+                          onClick={() => void runAction("cancel", "/cancel")}
+                          className="rounded-full bg-[#8f2d27] px-3 py-1 font-medium text-white"
+                        >
+                          Yes, Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCancel(false)}
+                          className="rounded-full border border-[#f2d0ce] bg-white px-2.5 py-1 text-[#5c5b55]"
+                        >
+                          Keep Running
+                        </button>
+                      </div>
+                    )}
                     <button
                       type="button"
-                      disabled={actionBusy !== null}
-                      onClick={() => void runAction("cancel", "/cancel")}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#f2d0ce] bg-[#fbeceb] px-2 py-1 text-[11px] text-[#8f2d27] hover:opacity-90"
+                      onClick={() => setShowAdvancedExec((v) => !v)}
+                      className="ml-auto text-[12px] font-medium text-[#6d6b63] hover:text-[#111110]"
                     >
-                      <Ban className="h-3 w-3" /> Cancel
+                      {showAdvancedExec ? "Hide details" : "Advanced details"}
                     </button>
+                  </div>
+
+                  {showAdvancedExec && (
+                    <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] p-3 font-mono text-[11px] text-[#5c5b55] space-y-1">
+                      <div>Execution ID: {detail.id}</div>
+                      {detail.planId && (
+                        <div>
+                          Plan ID: {detail.planId} (v{detail.planVersion ?? "?"})
+                        </div>
+                      )}
+                      <div>Internal status: {detail.status}</div>
+                      <div>Last event seq: {detail.lastEventSeq}</div>
+                      {detail.errorCode && <div>Error code: {detail.errorCode}</div>}
+                      {detail.errorMessage && (
+                        <div>Error message: {detail.errorMessage}</div>
+                      )}
+                    </div>
                   )}
-              </div>
-            </div>
+                </div>
+              );
+            })()}
 
             {/* Pending approvals */}
             {pendingApprovals.map((approval) => (
               <div
                 key={approval.id}
-                className="rounded-xl border border-[#ebd7a7] bg-[#fcf2dc]/60 p-3"
+                className="rounded-2xl border border-[#ebd7a7] bg-[#fcf2dc]/70 p-4"
               >
-                <div className="flex items-start gap-2">
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#8a5d00]" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-semibold text-[#111110]">
-                      {approval.title}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[#5c5b55]">
-                      {approval.reason}
-                    </p>
+                <div className="flex items-start gap-2.5">
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#7a5200]" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div>
+                      <p className="text-[14.5px] font-semibold text-[#111110]">
+                        {approval.title}
+                      </p>
+                      <p className="mt-0.5 text-[13.5px] text-[#4a4942]">
+                        {approval.reason}
+                      </p>
+                    </div>
                     {approval.command && (
-                      <code className="mt-1.5 block rounded bg-white px-2 py-1 font-mono text-[10px] text-[#111110]">
+                      <code className="block rounded-lg bg-white px-3 py-2 font-mono text-[12px] text-[#111110]">
                         {approval.command}
                       </code>
                     )}
                     {approval.affectedFiles.length > 0 && (
-                      <div className="mt-1.5 flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-1.5">
                         {approval.affectedFiles.map((f) => (
                           <span
                             key={f}
-                            className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#5c5b55]"
+                            className="rounded-md bg-white px-2 py-0.5 font-mono text-[11.5px] text-[#4a4942]"
                           >
                             {f}
                           </span>
@@ -611,13 +914,13 @@ export function ExecutionEnginePanel({
                       </div>
                     )}
                     {approval.risks.length > 0 && (
-                      <ul className="mt-1.5 list-disc pl-4 text-[10px] text-[#8a5d00]">
+                      <ul className="list-disc pl-5 text-[12.5px] text-[#7a5200]">
                         {approval.risks.map((r, idx) => (
                           <li key={idx}>{r}</li>
                         ))}
                       </ul>
                     )}
-                    <div className="mt-2.5 flex gap-1.5">
+                    <div className="flex flex-wrap gap-2 pt-1">
                       <button
                         type="button"
                         disabled={actionBusy !== null}
@@ -627,9 +930,9 @@ export function ExecutionEnginePanel({
                             confirmApproval: true,
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#3f6b18] px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#3f6b18] px-4 py-2 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
                       >
-                        <Check className="h-3 w-3" /> Approve
+                        <Check className="h-3.5 w-3.5" /> Approve & Continue
                       </button>
                       <button
                         type="button"
@@ -637,12 +940,12 @@ export function ExecutionEnginePanel({
                         onClick={() =>
                           void runAction("reject", "/reject", {
                             approvalId: approval.id,
-                            reason: "Rejected by user",
+                            reason: "Declined by user",
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#e5e2d9] bg-white px-2.5 py-1 text-[11px] text-[#5c5b55] hover:bg-[#f3f2ed]"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e2d9] bg-white px-4 py-2 text-[13px] font-medium text-[#5c5b55] hover:bg-[#f3f2ed] disabled:opacity-50"
                       >
-                        <X className="h-3 w-3" /> Reject
+                        <X className="h-3.5 w-3.5" /> Decline
                       </button>
                     </div>
                   </div>
@@ -650,79 +953,86 @@ export function ExecutionEnginePanel({
               </div>
             ))}
 
-            {/* Task Timeline */}
-            <div className="space-y-1.5">
-              <h5 className="px-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
+            {/* Task list */}
+            <div className="space-y-2">
+              <h4 className="px-0.5 text-[14px] font-semibold text-[#111110]">
                 Tasks ({detail.tasks.length})
-              </h5>
+              </h4>
               {detail.tasks.map((task) => {
                 const expanded = expandedTaskIds.has(task.id);
+                const tMeta = getTaskStatusMeta(task.status);
+                const vMeta = VERIFICATION_STATUS_META[task.verificationStatus];
                 return (
                   <div
                     key={task.id}
-                    className="rounded-xl border border-[#e5e2d9] bg-white"
+                    className="rounded-2xl border border-[#e5e2d9] bg-white"
                   >
                     <button
                       type="button"
                       onClick={() => toggleTask(task.id)}
-                      className="flex w-full items-center gap-2 px-2.5 py-2 text-left"
+                      aria-expanded={expanded}
+                      className="flex w-full items-center gap-2.5 px-3.5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111110] rounded-2xl"
                     >
                       {expanded ? (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#8b8980]" />
+                        <ChevronDown className="h-4 w-4 shrink-0 text-[#6d6b63]" />
                       ) : (
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#8b8980]" />
+                        <ChevronRight className="h-4 w-4 shrink-0 text-[#6d6b63]" />
                       )}
-                      <span className="font-mono text-[10px] text-[#8b8980]">
-                        {task.taskKey}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-[#111110]">
+                      <StatusIcon
+                        kind={tMeta.iconKind}
+                        className="h-4 w-4 shrink-0 text-[#5c5b55]"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[#111110]">
                         {task.title}
                       </span>
                       <span
-                        className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] ${TASK_STATUS_META[task.status].className}`}
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${tMeta.className}`}
                       >
-                        {TASK_STATUS_META[task.status].label}
+                        {tMeta.label}
                       </span>
                     </button>
 
                     {expanded && (
-                      <div className="space-y-2 border-t border-[#f0eee8] px-3 py-2 text-[11px]">
-                        <p className="text-[#5c5b55]">{task.description}</p>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="space-y-2.5 border-t border-[#f0eee8] px-4 py-3 text-[13.5px]">
+                        <p className="leading-relaxed text-[#4a4942]">
+                          {task.description}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-[12px]">
                           <span
-                            className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] ${VERIFY_STATUS_META[task.verificationStatus].className}`}
+                            className={`rounded-full px-2 py-0.5 font-medium ${vMeta.className}`}
                           >
-                            {VERIFY_STATUS_META[task.verificationStatus].label}
+                            Verification: {vMeta.label}
                           </span>
                           {task.dependencies.length > 0 && (
-                            <span className="font-mono text-[9px] text-[#8b8980]">
-                              deps: {task.dependencies.join(", ")}
+                            <span className="text-[#6d6b63]">
+                              Waits for: {task.dependencies.join(", ")}
                             </span>
                           )}
-                          <span className="font-mono text-[9px] text-[#8b8980]">
-                            attempts: {task.attemptCount}
+                          <span className="text-[#6d6b63]">
+                            Attempts: {task.attemptCount}
                           </span>
                         </div>
                         {task.errorMessage && (
-                          <div className="rounded-lg bg-[#fbeceb] px-2 py-1.5 text-[10px] text-[#8f2d27]">
+                          <div className="rounded-xl bg-[#fbeceb] px-3 py-2 text-[12.5px] text-[#84251f]">
                             {task.errorMessage}
                           </div>
                         )}
                         {task.output && typeof task.output.summary === "string" && (
-                          <div className="rounded-lg bg-[#faf9f6] px-2 py-1.5 text-[10px] text-[#5c5b55]">
+                          <div className="rounded-xl bg-[#faf9f6] px-3 py-2 text-[12.5px] text-[#4a4942]">
                             {task.output.summary}
                           </div>
                         )}
-                        <div className="flex gap-1.5">
+                        <div className="flex flex-wrap gap-2">
                           {task.status === "failed" && (
                             <button
                               type="button"
+                              disabled={actionBusy !== null}
                               onClick={() =>
                                 void runAction("retry", `/tasks/${task.id}/retry`)
                               }
-                              className="inline-flex items-center gap-1 rounded border border-[#e5e2d9] px-2 py-0.5 text-[10px] text-[#111110] hover:bg-[#f3f2ed]"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e2d9] bg-white px-3 py-1.5 text-[12px] font-medium text-[#111110] hover:bg-[#f3f2ed]"
                             >
-                              <RotateCcw className="h-2.5 w-2.5" /> Retry
+                              <RotateCcw className="h-3 w-3" /> Retry Task
                             </button>
                           )}
                           {(task.status === "failed" ||
@@ -731,12 +1041,13 @@ export function ExecutionEnginePanel({
                             task.status === "ready") && (
                             <button
                               type="button"
+                              disabled={actionBusy !== null}
                               onClick={() =>
                                 void runAction("skip", `/tasks/${task.id}/skip`)
                               }
-                              className="inline-flex items-center gap-1 rounded border border-[#e5e2d9] px-2 py-0.5 text-[10px] text-[#5c5b55] hover:bg-[#f3f2ed]"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e2d9] bg-white px-3 py-1.5 text-[12px] font-medium text-[#5c5b55] hover:bg-[#f3f2ed]"
                             >
-                              <SkipForward className="h-2.5 w-2.5" /> Skip
+                              <SkipForward className="h-3 w-3" /> Skip Task
                             </button>
                           )}
                         </div>
@@ -747,69 +1058,77 @@ export function ExecutionEnginePanel({
               })}
             </div>
 
-            {/* Live activity feed */}
-            {events.length > 0 && (
-              <div className="space-y-1.5">
-                <h5 className="px-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
-                  Activity ({events.length})
-                </h5>
-                <div className="max-h-44 overflow-y-auto rounded-xl border border-[#e5e2d9] bg-white p-2 space-y-1">
-                  {events.slice(-40).map((evt) => (
-                    <div
-                      key={evt.id}
-                      className="flex items-start gap-1.5 text-[10px] text-[#5c5b55]"
-                    >
-                      <Clock className="mt-0.5 h-2.5 w-2.5 shrink-0 text-[#a29f95]" />
-                      <span className="min-w-0 flex-1">
-                        {formatEventMessage(evt)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Final Report (Verified Facts separated from AI Explanation) */}
+            {/* Final Report */}
             {detail.summary && (
-              <div className="rounded-xl border border-[#e5e2d9] bg-white p-3 space-y-2">
-                <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#111110]">
-                  {detail.status === "completed" ? (
-                    <CheckCircle2 className="h-4 w-4 text-[#3f6b18]" />
-                  ) : (
-                    <AlertTriangle className="h-4 w-4 text-[#8a5d00]" />
+              <div className="rounded-2xl border border-[#e5e2d9] bg-white p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[16px] font-semibold text-[#111110]">
+                    {detail.status === "completed" ? (
+                      <CheckCircle2 className="h-5 w-5 text-[#355c13]" />
+                    ) : (
+                      <AlertTriangle className="h-5 w-5 text-[#7a5200]" />
+                    )}
+                    Final Report
+                  </div>
+                  {changedFiles.length > 0 && onOpenFile && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenFile(changedFiles[0])}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#111110] px-3.5 py-1.5 text-[12.5px] font-medium text-[#faf9f6] hover:bg-[#2a2a28]"
+                    >
+                      <FileCode2 className="h-3.5 w-3.5" /> View Changes
+                    </button>
                   )}
-                  Execution Report
                 </div>
-                <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
-                  <div className="rounded bg-[#faf9f6] px-2 py-1">
-                    Completed: {detail.summary.verifiedFacts.tasksCompleted}
+
+                <div className="grid grid-cols-2 gap-2 text-[13px] sm:grid-cols-4">
+                  <div className="rounded-xl bg-[#faf9f6] px-3 py-2">
+                    <div className="text-[11px] text-[#6d6b63]">Completed</div>
+                    <div className="font-semibold text-[#111110]">
+                      {detail.summary.verifiedFacts.tasksCompleted}
+                    </div>
                   </div>
-                  <div className="rounded bg-[#faf9f6] px-2 py-1">
-                    Failed: {detail.summary.verifiedFacts.tasksFailed}
+                  <div className="rounded-xl bg-[#faf9f6] px-3 py-2">
+                    <div className="text-[11px] text-[#6d6b63]">Failed</div>
+                    <div className="font-semibold text-[#111110]">
+                      {detail.summary.verifiedFacts.tasksFailed}
+                    </div>
                   </div>
-                  <div className="rounded bg-[#faf9f6] px-2 py-1">
-                    Skipped: {detail.summary.verifiedFacts.tasksSkipped}
+                  <div className="rounded-xl bg-[#faf9f6] px-3 py-2">
+                    <div className="text-[11px] text-[#6d6b63]">Skipped</div>
+                    <div className="font-semibold text-[#111110]">
+                      {detail.summary.verifiedFacts.tasksSkipped}
+                    </div>
                   </div>
-                  <div className="rounded bg-[#faf9f6] px-2 py-1">
-                    Blocked: {detail.summary.verifiedFacts.tasksBlocked}
+                  <div className="rounded-xl bg-[#faf9f6] px-3 py-2">
+                    <div className="text-[11px] text-[#6d6b63]">Blocked</div>
+                    <div className="font-semibold text-[#111110]">
+                      {detail.summary.verifiedFacts.tasksBlocked}
+                    </div>
                   </div>
                 </div>
-                {(detail.summary.verifiedFacts.filesCreated.length > 0 ||
-                  detail.summary.verifiedFacts.filesModified.length > 0 ||
-                  detail.summary.verifiedFacts.filesDeleted.length > 0) && (
-                  <div className="space-y-1">
-                    <span className="font-mono text-[9px] uppercase text-[#8b8980]">
-                      Verified File Changes
-                    </span>
-                    <div className="flex flex-wrap gap-1">
+
+                {/* What changed */}
+                <div className="space-y-1.5">
+                  <h5 className="text-[13px] font-semibold text-[#111110]">
+                    What changed
+                  </h5>
+                  {detail.summary.verifiedFacts.filesCreated.length === 0 &&
+                  detail.summary.verifiedFacts.filesModified.length === 0 &&
+                  detail.summary.verifiedFacts.filesDeleted.length === 0 ? (
+                    <p className="text-[13px] text-[#6d6b63]">
+                      No files were modified during this execution.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
                       {detail.summary.verifiedFacts.filesCreated.map((f) => (
                         <button
                           key={`c-${f}`}
                           type="button"
                           onClick={() => onOpenFile?.(f)}
-                          className="inline-flex items-center gap-1 rounded bg-[#edf5e4] px-1.5 py-0.5 font-mono text-[10px] text-[#3f6b18]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#edf5e4] px-2.5 py-1 font-mono text-[12px] text-[#355c13]"
                         >
-                          <FileCode2 className="h-2.5 w-2.5" /> +{f}
+                          <FileCode2 className="h-3 w-3" /> Created: {f}
                         </button>
                       ))}
                       {detail.summary.verifiedFacts.filesModified.map((f) => (
@@ -817,36 +1136,95 @@ export function ExecutionEnginePanel({
                           key={`m-${f}`}
                           type="button"
                           onClick={() => onOpenFile?.(f)}
-                          className="inline-flex items-center gap-1 rounded bg-[#eef3ff] px-1.5 py-0.5 font-mono text-[10px] text-[#294c9e]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#eef3ff] px-2.5 py-1 font-mono text-[12px] text-[#22418a]"
                         >
-                          <FileCode2 className="h-2.5 w-2.5" /> ~{f}
+                          <FileCode2 className="h-3 w-3" /> Updated: {f}
                         </button>
                       ))}
                       {detail.summary.verifiedFacts.filesDeleted.map((f) => (
                         <span
                           key={`d-${f}`}
-                          className="rounded bg-[#fbeceb] px-1.5 py-0.5 font-mono text-[10px] text-[#8f2d27]"
+                          className="rounded-lg bg-[#fbeceb] px-2.5 py-1 font-mono text-[12px] text-[#84251f]"
                         >
-                          -{f}
+                          Deleted: {f}
                         </span>
                       ))}
                     </div>
+                  )}
+                </div>
+
+                {/* Verification */}
+                <div className="space-y-1.5">
+                  <h5 className="text-[13px] font-semibold text-[#111110]">
+                    Verification
+                  </h5>
+                  {detail.summary.verifiedFacts.verifications.length === 0 ? (
+                    <p className="text-[13px] text-[#6d6b63]">
+                      No automated checks were recorded.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {detail.summary.verifiedFacts.verifications.map((v, i) => (
+                        <div
+                          key={i}
+                          className="flex flex-wrap items-center gap-2 rounded-xl bg-[#faf9f6] px-3 py-2 text-[12.5px]"
+                        >
+                          <Terminal className="h-3.5 w-3.5 shrink-0 text-[#6d6b63]" />
+                          <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[#111110]">
+                            {v.command === "none" ? v.checkType : v.command}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11.5px] font-medium ${VERIFICATION_STATUS_META[v.status].className}`}
+                          >
+                            {VERIFICATION_STATUS_META[v.status].label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Remaining issues */}
+                {detail.summary.verifiedFacts.remainingIssues.length > 0 && (
+                  <div className="space-y-1 rounded-xl bg-[#fbeceb] px-3 py-2.5 text-[12.5px] text-[#84251f]">
+                    <div className="font-semibold">Remaining issues</div>
+                    <ul className="list-disc pl-5 space-y-0.5">
+                      {detail.summary.verifiedFacts.remainingIssues.map(
+                        (issue, i) => (
+                          <li key={i}>{issue}</li>
+                        )
+                      )}
+                    </ul>
                   </div>
                 )}
-                {detail.summary.verifiedFacts.verifications.length > 0 && (
-                  <div className="space-y-1">
-                    <span className="font-mono text-[9px] uppercase text-[#8b8980]">
-                      Verification Checks
-                    </span>
-                    {detail.summary.verifiedFacts.verifications.map((v, i) => (
+              </div>
+            )}
+
+            {/* Expandable activity timeline */}
+            {events.length > 0 && (
+              <div className="rounded-2xl border border-[#e5e2d9] bg-white">
+                <button
+                  type="button"
+                  onClick={() => setShowActivityLog((v) => !v)}
+                  className="flex w-full items-center justify-between px-4 py-2.5 text-[13px] font-medium text-[#4a4942]"
+                >
+                  <span>Activity log ({events.length})</span>
+                  {showActivityLog ? (
+                    <ChevronDown className="h-4 w-4" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4" />
+                  )}
+                </button>
+                {showActivityLog && (
+                  <div className="max-h-52 space-y-1.5 overflow-y-auto border-t border-[#f0eee8] px-4 py-3">
+                    {events.slice(-60).map((evt) => (
                       <div
-                        key={i}
-                        className="flex items-center gap-1.5 rounded bg-[#faf9f6] px-2 py-1 font-mono text-[10px]"
+                        key={evt.id}
+                        className="flex items-start gap-2 text-[12.5px] text-[#4a4942]"
                       >
-                        <Terminal className="h-3 w-3 text-[#8b8980]" />
-                        <span className="truncate flex-1">{v.command}</span>
-                        <span className={VERIFY_STATUS_META[v.status].className + " rounded px-1"}>
-                          {VERIFY_STATUS_META[v.status].label}
+                        <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8b8980]" />
+                        <span className="min-w-0 flex-1">
+                          {formatActivityMessage(evt)}
                         </span>
                       </div>
                     ))}

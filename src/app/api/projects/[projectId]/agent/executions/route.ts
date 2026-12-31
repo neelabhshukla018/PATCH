@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { createExecutionSchema } from "@/lib/agent/engine/execution-types";
 import {
   createAgentExecution,
+  getOwnedAgentExecution,
   listProjectAgentExecutions,
 } from "@/lib/agent/engine/execution-manager";
+import { startAgentExecutionLoop } from "@/lib/agent/engine/execution-engine";
 import {
   handleEngineRouteError,
   requireAuthorizedEngineRequest,
@@ -32,7 +34,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const body = await request.json().catch(() => null);
     const parsed = createExecutionSchema.parse(body ?? {});
-    const execution = await createAgentExecution({
+    let execution = await createAgentExecution({
       userId: auth.userId,
       projectId: auth.projectId,
       request: parsed.request,
@@ -40,7 +42,43 @@ export async function POST(request: Request, context: RouteContext) {
       conversationId: parsed.conversationId,
       maxConcurrency: parsed.maxConcurrency,
     });
-    return NextResponse.json({ execution }, { status: 201 });
+
+    let started = false;
+    let startError: string | null = null;
+
+    if (
+      parsed.autoStartAfterApproval &&
+      execution.status === "approved" &&
+      execution.pendingApprovalCount === 0
+    ) {
+      try {
+        const result = await startAgentExecutionLoop({
+          userId: auth.userId,
+          projectId: auth.projectId,
+          executionId: execution.id,
+        });
+        started = result.started || Boolean(result.alreadyRunning);
+        execution = await getOwnedAgentExecution(
+          auth.userId,
+          auth.projectId,
+          execution.id
+        );
+      } catch (err) {
+        startError =
+          err instanceof Error
+            ? err.message
+            : "Execution was created but could not start automatically.";
+      }
+    }
+
+    return NextResponse.json(
+      {
+        execution,
+        started,
+        ...(startError ? { startError } : {}),
+      },
+      { status: 201 }
+    );
   } catch (error) {
     return handleEngineRouteError("create", error);
   }
