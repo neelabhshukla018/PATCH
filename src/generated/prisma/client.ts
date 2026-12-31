@@ -126,3 +126,33 @@ export type CommandExecution = Prisma.CommandExecutionModel
  * 
  */
 export type PreviewServer = Prisma.PreviewServerModel
+/**
+ * Model AgentExecution
+ * 
+ */
+export type AgentExecution = Prisma.AgentExecutionModel
+/**
+ * Model AgentExecutionTask
+ * 
+ */
+export type AgentExecutionTask = Prisma.AgentExecutionTaskModel
+/**
+ * Model AgentToolCall
+ * 
+ */
+export type AgentToolCall = Prisma.AgentToolCallModel
+/**
+ * Model AgentVerification
+ * 
+ */
+export type AgentVerification = Prisma.AgentVerificationModel
+/**
+ * Model AgentExecutionEvent
+ * 
+ */
+export type AgentExecutionEvent = Prisma.AgentExecutionEventModel
+/**
+ * Model AgentExecutionApproval
+ * 
+ */
+export type AgentExecutionApproval = Prisma.AgentExecutionApprovalModel

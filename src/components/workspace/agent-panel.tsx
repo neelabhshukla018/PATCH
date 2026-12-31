@@ -20,6 +20,7 @@ import {
 import { AiPromptComposer } from "@/components/workspace/ai-prompt-composer";
 import { DependencyInstallCard } from "@/components/workspace/dependency-install-card";
 import { TaskPlanPanel } from "@/components/workspace/task-plan-panel";
+import { ExecutionEnginePanel } from "@/components/workspace/execution-engine-panel";
 import {
   getLiveInstallExecutions,
   getServerLiveInstallExecutions,
@@ -419,7 +420,7 @@ export function AgentPanel({
   const [attachedFiles, setAttachedFiles] = useState<ClientLocalFileContext[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [selectedModel, setSelectedModel] = useState("gemini-3.5-flash-lite");
-  const [panelTab, setPanelTab] = useState<"chat" | "plans">("chat");
+  const [panelTab, setPanelTab] = useState<"chat" | "plans" | "run">("chat");
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [planRefreshToken, setPlanRefreshToken] = useState(0);
 
@@ -912,6 +913,16 @@ export function AgentPanel({
             >
               Plans
             </button>
+            <button
+              type="button"
+              onClick={() => setPanelTab("run")}
+              className={`rounded-full px-2.5 py-0.5 transition-colors ${panelTab === "run"
+                ? "bg-[#111110] text-[#faf9f6]"
+                : "text-[#5c5b55] hover:text-[#111110]"
+                }`}
+            >
+              Run
+            </button>
           </div>
           {panelTab === "chat" && (
             <>
@@ -946,6 +957,12 @@ export function AgentPanel({
           projectId={project.id}
           initialPlanId={selectedPlanId}
           refreshToken={planRefreshToken}
+          onOpenFile={onOpenFile}
+        />
+      ) : panelTab === "run" ? (
+        <ExecutionEnginePanel
+          projectId={project.id}
+          projectName={project.name}
           onOpenFile={onOpenFile}
         />
       ) : (

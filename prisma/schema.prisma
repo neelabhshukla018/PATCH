@@ -29,6 +29,7 @@ model User {
   fileOperations      FileOperationRecord[]
   commandExecutions   CommandExecution[]
   previewServers      PreviewServer[]
+  agentExecutions     AgentExecution[]
 
   @@map("users")
 }
@@ -156,6 +157,7 @@ model Project {
   fileOperations     FileOperationRecord[]
   commandExecutions  CommandExecution[]
   previewServer      PreviewServer?
+  agentExecutions    AgentExecution[]
 
   @@unique([userId, githubRepoId])
   @@index([userId, lastOpenedAt])
@@ -243,6 +245,7 @@ model AgentConversation {
   messages          AgentMessage[]
   taskPlans         AgentTaskPlan[]
   commandExecutions CommandExecution[]
+  agentExecutions   AgentExecution[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, updatedAt])
@@ -357,6 +360,7 @@ model AgentTaskPlan {
   revisions         AgentTaskPlanRevision[]
   fileOperations    FileOperationRecord[]
   commandExecutions CommandExecution[]
+  agentExecutions   AgentExecution[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, status])
@@ -587,4 +591,248 @@ model PreviewServer {
   @@index([userId, status])
   @@index([status])
   @@map("preview_servers")
+}
+
+enum AgentExecutionStatus {
+  PENDING
+  PLANNING
+  AWAITING_APPROVAL
+  APPROVED
+  RUNNING
+  PAUSED
+  RECOVERING
+  COMPLETED
+  PARTIALLY_COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum AgentExecutionTaskStatus {
+  PENDING
+  READY
+  RUNNING
+  COMPLETED
+  FAILED
+  SKIPPED
+  BLOCKED
+  AWAITING_APPROVAL
+}
+
+enum AgentToolCallStatus {
+  PENDING
+  AWAITING_APPROVAL
+  RUNNING
+  COMPLETED
+  FAILED
+  REJECTED
+  TIMED_OUT
+}
+
+enum AgentVerificationStatus {
+  PENDING
+  RUNNING
+  PASSED
+  FAILED
+  NOT_AVAILABLE
+  SKIPPED
+}
+
+enum AgentApprovalKind {
+  PLAN
+  FILE_MODIFICATION
+  DESTRUCTIVE_OPERATION
+  TERMINAL_COMMAND
+  DEPENDENCY_INSTALL
+  RECOVERY_RETRY
+}
+
+enum AgentApprovalDecision {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model AgentExecution {
+  id                      String               @id @default(uuid()) @db.Uuid
+  userId                  String               @map("user_id") @db.Uuid
+  projectId               String               @map("project_id") @db.Uuid
+  conversationId          String?              @map("conversation_id") @db.Uuid
+  planId                  String?              @map("plan_id") @db.Uuid
+  planVersion             Int?                 @map("plan_version")
+  request                 String
+  title                   String               @default("Agent Execution")
+  objective               String               @default("")
+  status                  AgentExecutionStatus @default(PENDING)
+  source                  ProjectSource
+  maxConcurrency          Int                  @default(1) @map("max_concurrency")
+  maxAutoRecoveryAttempts Int                  @default(2) @map("max_auto_recovery_attempts")
+  maxTotalAttemptsPerTask Int                  @default(3) @map("max_total_attempts_per_task")
+  maxToolCallsPerTask     Int                  @default(20) @map("max_tool_calls_per_task")
+  maxDurationMs           Int                  @default(900000) @map("max_duration_ms")
+  currentTaskId           String?              @map("current_task_id") @db.Uuid
+  lastEventSeq            Int                  @default(0) @map("last_event_seq")
+  summary                 Json?
+  errorCode               String?              @map("error_code")
+  errorMessage            String?              @map("error_message")
+  approvedAt              DateTime?            @map("approved_at") @db.Timestamptz
+  approvedByUserId        String?              @map("approved_by_user_id") @db.Uuid
+  startedAt               DateTime?            @map("started_at") @db.Timestamptz
+  pausedAt                DateTime?            @map("paused_at") @db.Timestamptz
+  cancelledAt             DateTime?            @map("cancelled_at") @db.Timestamptz
+  completedAt             DateTime?            @map("completed_at") @db.Timestamptz
+  createdAt               DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt               DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+
+  user          User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project       Project                  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  conversation  AgentConversation?       @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  plan          AgentTaskPlan?           @relation(fields: [planId], references: [id], onDelete: SetNull)
+  tasks         AgentExecutionTask[]
+  toolCalls     AgentToolCall[]
+  verifications AgentVerification[]
+  events        AgentExecutionEvent[]
+  approvals     AgentExecutionApproval[]
+
+  @@index([userId, projectId, createdAt])
+  @@index([projectId, status])
+  @@index([planId])
+  @@index([conversationId])
+  @@map("agent_executions")
+}
+
+model AgentExecutionTask {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  executionId        String                   @map("execution_id") @db.Uuid
+  planTaskId         String?                  @map("plan_task_id") @db.Uuid
+  taskKey            String                   @map("task_key")
+  title              String
+  description        String
+  objective          String                   @default("")
+  dependencies       Json                     @default("[]")
+  requiredTools      Json                     @default("[]") @map("required_tools")
+  relevantFilePaths  Json                     @default("[]") @map("relevant_file_paths")
+  riskLevel          AgentTaskRiskLevel       @default(MEDIUM) @map("risk_level")
+  executionOrder     Int                      @default(0) @map("execution_order")
+  status             AgentExecutionTaskStatus @default(PENDING)
+  attemptCount       Int                      @default(0) @map("attempt_count")
+  recoveryAttempts   Int                      @default(0) @map("recovery_attempts")
+  output             Json?
+  errorCode          String?                  @map("error_code")
+  errorMessage       String?                  @map("error_message")
+  verificationStatus AgentVerificationStatus  @default(PENDING) @map("verification_status")
+  changesApplied     Boolean                  @default(false) @map("changes_applied")
+  startedAt          DateTime?                @map("started_at") @db.Timestamptz
+  completedAt        DateTime?                @map("completed_at") @db.Timestamptz
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime                 @updatedAt @map("updated_at") @db.Timestamptz
+
+  execution     AgentExecution           @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  toolCalls     AgentToolCall[]
+  verifications AgentVerification[]
+  approvals     AgentExecutionApproval[]
+
+  @@unique([executionId, taskKey])
+  @@index([executionId, executionOrder])
+  @@index([executionId, status])
+  @@map("agent_execution_tasks")
+}
+
+model AgentToolCall {
+  id               String              @id @default(uuid()) @db.Uuid
+  executionId      String              @map("execution_id") @db.Uuid
+  taskId           String?             @map("task_id") @db.Uuid
+  toolName         String              @map("tool_name")
+  riskCategory     String              @map("risk_category")
+  status           AgentToolCallStatus @default(PENDING)
+  input            Json
+  output           Json?
+  errorCode        String?             @map("error_code")
+  errorMessage     String?             @map("error_message")
+  durationMs       Int?                @map("duration_ms")
+  attempt          Int                 @default(1)
+  requiresApproval Boolean             @default(false) @map("requires_approval")
+  approvedAt       DateTime?           @map("approved_at") @db.Timestamptz
+  approvedByUserId String?             @map("approved_by_user_id") @db.Uuid
+  startedAt        DateTime?           @map("started_at") @db.Timestamptz
+  completedAt      DateTime?           @map("completed_at") @db.Timestamptz
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  execution AgentExecution          @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  task      AgentExecutionTask?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  approvals AgentExecutionApproval[]
+
+  @@index([executionId, createdAt])
+  @@index([taskId, createdAt])
+  @@index([executionId, status])
+  @@map("agent_tool_calls")
+}
+
+model AgentVerification {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  executionId        String                  @map("execution_id") @db.Uuid
+  taskId             String?                 @map("task_id") @db.Uuid
+  commandExecutionId String?                 @map("command_execution_id") @db.Uuid
+  checkType          String                  @map("check_type")
+  command            String
+  status             AgentVerificationStatus @default(PENDING)
+  exitCode           Int?                    @map("exit_code")
+  stdout             String                  @default("")
+  stderr             String                  @default("")
+  durationMs         Int?                    @map("duration_ms")
+  summary            String?
+  errorMessage       String?                 @map("error_message")
+  startedAt          DateTime?               @map("started_at") @db.Timestamptz
+  completedAt        DateTime?               @map("completed_at") @db.Timestamptz
+  createdAt          DateTime                @default(now()) @map("created_at") @db.Timestamptz
+
+  execution AgentExecution      @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  task      AgentExecutionTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([executionId, createdAt])
+  @@index([taskId, createdAt])
+  @@index([executionId, status])
+  @@map("agent_verifications")
+}
+
+model AgentExecutionEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  executionId String   @map("execution_id") @db.Uuid
+  seq         Int
+  type        String
+  taskId      String?  @map("task_id") @db.Uuid
+  payload     Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  execution AgentExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@unique([executionId, seq])
+  @@index([executionId, createdAt])
+  @@map("agent_execution_events")
+}
+
+model AgentExecutionApproval {
+  id              String                @id @default(uuid()) @db.Uuid
+  executionId     String                @map("execution_id") @db.Uuid
+  taskId          String?               @map("task_id") @db.Uuid
+  toolCallId      String?               @map("tool_call_id") @db.Uuid
+  kind            AgentApprovalKind
+  riskCategory    String                @map("risk_category")
+  title           String
+  reason          String
+  risks           Json                  @default("[]")
+  affectedFiles   Json                  @default("[]") @map("affected_files")
+  command         String?
+  decision        AgentApprovalDecision @default(PENDING)
+  decidedByUserId String?               @map("decided_by_user_id") @db.Uuid
+  decisionNote    String?               @map("decision_note")
+  decidedAt       DateTime?             @map("decided_at") @db.Timestamptz
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz
+
+  execution AgentExecution      @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  task      AgentExecutionTask? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  toolCall  AgentToolCall?      @relation(fields: [toolCallId], references: [id], onDelete: SetNull)
+
+  @@index([executionId, decision])
+  @@index([taskId])
+  @@map("agent_execution_approvals")
 }

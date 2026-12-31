@@ -185,3 +185,80 @@ export const PreviewServerStatus = {
 } as const
 
 export type PreviewServerStatus = (typeof PreviewServerStatus)[keyof typeof PreviewServerStatus]
+
+
+export const AgentExecutionStatus = {
+  PENDING: 'PENDING',
+  PLANNING: 'PLANNING',
+  AWAITING_APPROVAL: 'AWAITING_APPROVAL',
+  APPROVED: 'APPROVED',
+  RUNNING: 'RUNNING',
+  PAUSED: 'PAUSED',
+  RECOVERING: 'RECOVERING',
+  COMPLETED: 'COMPLETED',
+  PARTIALLY_COMPLETED: 'PARTIALLY_COMPLETED',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type AgentExecutionStatus = (typeof AgentExecutionStatus)[keyof typeof AgentExecutionStatus]
+
+
+export const AgentExecutionTaskStatus = {
+  PENDING: 'PENDING',
+  READY: 'READY',
+  RUNNING: 'RUNNING',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED',
+  SKIPPED: 'SKIPPED',
+  BLOCKED: 'BLOCKED',
+  AWAITING_APPROVAL: 'AWAITING_APPROVAL'
+} as const
+
+export type AgentExecutionTaskStatus = (typeof AgentExecutionTaskStatus)[keyof typeof AgentExecutionTaskStatus]
+
+
+export const AgentToolCallStatus = {
+  PENDING: 'PENDING',
+  AWAITING_APPROVAL: 'AWAITING_APPROVAL',
+  RUNNING: 'RUNNING',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED',
+  REJECTED: 'REJECTED',
+  TIMED_OUT: 'TIMED_OUT'
+} as const
+
+export type AgentToolCallStatus = (typeof AgentToolCallStatus)[keyof typeof AgentToolCallStatus]
+
+
+export const AgentVerificationStatus = {
+  PENDING: 'PENDING',
+  RUNNING: 'RUNNING',
+  PASSED: 'PASSED',
+  FAILED: 'FAILED',
+  NOT_AVAILABLE: 'NOT_AVAILABLE',
+  SKIPPED: 'SKIPPED'
+} as const
+
+export type AgentVerificationStatus = (typeof AgentVerificationStatus)[keyof typeof AgentVerificationStatus]
+
+
+export const AgentApprovalKind = {
+  PLAN: 'PLAN',
+  FILE_MODIFICATION: 'FILE_MODIFICATION',
+  DESTRUCTIVE_OPERATION: 'DESTRUCTIVE_OPERATION',
+  TERMINAL_COMMAND: 'TERMINAL_COMMAND',
+  DEPENDENCY_INSTALL: 'DEPENDENCY_INSTALL',
+  RECOVERY_RETRY: 'RECOVERY_RETRY'
+} as const
+
+export type AgentApprovalKind = (typeof AgentApprovalKind)[keyof typeof AgentApprovalKind]
+
+
+export const AgentApprovalDecision = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type AgentApprovalDecision = (typeof AgentApprovalDecision)[keyof typeof AgentApprovalDecision]

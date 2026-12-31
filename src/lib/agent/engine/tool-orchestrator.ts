@@ -1,0 +1,438 @@
+import "server-only";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
+import { validateProjectOwnership } from "@/lib/projects/project-service";
+import { fromDbProjectSource } from "@/lib/projects/types";
+import { getLatestProjectIntelligence } from "@/lib/codebase/scan-service";
+import {
+  AGENT_FILE_TOOLS,
+} from "@/lib/agent/tools/services/agent-tool-registry";
+import {
+  createValidatedExecution,
+  executePreparedCommandStream,
+} from "@/lib/agent/execution/execution-service";
+import {
+  evaluateToolExecutionPolicy,
+  scrubSecretsFromValue,
+} from "@/lib/agent/engine/execution-policy";
+import { emitExecutionEvent } from "@/lib/agent/engine/execution-events";
+import { truncateAndScrubOutput } from "@/lib/agent/engine/execution-logger";
+import {
+  DEFAULT_TOOL_TIMEOUT_MS,
+  type ToolCallDTO,
+} from "@/lib/agent/engine/execution-types";
+import { toToolCallDTO } from "@/lib/agent/engine/execution-mappers";
+
+const runCommandArgsSchema = z.object({
+  command: z.string().trim().min(1).max(128),
+  args: z.array(z.string().max(256)).max(20).optional().default([]),
+  workingDirectory: z.string().trim().max(256).optional(),
+  timeoutMs: z.number().int().min(1000).max(600_000).optional(),
+});
+
+export interface ExecuteAgentToolInput {
+  userId: string;
+  projectId: string;
+  executionId: string;
+  taskId: string;
+  planId?: string | null;
+  planApproved: boolean;
+  toolName: string;
+  rawArgs: Record<string, unknown>;
+  attempt: number;
+  approvedToolCallId?: string | null;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+export interface ExecuteAgentToolResult {
+  toolCall: ToolCallDTO;
+  status: "completed" | "failed" | "awaiting_approval" | "timed_out" | "rejected";
+  result?: unknown;
+  error?: string;
+  approvalRequiredId?: string;
+  mutatedFile?: boolean;
+}
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  label: string
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`Tool "${label}" timed out after ${ms}ms.`));
+    }, ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+function extractAffectedFiles(args: Record<string, unknown>): string[] {
+  const files: string[] = [];
+  if (typeof args.path === "string" && args.path.trim()) files.push(args.path.trim());
+  if (typeof args.oldPath === "string" && args.oldPath.trim()) files.push(args.oldPath.trim());
+  if (typeof args.newPath === "string" && args.newPath.trim()) files.push(args.newPath.trim());
+  return files;
+}
+
+/**
+ * Single governed gateway for every tool call executed by the Stage 8 Agent Execution Engine.
+ * Reuses Stage 5 file tools, Stage 6 Secure Terminal, and Stage 2 intelligence without
+ * bypassing ownership, authorization, capability, or approval checks.
+ */
+export async function executeAgentToolCall(
+  input: ExecuteAgentToolInput
+): Promise<ExecuteAgentToolResult> {
+  // Always re-verify project ownership server-side
+  const project = await validateProjectOwnership(input.userId, input.projectId);
+  const source = fromDbProjectSource(project.source);
+
+  const safeInput = scrubSecretsFromValue(input.rawArgs) as Record<string, unknown>;
+  const policy = evaluateToolExecutionPolicy(input.toolName, input.rawArgs, {
+    source,
+    planApproved: input.planApproved,
+  });
+
+  if (!policy.allowed) {
+    const row = await prisma.agentToolCall.create({
+      data: {
+        executionId: input.executionId,
+        taskId: input.taskId,
+        toolName: input.toolName,
+        riskCategory: policy.riskCategory,
+        status: "REJECTED",
+        input: safeInput as Prisma.InputJsonValue,
+        errorCode: "POLICY_BLOCKED",
+        errorMessage: policy.reason ?? "Tool call blocked by execution policy.",
+        attempt: input.attempt,
+        requiresApproval: false,
+        completedAt: new Date(),
+      },
+    });
+    const dto = toToolCallDTO(row);
+    await emitExecutionEvent({
+      executionId: input.executionId,
+      taskId: input.taskId,
+      type: "tool.failed",
+      payload: {
+        toolCallId: dto.id,
+        toolName: dto.toolName,
+        status: "rejected",
+        error: dto.errorMessage,
+      },
+    });
+    return { toolCall: dto, status: "rejected", error: dto.errorMessage ?? undefined };
+  }
+
+  // If this operation requires explicit approval and was not pre-approved, pause and record approval request
+  const isExplicitlyApproved = Boolean(input.approvedToolCallId);
+  if (policy.requiresApproval && !isExplicitlyApproved) {
+    const row = await prisma.agentToolCall.create({
+      data: {
+        executionId: input.executionId,
+        taskId: input.taskId,
+        toolName: input.toolName,
+        riskCategory: policy.riskCategory,
+        status: "AWAITING_APPROVAL",
+        input: safeInput as Prisma.InputJsonValue,
+        attempt: input.attempt,
+        requiresApproval: true,
+      },
+    });
+
+    const commandDisplay =
+      input.toolName === "run_command" || input.toolName === "run_verification"
+        ? [
+            String(input.rawArgs.command ?? ""),
+            ...(Array.isArray(input.rawArgs.args) ? input.rawArgs.args.map(String) : []),
+          ]
+            .join(" ")
+            .trim()
+        : null;
+
+    const approval = await prisma.agentExecutionApproval.create({
+      data: {
+        executionId: input.executionId,
+        taskId: input.taskId,
+        toolCallId: row.id,
+        kind: (policy.approvalKind ?? "terminal_command").toUpperCase() as
+          | "PLAN"
+          | "FILE_MODIFICATION"
+          | "DESTRUCTIVE_OPERATION"
+          | "TERMINAL_COMMAND"
+          | "DEPENDENCY_INSTALL"
+          | "RECOVERY_RETRY",
+        riskCategory: policy.riskCategory,
+        title: `Approve ${input.toolName}`,
+        reason: policy.reason ?? `Tool "${input.toolName}" requires explicit approval.`,
+        risks: policy.risks as Prisma.InputJsonValue,
+        affectedFiles: extractAffectedFiles(input.rawArgs) as Prisma.InputJsonValue,
+        command: commandDisplay,
+        decision: "PENDING",
+      },
+    });
+
+    await emitExecutionEvent({
+      executionId: input.executionId,
+      taskId: input.taskId,
+      type: "approval.required",
+      payload: {
+        approvalId: approval.id,
+        toolCallId: row.id,
+        toolName: input.toolName,
+        kind: approval.kind.toLowerCase(),
+        riskCategory: policy.riskCategory,
+        reason: approval.reason,
+        affectedFiles: extractAffectedFiles(input.rawArgs),
+        command: commandDisplay,
+      },
+    });
+
+    return {
+      toolCall: toToolCallDTO(row),
+      status: "awaiting_approval",
+      approvalRequiredId: approval.id,
+    };
+  }
+
+  const startedAt = new Date();
+  const row = await prisma.agentToolCall.create({
+    data: {
+      executionId: input.executionId,
+      taskId: input.taskId,
+      toolName: input.toolName,
+      riskCategory: policy.riskCategory,
+      status: "RUNNING",
+      input: safeInput as Prisma.InputJsonValue,
+      attempt: input.attempt,
+      requiresApproval: policy.requiresApproval,
+      approvedAt: isExplicitlyApproved ? new Date() : null,
+      approvedByUserId: isExplicitlyApproved ? input.userId : null,
+      startedAt,
+    },
+  });
+
+  await emitExecutionEvent({
+    executionId: input.executionId,
+    taskId: input.taskId,
+    type: "tool.started",
+    payload: {
+      toolCallId: row.id,
+      toolName: input.toolName,
+      riskCategory: policy.riskCategory,
+      affectedFiles: extractAffectedFiles(input.rawArgs),
+    },
+  });
+
+  const timeoutMs = input.timeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS;
+
+  try {
+    let result: unknown;
+    let mutatedFile = false;
+
+    if (input.toolName === "inspect_architecture") {
+      const scan = await getLatestProjectIntelligence(input.userId, input.projectId);
+      result = scan?.intelligence ?? {
+        available: false,
+        message: "No completed codebase scan found for this project.",
+      };
+    } else if (input.toolName === "read_package_manifest") {
+      const reader = AGENT_FILE_TOOLS.read_file;
+      result = await withTimeout(
+        reader.execute({ path: "package.json" }, { userId: input.userId, projectId: input.projectId }),
+        timeoutMs,
+        input.toolName
+      );
+    } else if (input.toolName === "list_files") {
+      const reader = AGENT_FILE_TOOLS.read_directory;
+      result = await withTimeout(
+        reader.execute({ path: typeof input.rawArgs.path === "string" ? input.rawArgs.path : undefined }, { userId: input.userId, projectId: input.projectId }),
+        timeoutMs,
+        input.toolName
+      );
+    } else if (input.toolName === "inspect_history") {
+      const records = await prisma.fileOperationRecord.findMany({
+        where: { projectId: input.projectId, userId: input.userId },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        select: {
+          id: true,
+          operation: true,
+          status: true,
+          path: true,
+          summary: true,
+          createdAt: true,
+        },
+      });
+      result = { operations: records };
+    } else if (input.toolName === "run_command" || input.toolName === "run_verification") {
+      const parsed = runCommandArgsSchema.parse(input.rawArgs);
+      const prepared = await createValidatedExecution({
+        userId: input.userId,
+        projectId: input.projectId,
+        command: parsed.command,
+        args: parsed.args,
+        workingDirectory: parsed.workingDirectory,
+        timeoutMs: parsed.timeoutMs,
+        planId: input.planId ?? undefined,
+      });
+
+      if (!prepared.canRunImmediately && !isExplicitlyApproved) {
+        await prisma.agentToolCall.update({
+          where: { id: row.id },
+          data: {
+            status: "AWAITING_APPROVAL",
+            requiresApproval: true,
+          },
+        });
+        return {
+          toolCall: toToolCallDTO(row),
+          status: "awaiting_approval",
+        };
+      }
+
+      if (prepared.execution.requiresApproval && isExplicitlyApproved) {
+        await prisma.commandExecution.update({
+          where: { id: prepared.execution.id },
+          data: {
+            approvedAt: new Date(),
+            approvedByUserId: input.userId,
+          },
+        });
+      }
+
+      const stream = executePreparedCommandStream({
+        userId: input.userId,
+        projectId: input.projectId,
+        executionId: prepared.execution.id,
+        signal: input.signal,
+      });
+
+      let finalExec: unknown = null;
+      for await (const evt of stream) {
+        if (evt.type === "done") {
+          finalExec = evt.execution;
+        }
+      }
+      result = finalExec;
+    } else {
+      const mappedToolName = input.toolName;
+      const toolDef = AGENT_FILE_TOOLS[mappedToolName];
+      if (!toolDef) {
+        throw new Error(`Unknown tool "${input.toolName}".`);
+      }
+
+      // Inject planId and explicit confirmation flags ONLY when policy already approved it
+      const toolArgs: Record<string, unknown> = {
+        ...input.rawArgs,
+        ...(toolDef.mutating
+          ? {
+              confirmMutation: true,
+              ...(toolDef.destructive ? { confirmDestructive: isExplicitlyApproved } : {}),
+              ...(input.planId ? { planId: input.planId } : {}),
+            }
+          : {}),
+      };
+
+      result = await withTimeout(
+        toolDef.execute(toolArgs, {
+          userId: input.userId,
+          projectId: input.projectId,
+        }),
+        timeoutMs,
+        input.toolName
+      );
+      mutatedFile = toolDef.mutating;
+    }
+
+    const durationMs = Date.now() - startedAt.getTime();
+    const safeOutput = scrubSecretsFromValue(
+      truncateOutputObject(result)
+    ) as Record<string, unknown>;
+
+    const updated = await prisma.agentToolCall.update({
+      where: { id: row.id },
+      data: {
+        status: "COMPLETED",
+        output: safeOutput as Prisma.InputJsonValue,
+        durationMs,
+        completedAt: new Date(),
+      },
+    });
+
+    const dto = toToolCallDTO(updated);
+    await emitExecutionEvent({
+      executionId: input.executionId,
+      taskId: input.taskId,
+      type: "tool.completed",
+      payload: {
+        toolCallId: dto.id,
+        toolName: dto.toolName,
+        durationMs,
+        mutatedFile,
+      },
+    });
+
+    return { toolCall: dto, status: "completed", result, mutatedFile };
+  } catch (err) {
+    const durationMs = Date.now() - startedAt.getTime();
+    const rawMsg = err instanceof Error ? err.message : "Tool execution failed.";
+    const isTimeout = /timed out/i.test(rawMsg);
+    const scrubbedMsg = truncateAndScrubOutput(rawMsg, 2000).value;
+
+    const updated = await prisma.agentToolCall.update({
+      where: { id: row.id },
+      data: {
+        status: isTimeout ? "TIMED_OUT" : "FAILED",
+        errorCode: isTimeout ? "TOOL_TIMEOUT" : "TOOL_ERROR",
+        errorMessage: scrubbedMsg,
+        durationMs,
+        completedAt: new Date(),
+      },
+    });
+
+    const dto = toToolCallDTO(updated);
+    await emitExecutionEvent({
+      executionId: input.executionId,
+      taskId: input.taskId,
+      type: "tool.failed",
+      payload: {
+        toolCallId: dto.id,
+        toolName: dto.toolName,
+        status: dto.status,
+        durationMs,
+        error: scrubbedMsg,
+      },
+    });
+
+    return {
+      toolCall: dto,
+      status: isTimeout ? "timed_out" : "failed",
+      error: scrubbedMsg,
+    };
+  }
+}
+
+function truncateOutputObject(result: unknown): Record<string, unknown> {
+  if (result && typeof result === "object" && !Array.isArray(result)) {
+    const serialized = JSON.stringify(result);
+    if (serialized.length <= 24_000) {
+      return result as Record<string, unknown>;
+    }
+    return {
+      truncated: true,
+      preview: serialized.slice(0, 24_000),
+    };
+  }
+  return { value: result ?? null };
+}

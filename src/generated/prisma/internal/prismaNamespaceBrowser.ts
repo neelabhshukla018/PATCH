@@ -67,7 +67,13 @@ export const ModelName = {
   AgentTaskPlanRevision: 'AgentTaskPlanRevision',
   FileOperationRecord: 'FileOperationRecord',
   CommandExecution: 'CommandExecution',
-  PreviewServer: 'PreviewServer'
+  PreviewServer: 'PreviewServer',
+  AgentExecution: 'AgentExecution',
+  AgentExecutionTask: 'AgentExecutionTask',
+  AgentToolCall: 'AgentToolCall',
+  AgentVerification: 'AgentVerification',
+  AgentExecutionEvent: 'AgentExecutionEvent',
+  AgentExecutionApproval: 'AgentExecutionApproval'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -433,6 +439,152 @@ export const PreviewServerScalarFieldEnum = {
 } as const
 
 export type PreviewServerScalarFieldEnum = (typeof PreviewServerScalarFieldEnum)[keyof typeof PreviewServerScalarFieldEnum]
+
+
+export const AgentExecutionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  conversationId: 'conversationId',
+  planId: 'planId',
+  planVersion: 'planVersion',
+  request: 'request',
+  title: 'title',
+  objective: 'objective',
+  status: 'status',
+  source: 'source',
+  maxConcurrency: 'maxConcurrency',
+  maxAutoRecoveryAttempts: 'maxAutoRecoveryAttempts',
+  maxTotalAttemptsPerTask: 'maxTotalAttemptsPerTask',
+  maxToolCallsPerTask: 'maxToolCallsPerTask',
+  maxDurationMs: 'maxDurationMs',
+  currentTaskId: 'currentTaskId',
+  lastEventSeq: 'lastEventSeq',
+  summary: 'summary',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
+  startedAt: 'startedAt',
+  pausedAt: 'pausedAt',
+  cancelledAt: 'cancelledAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentExecutionScalarFieldEnum = (typeof AgentExecutionScalarFieldEnum)[keyof typeof AgentExecutionScalarFieldEnum]
+
+
+export const AgentExecutionTaskScalarFieldEnum = {
+  id: 'id',
+  executionId: 'executionId',
+  planTaskId: 'planTaskId',
+  taskKey: 'taskKey',
+  title: 'title',
+  description: 'description',
+  objective: 'objective',
+  dependencies: 'dependencies',
+  requiredTools: 'requiredTools',
+  relevantFilePaths: 'relevantFilePaths',
+  riskLevel: 'riskLevel',
+  executionOrder: 'executionOrder',
+  status: 'status',
+  attemptCount: 'attemptCount',
+  recoveryAttempts: 'recoveryAttempts',
+  output: 'output',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  verificationStatus: 'verificationStatus',
+  changesApplied: 'changesApplied',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AgentExecutionTaskScalarFieldEnum = (typeof AgentExecutionTaskScalarFieldEnum)[keyof typeof AgentExecutionTaskScalarFieldEnum]
+
+
+export const AgentToolCallScalarFieldEnum = {
+  id: 'id',
+  executionId: 'executionId',
+  taskId: 'taskId',
+  toolName: 'toolName',
+  riskCategory: 'riskCategory',
+  status: 'status',
+  input: 'input',
+  output: 'output',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  durationMs: 'durationMs',
+  attempt: 'attempt',
+  requiresApproval: 'requiresApproval',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type AgentToolCallScalarFieldEnum = (typeof AgentToolCallScalarFieldEnum)[keyof typeof AgentToolCallScalarFieldEnum]
+
+
+export const AgentVerificationScalarFieldEnum = {
+  id: 'id',
+  executionId: 'executionId',
+  taskId: 'taskId',
+  commandExecutionId: 'commandExecutionId',
+  checkType: 'checkType',
+  command: 'command',
+  status: 'status',
+  exitCode: 'exitCode',
+  stdout: 'stdout',
+  stderr: 'stderr',
+  durationMs: 'durationMs',
+  summary: 'summary',
+  errorMessage: 'errorMessage',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type AgentVerificationScalarFieldEnum = (typeof AgentVerificationScalarFieldEnum)[keyof typeof AgentVerificationScalarFieldEnum]
+
+
+export const AgentExecutionEventScalarFieldEnum = {
+  id: 'id',
+  executionId: 'executionId',
+  seq: 'seq',
+  type: 'type',
+  taskId: 'taskId',
+  payload: 'payload',
+  createdAt: 'createdAt'
+} as const
+
+export type AgentExecutionEventScalarFieldEnum = (typeof AgentExecutionEventScalarFieldEnum)[keyof typeof AgentExecutionEventScalarFieldEnum]
+
+
+export const AgentExecutionApprovalScalarFieldEnum = {
+  id: 'id',
+  executionId: 'executionId',
+  taskId: 'taskId',
+  toolCallId: 'toolCallId',
+  kind: 'kind',
+  riskCategory: 'riskCategory',
+  title: 'title',
+  reason: 'reason',
+  risks: 'risks',
+  affectedFiles: 'affectedFiles',
+  command: 'command',
+  decision: 'decision',
+  decidedByUserId: 'decidedByUserId',
+  decisionNote: 'decisionNote',
+  decidedAt: 'decidedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type AgentExecutionApprovalScalarFieldEnum = (typeof AgentExecutionApprovalScalarFieldEnum)[keyof typeof AgentExecutionApprovalScalarFieldEnum]
 
 
 export const SortOrder = {
