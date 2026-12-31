@@ -178,6 +178,7 @@ function makeManager({
   probeHttp = async () => ({ reachable: true, statusCode: 200 }),
   persistence = createInMemoryPersistence(),
   gracefulStopTimeoutMs = 150,
+  processLifecycle,
 }) {
   const ws = createReadyWorkspace();
   const spawned = [];
@@ -208,6 +209,13 @@ function makeManager({
     gracefulStopTimeoutMs,
     healthCheckIntervalMs: 15,
     isDisabled: () => false,
+    processLifecycle: processLifecycle ?? {
+      platform: "linux",
+      listProcessTree: async () => [],
+      isPidAlive: () => false,
+      verifyTimeoutMs: 100,
+      verifyPollIntervalMs: 10,
+    },
   });
   return { manager, spawned, ws, persistence };
 }
@@ -231,6 +239,7 @@ test("framework detection: Next.js, Vite, valid Node.js, and rejects generic Pyt
 
   const nodeWeb = detectPreviewFramework([
     { path: "package.json", content: JSON.stringify({ scripts: { start: "node server.js" } }) },
+    { path: "server.js", content: "import http from 'node:http';\nhttp.createServer((req, res) => res.end('ok')).listen(3000);\n" },
   ]);
   assert.equal(nodeWeb.supported, true);
   assert.equal(nodeWeb.framework, "node");
@@ -271,7 +280,10 @@ test("start lifecycle: Next.js, Vite, and Node.js reach running with shell: fals
     },
     {
       name: "node",
-      files: [{ path: "package.json", content: JSON.stringify({ scripts: { dev: "node index.js" } }) }],
+      files: [
+        { path: "package.json", content: JSON.stringify({ dependencies: { express: "^4.21.0" }, scripts: { dev: "node index.js" } }) },
+        { path: "index.js", content: "import express from 'express';\nconst app = express();\napp.listen(3000);\n" },
+      ],
       expectedPort: 3000,
     },
   ];
@@ -338,7 +350,10 @@ test("duplicate-start prevention and port collision handling", async () => {
 });
 
 test("startup timeout marks server failed and cleans up workspace", async () => {
-  const files = [{ path: "package.json", content: JSON.stringify({ scripts: { dev: "node server.js" } }) }];
+  const files = [
+    { path: "package.json", content: JSON.stringify({ scripts: { dev: "node server.js" } }) },
+    { path: "server.js", content: "import http from 'node:http';\nhttp.createServer(() => {}).listen(3000);\n" },
+  ];
   const { manager, ws } = makeManager({
     files,
     probeHttp: async () => ({ reachable: false, statusCode: null }),
@@ -352,7 +367,10 @@ test("startup timeout marks server failed and cleans up workspace", async () => 
 });
 
 test("stop, restart, unexpected exit detection, and shutdown cleanup", async () => {
-  const files = [{ path: "package.json", content: JSON.stringify({ scripts: { dev: "node server.js" } }) }];
+  const files = [
+    { path: "package.json", content: JSON.stringify({ scripts: { dev: "node server.js" } }) },
+    { path: "server.js", content: "import http from 'node:http';\nhttp.createServer((_, res) => res.end('ok')).listen(3000);\n" },
+  ];
   const { manager, spawned, ws } = makeManager({ files });
 
   const first = await manager.start("user-1", "proj-life", { awaitReady: true });

@@ -63,6 +63,8 @@ export class PreviewError extends Error {
   }
 }
 
+export type PreviewDetectionConfidence = "high" | "uncertain" | "none";
+
 export interface PreviewFrameworkDetection {
   supported: boolean;
   runtime: PreviewRuntime;
@@ -76,6 +78,10 @@ export interface PreviewFrameworkDetection {
   readinessPatterns: string[];
   usesPortEnv: boolean;
   reason: string | null;
+  /** Optional Stage 7.1 detection confidence & evidence metadata. */
+  confidence?: PreviewDetectionConfidence;
+  evidence?: string[];
+  shortReason?: string | null;
 }
 
 export interface PreviewLogEntry {

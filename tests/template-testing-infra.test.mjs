@@ -267,15 +267,26 @@ test("dependency cache key invalidates when test dependencies are added or updat
 
 test("readiness accurately reports dependencies_not_installed for templates with test deps", async () => {
   const { files } = materializeTemplateFiles("nextjs", "Next Readiness Check");
+  // Add a unique synthetic dependency name on the test copy so the assertion is
+  // deterministic and never depends on whether the host already cached the base template.
+  const isolatedFiles = files.map((file) => {
+    if (file.path !== "package.json") return file;
+    const pkg = JSON.parse(file.content);
+    pkg.dependencies = {
+      ...pkg.dependencies,
+      "__patch_uncached_test_dep__": "0.0.1-test",
+    };
+    return { ...file, content: JSON.stringify(pkg, null, 2) };
+  });
   const readiness = await depManager.evaluateProjectReadiness({
-    files,
-    treeFileCount: files.length,
+    files: isolatedFiles,
+    treeFileCount: isolatedFiles.length,
     packageManagerHint: "npm",
     frameworkHint: "Next.js",
   });
   assert.equal(readiness.status, "dependencies_not_installed");
   assert.equal(readiness.dependenciesInstalled, false);
-  assert.equal(readiness.dependenciesDeclared, 12);
+  assert.equal(readiness.dependenciesDeclared, 13);
 });
 
 test("command policy allows npm test (with approval) and python -m pytest (read-only)", () => {

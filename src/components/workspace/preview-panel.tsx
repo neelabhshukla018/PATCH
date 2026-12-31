@@ -535,12 +535,19 @@ export function PreviewPanel({
                     {isDepsMissing
                       ? "Dependencies need to be installed"
                       : !detected?.supported
-                        ? "No preview server detected"
-                        : "Preview server is stopped"}
+                        ? detected?.shortReason ??
+                          (detected?.framework === "node"
+                            ? "No HTTP server detected"
+                            : "No preview server detected")
+                        : serverStatus === "failed"
+                          ? "Preview server failed"
+                          : "Preview server is stopped"}
                   </p>
                   <p className="text-[13px] leading-relaxed text-[#6b6961]">
-                    {statusData?.startBlockedReason ??
-                      "Launch the dev server in an isolated temporary workspace to preview your app live."}
+                    {serverStatus === "failed" && server?.lastError
+                      ? server.lastError
+                      : statusData?.startBlockedReason ??
+                        "Launch the dev server in an isolated temporary workspace to preview your app live."}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">

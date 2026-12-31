@@ -49,6 +49,10 @@ import {
   waitForServerReadiness,
   type HttpProbeResult,
 } from "@/lib/agent/preview/readiness-checker";
+import {
+  terminateProcessTree,
+  type ProcessLifecycleDeps,
+} from "@/lib/agent/preview/process-lifecycle";
 
 export interface PreviewProjectRecord {
   id: string;
@@ -131,6 +135,7 @@ export interface PreviewManagerDependencies {
   gracefulStopTimeoutMs?: number;
   healthCheckIntervalMs?: number;
   isDisabled?: () => boolean;
+  processLifecycle?: Omit<ProcessLifecycleDeps, "log">;
 }
 
 interface ActivePreviewInstance {
@@ -435,37 +440,6 @@ function toDtoFromPersisted(
 
 function isLiveStatus(status: PreviewServerStatus): boolean {
   return status === "starting" || status === "running" || status === "stopping";
-}
-
-function killProcessTreeGraceful(
-  child: ChildProcess,
-  isExited: () => boolean,
-  force: boolean
-): void {
-  if (!child.pid || isExited()) return;
-  try {
-    if (process.platform === "win32") {
-      const args = force
-        ? ["/pid", String(child.pid), "/T", "/F"]
-        : ["/pid", String(child.pid), "/T"];
-      const killer = nodeSpawn("taskkill", args, {
-        windowsHide: true,
-        shell: false,
-        stdio: "ignore",
-      });
-      killer.on("error", () => {
-        try {
-          if (!isExited()) child.kill(force ? "SIGKILL" : "SIGTERM");
-        } catch {
-          // ignore
-        }
-      });
-      return;
-    }
-    child.kill(force ? "SIGKILL" : "SIGTERM");
-  } catch {
-    // ignore
-  }
 }
 
 export class PreviewServerManager implements PreviewRunner {
@@ -885,6 +859,9 @@ export class PreviewServerManager implements PreviewRunner {
       logs.appendSystem(
         `Starting ${detected.displayName} preview server on http://${PREVIEW_HOST}:${allocatedPort} ...`
       );
+      logs.appendSystem(
+        `Parent process started (hostPid=${process.pid}, framework=${detected.framework}, port=${allocatedPort}).`
+      );
 
       const child = this.getSpawnProcess()(target.executable, target.args, {
         cwd: workspace.rootDir,
@@ -893,6 +870,10 @@ export class PreviewServerManager implements PreviewRunner {
         windowsHide: true,
         stdio: ["ignore", "pipe", "pipe"],
       });
+
+      logs.appendSystem(
+        `Child process spawned (pid=${child.pid ?? "unknown"}, command=${detected.command}).`
+      );
 
       let resolveExit!: () => void;
       const exitPromise = new Promise<void>((resolve) => {
@@ -968,7 +949,14 @@ export class PreviewServerManager implements PreviewRunner {
         this.portManager.releasePort(instance.port, instance.projectId);
         this.instances.delete(instance.projectId);
         void this.persistInstance(instance);
-        void instance.workspace.cleanup();
+        void instance.workspace
+          .cleanup()
+          .then(() => {
+            instance.logs.appendSystem("Workspace cleanup completed.");
+          })
+          .catch(() => {
+            // ignore cleanup errors
+          });
         instance.resolveExit();
       });
 
@@ -983,28 +971,32 @@ export class PreviewServerManager implements PreviewRunner {
         instance.lastActivityAt = nowExit;
         instance.logs.flush();
 
+        const codeLabel =
+          normalized.exitCode !== null
+            ? `code ${normalized.exitCode}`
+            : signal
+              ? `signal ${signal}`
+              : "unknown status";
+        instance.logs.appendSystem(
+          `Child process exit detected (pid=${instance.pid ?? "unknown"}, ${codeLabel}).`
+        );
+
         if (instance.stopRequested) {
           instance.status = "stopped";
           instance.lastError = null;
           instance.logs.appendSystem("Preview server stopped.");
+        } else if (instance.status === "failed" && instance.lastError) {
+          // Preserve an existing failure reason (e.g. startup timeout) when
+          // terminating the failed process tree cleanly.
+          instance.logs.appendSystem(
+            `Failed preview server exited (${codeLabel}).`
+          );
         } else if (instance.status === "starting") {
           instance.status = "failed";
-          const codeLabel =
-            normalized.exitCode !== null
-              ? `code ${normalized.exitCode}`
-              : signal
-                ? `signal ${signal}`
-                : "unknown status";
           instance.lastError = `Preview server exited during startup (${codeLabel}).`;
           instance.logs.appendSystem(instance.lastError);
         } else {
           instance.status = "exited";
-          const codeLabel =
-            normalized.exitCode !== null
-              ? `code ${normalized.exitCode}`
-              : signal
-                ? `signal ${signal}`
-                : "unknown status";
           instance.lastError =
             normalized.exitCode === 0
               ? null
@@ -1014,10 +1006,21 @@ export class PreviewServerManager implements PreviewRunner {
           );
         }
 
-        this.portManager.releasePort(instance.port, instance.projectId);
-        this.instances.delete(instance.projectId);
-        void this.persistInstance(instance);
-        void instance.workspace.cleanup();
+        // During a controlled stop, terminateInstance owns port release and workspace
+        // cleanup so they happen ONLY after descendant termination is verified.
+        if (!instance.stopRequested) {
+          this.portManager.releasePort(instance.port, instance.projectId);
+          this.instances.delete(instance.projectId);
+          void this.persistInstance(instance);
+          void instance.workspace
+            .cleanup()
+            .then(() => {
+              instance.logs.appendSystem("Workspace cleanup completed.");
+            })
+            .catch(() => {
+              // ignore cleanup errors
+            });
+        }
         instance.resolveExit();
       });
 
@@ -1090,7 +1093,7 @@ export class PreviewServerManager implements PreviewRunner {
       instance.lastActivityAt = new Date();
       instance.lastError = null;
       instance.logs.appendSystem(
-        `Preview server is ready on ${instance.previewUrl} (${result.elapsedMs}ms).`
+        `Readiness detected on ${instance.previewUrl} (${result.elapsedMs}ms, status=${result.statusCode ?? "ok"}).`
       );
       await this.persistInstance(instance);
       return;
@@ -1116,41 +1119,58 @@ export class PreviewServerManager implements PreviewRunner {
     instance.readinessAbort.abort();
     await this.persistInstance(instance);
 
-    killProcessTreeGraceful(instance.child, () => instance.exited, false);
+    const gracefulMs =
+      this.deps.processLifecycle?.gracefulTimeoutMs ??
+      this.deps.gracefulStopTimeoutMs ??
+      GRACEFUL_STOP_TIMEOUT_MS;
 
-    const gracefulMs = this.deps.gracefulStopTimeoutMs ?? GRACEFUL_STOP_TIMEOUT_MS;
-    const exitedGracefully = await Promise.race([
-      instance.exitPromise.then(() => true),
-      new Promise<boolean>((resolve) => {
-        const t = setTimeout(() => resolve(false), gracefulMs);
-        t.unref?.();
-      }),
-    ]);
+    const termResult = await terminateProcessTree(
+      instance.child,
+      () => instance.exited,
+      instance.exitPromise,
+      {
+        ...this.deps.processLifecycle,
+        gracefulTimeoutMs: gracefulMs,
+        log: (msg) => instance.logs.appendSystem(msg),
+      }
+    );
 
-    if (!exitedGracefully && !instance.exited) {
-      instance.logs.appendSystem("Graceful stop timed out; forcing process termination.");
-      killProcessTreeGraceful(instance.child, () => instance.exited, true);
-      await Promise.race([
-        instance.exitPromise,
-        new Promise<void>((resolve) => {
-          const t = setTimeout(resolve, 2_000);
-          t.unref?.();
-        }),
-      ]);
+    if (!termResult.verifiedDead) {
+      // Do NOT mark as stopped or release the port when tracked processes remain alive.
+      instance.status = "failed";
+      instance.lastError =
+        termResult.reason ??
+        "Unable to confirm that all preview server processes terminated.";
+      instance.lastActivityAt = new Date();
+      await this.persistInstance(instance);
+      throw new PreviewError(
+        "SERVER_STOP_FAILED",
+        instance.lastError,
+        500,
+        {
+          rootPid: termResult.rootPid,
+          remainingPids: termResult.remainingPids,
+          method: termResult.method,
+        }
+      );
     }
 
-    // Ensure cleanup even if mocked child process never emitted "close"
+    // Termination is confirmed — now safely finalize state, release port, and clean workspace.
     if (!instance.exited) {
       instance.exited = true;
-      instance.status = finalStatus;
-      instance.stoppedAt = new Date();
-      instance.lastActivityAt = instance.stoppedAt;
-      this.portManager.releasePort(instance.port, instance.projectId);
-      this.instances.delete(instance.projectId);
-      await this.persistInstance(instance);
-      await instance.workspace.cleanup();
-      instance.resolveExit();
     }
+    instance.status = finalStatus;
+    instance.stoppedAt = new Date();
+    instance.lastActivityAt = instance.stoppedAt;
+    if (finalStatus === "stopped") {
+      instance.lastError = null;
+    }
+    this.portManager.releasePort(instance.port, instance.projectId);
+    this.instances.delete(instance.projectId);
+    await this.persistInstance(instance);
+    await instance.workspace.cleanup();
+    instance.logs.appendSystem("Workspace cleanup completed.");
+    instance.resolveExit();
   }
 
   async stop(userId: string, projectId: string): Promise<PreviewServerDTO> {
@@ -1236,7 +1256,7 @@ export class PreviewServerManager implements PreviewRunner {
   }
 }
 
-const PREVIEW_MANAGER_VERSION = 2;
+const PREVIEW_MANAGER_VERSION = 3;
 
 const globalForPreview = globalThis as unknown as {
   __patchPreviewServerManager?: PreviewServerManager;
