@@ -383,7 +383,8 @@ const TECH_RULES: TechRule[] = [
 
 export function analyzeFrameworksAndTechnologies(
   files: FileInventoryEntry[],
-  dependencies: DependencyInfo
+  dependencies: DependencyInfo,
+  contents?: Map<string, string>
 ): TechnologySummary[] {
   const filePaths = new Set(files.map((f) => f.path));
   const fileNames = new Set(files.map((f) => f.name.toLowerCase()));
@@ -441,6 +442,22 @@ export function analyzeFrameworksAndTechnologies(
         const match = files.find((f) => f.path.toLowerCase().endsWith(ext));
         if (match) {
           evidence.push(`source: ${match.path}`);
+          evidenceKind.add("source-indicator");
+          break;
+        }
+      }
+    }
+
+    // Source-import indicator for Express when manifest may be minimal/absent
+    if (rule.name === "Express" && evidence.length === 0 && contents) {
+      for (const [filePath, src] of contents.entries()) {
+        if (!/\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/i.test(filePath)) continue;
+        if (
+          /\bfrom\s+["']express["']|\brequire\s*\(\s*["']express["']\s*\)/.test(
+            src
+          )
+        ) {
+          evidence.push(`source: ${filePath} imports "express"`);
           evidenceKind.add("source-indicator");
           break;
         }

@@ -37,7 +37,10 @@ export function IntelligenceExplorerSections({
 
   const matchedSymbols = useMemo(() => {
     const all = intelligence.symbolIndex?.symbols ?? [];
-    if (!normalizedQuery) return all.filter((s) => s.exported).slice(0, 24);
+    if (!normalizedQuery) {
+      const exported = all.filter((s) => s.exported);
+      return (exported.length > 0 ? exported : all).slice(0, 24);
+    }
     return all
       .filter(
         (s) =>
@@ -92,10 +95,29 @@ export function IntelligenceExplorerSections({
   const symbolIndex = intelligence.symbolIndex;
   const testing = intelligence.testingInfrastructure;
   const envVars = intelligence.envVariableNames ?? [];
-  const impactCandidates =
-    intelligence.importGraph.highlyImportedFiles.length > 0
-      ? intelligence.importGraph.highlyImportedFiles.slice(0, 8).map((f) => f.path)
-      : intelligence.entryPoints.slice(0, 8).map((e) => e.path);
+  const impactCandidates = useMemo(() => {
+    const set = new Set<string>();
+    for (const f of intelligence.importGraph.highlyImportedFiles.slice(0, 6)) {
+      set.add(f.path);
+    }
+    for (const e of intelligence.entryPoints) {
+      if (e.classification === "application" || !e.classification) {
+        set.add(e.path);
+      }
+      if (set.size >= 8) break;
+    }
+    if (set.size === 0) {
+      for (const r of intelligence.apiRoutes.slice(0, 6)) {
+        set.add(r.path);
+      }
+    }
+    if (set.size === 0) {
+      for (const f of intelligence.files.filter((x) => !x.excluded && x.isSource).slice(0, 6)) {
+        set.add(f.path);
+      }
+    }
+    return Array.from(set).slice(0, 8);
+  }, [intelligence]);
 
   return (
     <div className="space-y-4">
@@ -145,13 +167,13 @@ export function IntelligenceExplorerSections({
           </div>
         )}
 
-        {matchedSymbols.length > 0 && (
+        {matchedSymbols.length > 0 ? (
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#8b8980]">
               <Braces className="h-3 w-3" />
               {normalizedQuery
                 ? `Matching Symbols (${matchedSymbols.length})`
-                : `Exported Symbols (${matchedSymbols.length})`}
+                : `Key Symbols (${matchedSymbols.length})`}
             </div>
             <div className="grid gap-1.5 sm:grid-cols-2">
               {matchedSymbols.map((sym, idx) => (
@@ -176,6 +198,12 @@ export function IntelligenceExplorerSections({
               ))}
             </div>
           </div>
+        ) : (
+          <p className="text-[11.5px] text-[#8b8980]">
+            {normalizedQuery
+              ? "No symbols match your search query."
+              : "No symbols extracted yet. Run a scan to index source declarations."}
+          </p>
         )}
       </div>
 
@@ -219,11 +247,18 @@ export function IntelligenceExplorerSections({
           )}
 
           {impactReport && !impactLoading && (
-            <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] p-3 space-y-2 text-[11.5px]">
+            <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] p-3 space-y-2.5 text-[11.5px]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="truncate font-mono font-medium text-[#111110]">
-                  {impactReport.targetFiles.join(", ")}
-                </span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate font-mono font-medium text-[#111110]">
+                    {impactReport.targetFiles.join(", ")}
+                  </span>
+                  {impactReport.isEntryPoint && (
+                    <span className="shrink-0 rounded bg-[#eef3ff] px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-[#294c9e]">
+                      entry point
+                    </span>
+                  )}
+                </div>
                 <span
                   className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium uppercase ${
                     impactReport.riskLevel === "high"
@@ -236,7 +271,14 @@ export function IntelligenceExplorerSections({
                   {impactReport.riskLevel} risk
                 </span>
               </div>
-              <div className="grid gap-2 sm:grid-cols-3 text-[11px] text-[#5c5b55]">
+
+              {impactReport.riskExplanation && (
+                <p className="text-[11px] leading-relaxed text-[#5c5b55]">
+                  {impactReport.riskExplanation}
+                </p>
+              )}
+
+              <div className="grid gap-2 sm:grid-cols-4 text-[11px] text-[#5c5b55]">
                 <div>
                   <span className="font-semibold text-[#111110]">
                     {impactReport.directImporters.length}
@@ -251,11 +293,66 @@ export function IntelligenceExplorerSections({
                 </div>
                 <div>
                   <span className="font-semibold text-[#111110]">
+                    {impactReport.affectedApiRoutes.length}
+                  </span>{" "}
+                  API routes
+                </div>
+                <div>
+                  <span className="font-semibold text-[#111110]">
                     {impactReport.affectedTests.length}
                   </span>{" "}
                   affected tests
                 </div>
               </div>
+
+              {impactReport.affectedApiRoutes.length > 0 && (
+                <div className="space-y-1">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#8b8980]">
+                    Affected API Routes ({impactReport.affectedApiRoutes.length})
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {impactReport.affectedApiRoutes.slice(0, 12).map((r, idx) => (
+                      <button
+                        key={`${r.path}:${r.line ?? idx}:${r.routePath}`}
+                        type="button"
+                        onClick={() => onOpenFile(r.path)}
+                        className="inline-flex max-w-full items-center gap-1 rounded bg-white px-2 py-0.5 font-mono text-[10px] text-[#111110] hover:bg-[#efede7]"
+                      >
+                        <span className="font-semibold text-[#294c9e]">
+                          {r.methods.join(",") || "ALL"}
+                        </span>
+                        <span className="truncate">{r.routePath}</span>
+                        {r.line ? (
+                          <span className="text-[#8b8980]">:{r.line}</span>
+                        ) : null}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {impactReport.affectedSymbols &&
+                impactReport.affectedSymbols.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="font-mono text-[10px] uppercase tracking-wider text-[#8b8980]">
+                      Detected Symbols ({impactReport.affectedSymbols.length})
+                    </p>
+                    <div className="flex flex-wrap gap-1">
+                      {impactReport.affectedSymbols.slice(0, 16).map((s, idx) => (
+                        <button
+                          key={`${s.path}:${s.name}:${s.line}:${idx}`}
+                          type="button"
+                          onClick={() => onOpenFile(s.path)}
+                          className="max-w-full truncate rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#111110] hover:bg-[#efede7]"
+                        >
+                          {s.name}{" "}
+                          <span className="text-[#8b8980]">({s.kind})</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
               {impactReport.directImporters.length > 0 && (
                 <div className="space-y-1">
                   <p className="font-mono text-[10px] uppercase tracking-wider text-[#8b8980]">
@@ -275,6 +372,27 @@ export function IntelligenceExplorerSections({
                   </div>
                 </div>
               )}
+
+              {impactReport.affectedTests.length > 0 && (
+                <div className="space-y-1">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#8b8980]">
+                    Relevant Tests
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {impactReport.affectedTests.slice(0, 12).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => onOpenFile(p)}
+                        className="max-w-full truncate rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#111110] hover:bg-[#efede7]"
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {impactReport.potentialBreakingChanges.length > 0 && (
                 <ul className="space-y-0.5 text-[11px] text-[#8a5d00]">
                   {impactReport.potentialBreakingChanges.map((bc, idx) => (

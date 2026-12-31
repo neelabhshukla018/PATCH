@@ -3,6 +3,7 @@ import type {
   ArchitectureLayerId,
   CodeSymbolInfo,
   DatabaseSchemaInfo,
+  EntryPoint,
   ImpactAnalysisReport,
   ProjectIntelligence,
 } from "@/lib/codebase/types";
@@ -30,7 +31,8 @@ export class ProjectRelationshipGraph {
   private readonly externalsByFile = new Map<string, Set<string>>();
   private readonly symbolsByFile = new Map<string, CodeSymbolInfo[]>();
   private readonly fileToLayers = new Map<string, ArchitectureLayerId[]>();
-  private readonly apiRouteByFile = new Map<string, ApiRouteInfo>();
+  private readonly apiRoutesByFile = new Map<string, ApiRouteInfo[]>();
+  private readonly entryPointsByFile = new Map<string, EntryPoint[]>();
   private readonly dbSchemaByFile = new Map<string, DatabaseSchemaInfo>();
   private readonly testFiles: string[];
 
@@ -86,7 +88,20 @@ export class ProjectRelationshipGraph {
     }
 
     for (const route of intelligence.apiRoutes) {
-      this.apiRouteByFile.set(route.path, route);
+      let arr = this.apiRoutesByFile.get(route.path);
+      if (!arr) {
+        arr = [];
+        this.apiRoutesByFile.set(route.path, arr);
+      }
+      arr.push(route);
+    }
+    for (const entry of intelligence.entryPoints) {
+      let arr = this.entryPointsByFile.get(entry.path);
+      if (!arr) {
+        arr = [];
+        this.entryPointsByFile.set(entry.path, arr);
+      }
+      arr.push(entry);
     }
     for (const schema of intelligence.databaseSchemas) {
       this.dbSchemaByFile.set(schema.path, schema);
@@ -248,7 +263,12 @@ export class ProjectRelationshipGraph {
     const affectedLayers = new Set<ArchitectureLayerId>();
     const affectedApiRoutes = new Map<string, ApiRouteInfo>();
     const affectedSchemas = new Map<string, DatabaseSchemaInfo>();
+    const affectedSymbols: CodeSymbolInfo[] = [];
+    const matchedEntryPoints: EntryPoint[] = [];
+    const seenEntryKeys = new Set<string>();
     const potentialBreakingChanges: string[] = [];
+    const routeKey = (r: ApiRouteInfo) =>
+      `${r.path}:${r.line ?? 0}:${r.methods.join(",")}:${r.routePath}`;
 
     for (const file of targetFiles) {
       for (const imp of this.getImportersOf(file)) {
@@ -267,12 +287,23 @@ export class ProjectRelationshipGraph {
       for (const layer of this.fileToLayers.get(file) ?? []) {
         affectedLayers.add(layer);
       }
-      const route = this.apiRouteByFile.get(file);
-      if (route) affectedApiRoutes.set(route.path, route);
+      for (const route of this.apiRoutesByFile.get(file) ?? []) {
+        affectedApiRoutes.set(routeKey(route), route);
+      }
+      for (const entry of this.entryPointsByFile.get(file) ?? []) {
+        const key = `${entry.kind}:${entry.path}`;
+        if (!seenEntryKeys.has(key)) {
+          seenEntryKeys.add(key);
+          matchedEntryPoints.push(entry);
+        }
+      }
       const schema = this.dbSchemaByFile.get(file);
       if (schema) affectedSchemas.set(schema.path, schema);
 
-      const exportedTypes = this.getSymbolsInFile(file).filter(
+      const fileSymbols = this.getSymbolsInFile(file);
+      affectedSymbols.push(...fileSymbols);
+
+      const exportedTypes = fileSymbols.filter(
         (s) => s.exported && (s.kind === "interface" || s.kind === "type" || s.kind === "class")
       );
       if (exportedTypes.length > 0 && this.getImportersOf(file).length > 0) {
@@ -283,14 +314,38 @@ export class ProjectRelationshipGraph {
     }
 
     for (const td of transitiveMap.values()) {
-      const route = this.apiRouteByFile.get(td.path);
-      if (route) affectedApiRoutes.set(route.path, route);
+      for (const route of this.apiRoutesByFile.get(td.path) ?? []) {
+        affectedApiRoutes.set(routeKey(route), route);
+      }
       const schema = this.dbSchemaByFile.get(td.path);
       if (schema) affectedSchemas.set(schema.path, schema);
       for (const layer of this.fileToLayers.get(td.path) ?? []) {
         affectedLayers.add(layer);
       }
     }
+
+    const isEntryPoint = matchedEntryPoints.some(
+      (e) =>
+        e.classification === "application" ||
+        e.kind === "backend-entry" ||
+        e.kind === "frontend-entry" ||
+        e.kind === "app-layout" ||
+        e.kind === "api-route" ||
+        e.kind === "main-class" ||
+        e.kind === "cli-entry"
+    );
+    const hasServerStartup = affectedSymbols.some(
+      (s) => s.kind === "server-startup"
+    );
+    const apiRoutesList = Array.from(affectedApiRoutes.values());
+    const apiHandlerRelationships = apiRoutesList.map((r) => ({
+      routePath: r.routePath,
+      methods: r.methods,
+      filePath: r.path,
+      ...(r.line !== undefined ? { line: r.line } : {}),
+      ...(r.handlerName ? { handlerName: r.handlerName } : {}),
+      ...(r.handlerType ? { handlerType: r.handlerType } : {}),
+    }));
 
     const affectedTests = this.findTestsForFiles(targetFiles);
     const touchesSensitiveLayer =
@@ -308,21 +363,67 @@ export class ProjectRelationshipGraph {
         "Authentication/authorization layer is affected; verify ownership and session guards."
       );
     }
+    if (isEntryPoint && hasServerStartup) {
+      potentialBreakingChanges.push(
+        "Target includes server startup logic; breaking changes may prevent the application from booting."
+      );
+    } else if (isEntryPoint && apiRoutesList.length > 0) {
+      potentialBreakingChanges.push(
+        `Target is an application entry point serving ${apiRoutesList.length} API route(s).`
+      );
+    }
+
+    const riskReasons: string[] = [];
+    if (touchesSensitiveLayer) {
+      const sensitive = Array.from(affectedLayers).filter(
+        (l) => l === "auth" || l === "database" || l === "middleware"
+      );
+      riskReasons.push(`Touches sensitive layer(s): ${sensitive.join(", ")}.`);
+    }
+    if (transitiveMap.size >= 10) {
+      riskReasons.push(`High blast radius: ${transitiveMap.size} transitive dependent(s).`);
+    } else if (transitiveMap.size >= 3) {
+      riskReasons.push(`${transitiveMap.size} transitive dependent(s) rely on target.`);
+    }
+    if (directImporters.size >= 2) {
+      riskReasons.push(`Directly imported by ${directImporters.size} file(s).`);
+    }
+    if (apiRoutesList.length >= 4) {
+      riskReasons.push(`Affects ${apiRoutesList.length} API route(s).`);
+    } else if (apiRoutesList.length > 0) {
+      riskReasons.push(`Directly or transitively affects ${apiRoutesList.length} API route(s).`);
+    }
+    if (isEntryPoint) {
+      riskReasons.push("Target is an application entry point (zero importers does not imply zero risk).");
+    }
+    if (hasServerStartup) {
+      riskReasons.push("Target contains server startup call(s) (e.g. listen()).");
+    }
+    if (affectedTests.length > 0) {
+      riskReasons.push(`${affectedTests.length} related test file(s) identified.`);
+    }
 
     let riskLevel: "low" | "medium" | "high" = "low";
     if (
       touchesSensitiveLayer ||
       transitiveMap.size >= 10 ||
-      affectedApiRoutes.size >= 4
+      apiRoutesList.length >= 4 ||
+      (isEntryPoint && (hasServerStartup || apiRoutesList.length >= 2))
     ) {
       riskLevel = "high";
     } else if (
       directImporters.size >= 2 ||
-      affectedApiRoutes.size > 0 ||
-      transitiveMap.size >= 3
+      apiRoutesList.length > 0 ||
+      transitiveMap.size >= 3 ||
+      isEntryPoint
     ) {
       riskLevel = "medium";
     }
+
+    const riskExplanation =
+      riskReasons.length > 0
+        ? riskReasons.join(" ")
+        : "Low risk: isolated file with no detected importers, API routes, sensitive layers, or application entry-point role.";
 
     const verificationStrategy: string[] = [];
     const scripts = this.intelligence.availableScripts ?? {};
@@ -348,10 +449,16 @@ export class ProjectRelationshipGraph {
         (a, b) => a.depth - b.depth || a.path.localeCompare(b.path)
       ),
       directDependencies: Array.from(directDependencies).sort(),
-      affectedApiRoutes: Array.from(affectedApiRoutes.values()),
+      affectedApiRoutes: apiRoutesList,
       affectedDatabaseSchemas: Array.from(affectedSchemas.values()),
       affectedTests,
       affectedLayers: Array.from(affectedLayers),
+      affectedSymbols: affectedSymbols.slice(0, 120),
+      entryPoints: matchedEntryPoints,
+      isEntryPoint,
+      apiHandlerRelationships,
+      riskReasons,
+      riskExplanation,
       potentialBreakingChanges,
       riskLevel,
       verificationStrategy,

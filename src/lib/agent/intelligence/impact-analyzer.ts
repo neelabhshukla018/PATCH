@@ -42,6 +42,12 @@ export function formatImpactSummaryForPrompt(
     `Target Files (${report.targetFiles.length}): ${report.targetFiles.slice(0, 12).join(", ") || "none"}`,
   ];
 
+  if (report.isEntryPoint) {
+    lines.push("Entry-point status: application entry point");
+  }
+  if (report.riskExplanation) {
+    lines.push(`Risk explanation: ${report.riskExplanation}`);
+  }
   if (report.directImporters.length > 0) {
     lines.push(
       `Direct Importers (${report.directImporters.length}): ${report.directImporters.slice(0, 10).join(", ")}`

@@ -35,44 +35,50 @@ const RESOLVE_EXTENSIONS = [
   ".cjs",
   "/index.ts",
   "/index.tsx",
+  "/index.mts",
+  "/index.cts",
   "/index.js",
   "/index.jsx",
   "/index.mjs",
+  "/index.cjs",
   ".py",
   "/__init__.py",
 ];
 
-function stripJsonComments(input: string): string {
-  return input
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
+function normalizeVirtualPath(rawPath: string): string {
+  return rawPath.replace(/\\/g, "/").replace(/^\.\//, "");
 }
 
 export function loadTsPathAliases(
   contents: Map<string, string>
 ): TsPathAliases | null {
-  const raw =
-    contents.get("tsconfig.json") ?? contents.get("jsconfig.json") ?? null;
-  if (!raw) return null;
+  const candidates = ["tsconfig.json", "jsconfig.json", "tsconfig.app.json"];
+  for (const configPath of candidates) {
+    const raw = contents.get(configPath);
+    if (!raw) continue;
+    const parsedResult = ts.parseConfigFileTextToJson(configPath, raw);
+    if (parsedResult.error || !parsedResult.config) continue;
 
-  try {
-    const parsed = JSON.parse(stripJsonComments(raw)) as {
-      compilerOptions?: {
-        baseUrl?: string;
-        paths?: Record<string, string[]>;
-      };
-    };
-    const opts = parsed.compilerOptions;
-    if (!opts?.paths) return null;
-    const baseUrl = (opts.baseUrl ?? ".").replace(/^\.\/+/, "").replace(/\/+$/, "");
+    const opts = (
+      parsedResult.config as {
+        compilerOptions?: {
+          baseUrl?: string;
+          paths?: Record<string, string[]>;
+        };
+      }
+    ).compilerOptions;
+    if (!opts?.paths) continue;
+    const baseUrl = (opts.baseUrl ?? ".")
+      .replace(/\\/g, "/")
+      .replace(/^\.\/+/, "")
+      .replace(/\/+$/, "");
     const paths = Object.entries(opts.paths)
       .filter(([, targets]) => Array.isArray(targets) && targets.length > 0)
       .map(([pattern, targets]) => ({ pattern, targets }));
 
-    return paths.length > 0 ? { baseUrl, paths } : null;
-  } catch {
-    return null;
+    if (paths.length > 0) return { baseUrl, paths };
   }
+  return null;
 }
 
 function joinPosix(base: string, rel: string): string {
@@ -96,10 +102,29 @@ function resolveWithExtensions(
   fileSet: Set<string>
 ): string | null {
   if (!candidateBase) return null;
+  const normalizedBase = normalizeVirtualPath(candidateBase);
   for (const ext of RESOLVE_EXTENSIONS) {
-    const candidate = `${candidateBase}${ext}`;
+    const candidate = `${normalizedBase}${ext}`;
     if (fileSet.has(candidate)) return candidate;
   }
+
+  // ESM-style extension remapping: "./foo.js" -> "./foo.ts" / "./foo.tsx"
+  const jsExtRemap: Array<[string, string[]]> = [
+    [".js", [".ts", ".tsx", ".mts", ".cts"]],
+    [".jsx", [".tsx", ".ts"]],
+    [".mjs", [".mts", ".ts"]],
+    [".cjs", [".cts", ".ts"]],
+  ];
+  for (const [fromExt, toExts] of jsExtRemap) {
+    if (normalizedBase.endsWith(fromExt)) {
+      const stem = normalizedBase.slice(0, -fromExt.length);
+      for (const toExt of toExts) {
+        const remapped = `${stem}${toExt}`;
+        if (fileSet.has(remapped)) return remapped;
+      }
+    }
+  }
+
   return null;
 }
 
@@ -506,7 +531,7 @@ export function analyzeImports(
   files: FileInventoryEntry[],
   contents: Map<string, string>
 ): ImportAnalysisResult {
-  const fileSet = new Set(files.map((f) => f.path));
+  const fileSet = new Set(files.map((f) => normalizeVirtualPath(f.path)));
   const aliases = loadTsPathAliases(contents);
   const relationships: FileRelationship[] = [];
 

@@ -56,8 +56,25 @@ export type EntryPointKind =
   | "database-schema"
   | "database-migration"
   | "config-entry"
+  | "build-entry"
+  | "test-entry"
   | "cli-entry"
   | "main-class";
+
+export type EntryPointClassification =
+  | "application"
+  | "configuration"
+  | "test"
+  | "build"
+  | "schema";
+
+export type PackageManagerConfidence = "high" | "medium" | "low" | "none";
+
+export type PackageManagerSource =
+  | "lockfile"
+  | "manifest-field"
+  | "manifest-inferred"
+  | "none";
 
 export type TechnologyCategory =
   | "framework"
@@ -186,6 +203,8 @@ export interface DependencyManifestInfo {
   manifestPath: string;
   ecosystem: string;
   packageManager: string | null;
+  packageManagerConfidence?: PackageManagerConfidence;
+  packageManagerSource?: PackageManagerSource;
   dependencies: DependencyRecord[];
   scripts: Record<string, string>;
   parseWarnings: string[];
@@ -193,6 +212,8 @@ export interface DependencyManifestInfo {
 
 export interface DependencyInfo {
   packageManager: string | null;
+  packageManagerConfidence?: PackageManagerConfidence;
+  packageManagerSource?: PackageManagerSource;
   manifests: DependencyManifestInfo[];
   totalProduction: number;
   totalDevelopment: number;
@@ -229,10 +250,12 @@ export interface ImportGraphSummary {
 export interface EntryPoint {
   path: string;
   kind: EntryPointKind;
+  classification?: EntryPointClassification;
   framework: string | null;
   description: string;
   routePath?: string;
   httpMethods?: string[];
+  line?: number;
 }
 
 export interface ApiRouteInfo {
@@ -240,6 +263,13 @@ export interface ApiRouteInfo {
   routePath: string;
   framework: string;
   methods: string[];
+  line?: number;
+  handlerName?: string;
+  handlerType?: "inline" | "named" | "router";
+  middleware?: string[];
+  confidence?: "ast" | "heuristic";
+  mountPath?: string;
+  note?: string;
 }
 
 export interface DatabaseSchemaInfo {
@@ -264,14 +294,27 @@ export type CodeSymbolKind =
   | "component"
   | "hook"
   | "constant"
+  | "variable"
+  | "import"
+  | "export"
   | "middleware"
   | "api-handler"
+  | "express-app"
+  | "express-router"
+  | "server-startup"
   | "db-operation";
 
 export interface CodeSymbolInfo {
   name: string;
   path: string;
   line: number;
+  startLine?: number;
+  endLine?: number;
+  sourceLocation?: {
+    file: string;
+    startLine: number;
+    endLine: number;
+  };
   kind: CodeSymbolKind;
   exported: boolean;
   confidence: "ast" | "heuristic";
@@ -311,6 +354,19 @@ export interface ImpactAnalysisReport {
   affectedDatabaseSchemas: DatabaseSchemaInfo[];
   affectedTests: string[];
   affectedLayers: ArchitectureLayerId[];
+  affectedSymbols?: CodeSymbolInfo[];
+  entryPoints?: EntryPoint[];
+  isEntryPoint?: boolean;
+  apiHandlerRelationships?: Array<{
+    routePath: string;
+    methods: string[];
+    filePath: string;
+    line?: number;
+    handlerName?: string;
+    handlerType?: "inline" | "named" | "router";
+  }>;
+  riskReasons?: string[];
+  riskExplanation?: string;
   potentialBreakingChanges: string[];
   riskLevel: "low" | "medium" | "high";
   verificationStrategy: string[];
@@ -385,6 +441,8 @@ export interface ProjectIntelligence {
   secondaryLanguages: string[];
   technologies: TechnologySummary[];
   packageManager: string | null;
+  packageManagerConfidence?: PackageManagerConfidence;
+  packageManagerSource?: PackageManagerSource;
   dependencies: DependencyInfo;
   availableScripts: Record<string, { command: string; manifestPath: string }>;
   files: FileInventoryEntry[];

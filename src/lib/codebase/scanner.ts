@@ -222,7 +222,11 @@ export async function runCodebaseScan(
 
   const languageAnalysis = analyzeLanguages(files);
   const dependencies = analyzeDependencies(files, contents);
-  const technologies = analyzeFrameworksAndTechnologies(files, dependencies);
+  const technologies = analyzeFrameworksAndTechnologies(
+    files,
+    dependencies,
+    contents
+  );
 
   throwIfAborted(input.signal);
   await input.onStage?.("Mapping imports and relationships");
@@ -232,7 +236,11 @@ export async function runCodebaseScan(
   throwIfAborted(input.signal);
   await input.onStage?.("Detecting entry points and architecture");
 
-  const entryPointAnalysis = analyzeEntryPoints(files, contents);
+  const entryPointAnalysis = analyzeEntryPoints(
+    files,
+    contents,
+    importAnalysis.relationships
+  );
   const { symbolIndex, envVariableNames } = analyzeSymbolsAndEnv(
     files,
     contents
@@ -317,6 +325,8 @@ export async function runCodebaseScan(
     secondaryLanguages: languageAnalysis.secondaryLanguages,
     technologies,
     packageManager: dependencies.packageManager,
+    packageManagerConfidence: dependencies.packageManagerConfidence,
+    packageManagerSource: dependencies.packageManagerSource,
     dependencies,
     availableScripts: dependencies.availableScripts,
     files,

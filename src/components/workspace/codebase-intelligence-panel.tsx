@@ -320,6 +320,9 @@ export function CodebaseIntelligencePanel({
               </div>
               <div className="font-mono text-[10px] text-[#8b8980]">
                 {intelligence.statistics.filesAnalyzedForContent} analyzed
+                {intelligence.symbolIndex
+                  ? ` · ${intelligence.symbolIndex.totalSymbols} symbols`
+                  : ""}
               </div>
             </div>
             <div className="rounded-xl border border-[#e8e6df] bg-white px-3.5 py-2.5">
@@ -330,7 +333,17 @@ export function CodebaseIntelligencePanel({
                 {intelligence.statistics.dependenciesCount}
               </div>
               <div className="font-mono text-[10px] text-[#8b8980]">
-                {intelligence.packageManager || "no manager detected"}
+                {intelligence.packageManager
+                  ? `${intelligence.packageManager}${
+                      intelligence.packageManagerSource === "manifest-inferred"
+                        ? " (inferred)"
+                        : intelligence.packageManagerSource === "lockfile"
+                          ? " (lockfile)"
+                          : intelligence.packageManagerSource === "manifest-field"
+                            ? " (manifest)"
+                            : ""
+                    }`
+                  : "no manager detected"}
               </div>
             </div>
             <div className="rounded-xl border border-[#e8e6df] bg-white px-3.5 py-2.5">
@@ -341,7 +354,16 @@ export function CodebaseIntelligencePanel({
                 {intelligence.importGraph.totalRelationships}
               </div>
               <div className="font-mono text-[10px] text-[#8b8980]">
-                {intelligence.importGraph.resolvedLocalCount} local resolved
+                {intelligence.importGraph.resolvedLocalCount} local ·{" "}
+                {intelligence.importGraph.externalPackageCount} ext
+                {intelligence.importGraph.unresolvedLocalCount +
+                  intelligence.importGraph.aliasUnresolvedCount >
+                0
+                  ? ` · ${
+                      intelligence.importGraph.unresolvedLocalCount +
+                      intelligence.importGraph.aliasUnresolvedCount
+                    } unresolved`
+                  : ""}
               </div>
             </div>
             <div className="rounded-xl border border-[#e8e6df] bg-white px-3.5 py-2.5">
@@ -352,7 +374,8 @@ export function CodebaseIntelligencePanel({
                 {intelligence.entryPoints.length}
               </div>
               <div className="font-mono text-[10px] text-[#8b8980]">
-                {intelligence.apiRoutes.length} API routes
+                {intelligence.apiRoutes.length} API route
+                {intelligence.apiRoutes.length === 1 ? "" : "s"}
               </div>
             </div>
           </div>
@@ -438,27 +461,66 @@ export function CodebaseIntelligencePanel({
                 <GitFork className="h-3.5 w-3.5 text-[#5c5b55]" />
                 Entry Points &amp; Routes
               </div>
-              {intelligence.entryPoints.length === 0 ? (
+              {intelligence.entryPoints.length === 0 &&
+              intelligence.apiRoutes.length === 0 ? (
                 <p className="text-[12px] text-[#8b8980]">
-                  No explicit entry points detected.
+                  No explicit entry points or API routes detected.
                 </p>
               ) : (
-                <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
-                  {intelligence.entryPoints.slice(0, 25).map((entry) => (
-                    <button
-                      key={`${entry.kind}:${entry.path}`}
-                      type="button"
-                      onClick={() => onOpenFile(entry.path)}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-transparent bg-[#faf9f6] px-2.5 py-1.5 text-left transition-colors hover:border-[#d8d5cb] hover:bg-white"
-                    >
-                      <span className="truncate font-mono text-[11px] text-[#111110]">
-                        {entry.path}
-                      </span>
-                      <span className="shrink-0 font-mono text-[10px] text-[#8b8980]">
-                        {entry.kind}
-                      </span>
-                    </button>
-                  ))}
+                <div className="max-h-64 space-y-2.5 overflow-y-auto pr-1">
+                  {intelligence.entryPoints.length > 0 && (
+                    <div className="space-y-1.5">
+                      {intelligence.entryPoints.slice(0, 25).map((entry) => (
+                        <button
+                          key={`${entry.kind}:${entry.path}`}
+                          type="button"
+                          onClick={() => onOpenFile(entry.path)}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-transparent bg-[#faf9f6] px-2.5 py-1.5 text-left transition-colors hover:border-[#d8d5cb] hover:bg-white"
+                        >
+                          <span className="truncate font-mono text-[11px] text-[#111110]">
+                            {entry.path}
+                            {entry.line ? `:${entry.line}` : ""}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] text-[#8b8980]">
+                            {entry.classification && (
+                              <span className="rounded bg-[#efede7] px-1.5 py-0.5 text-[9px] uppercase text-[#5c5b55]">
+                                {entry.classification}
+                              </span>
+                            )}
+                            <span>{entry.kind}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {intelligence.apiRoutes.length > 0 && (
+                    <div className="space-y-1.5 border-t border-[#efede7] pt-2">
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-[#8b8980]">
+                        API Routes ({intelligence.apiRoutes.length})
+                      </div>
+                      {intelligence.apiRoutes.slice(0, 30).map((route, idx) => (
+                        <button
+                          key={`${route.path}:${route.line ?? idx}:${route.routePath}:${route.methods.join(",")}`}
+                          type="button"
+                          onClick={() => onOpenFile(route.path)}
+                          title={route.note ?? `${route.framework} route`}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg border border-transparent bg-[#faf9f6] px-2.5 py-1.5 text-left transition-colors hover:border-[#d8d5cb] hover:bg-white"
+                        >
+                          <span className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] text-[#111110]">
+                            <span className="shrink-0 rounded bg-[#eef3ff] px-1.5 py-0.5 text-[9.5px] font-medium text-[#294c9e]">
+                              {route.methods.join(",") || "ALL"}
+                            </span>
+                            <span className="truncate">{route.routePath}</span>
+                          </span>
+                          <span className="shrink-0 truncate font-mono text-[10px] text-[#8b8980]">
+                            {route.path}
+                            {route.line ? `:${route.line}` : ""}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

@@ -4,6 +4,8 @@ import type {
   DependencyManifestInfo,
   DependencyRecord,
   FileInventoryEntry,
+  PackageManagerConfidence,
+  PackageManagerSource,
 } from "@/lib/codebase/types";
 
 const MANIFEST_NAMES = new Set([
@@ -72,28 +74,59 @@ function parsePackageJson(
     }
 
     let pm: string | null = null;
+    let pmConfidence: PackageManagerConfidence = "none";
+    let pmSource: PackageManagerSource = "none";
+
+    const lockfilePm = detectPackageManagerFromPaths(allPaths);
+    const hasJsLockfile = allPaths.some((rawPath) => {
+      const name = rawPath.split("/").pop() ?? rawPath;
+      return (
+        name === "pnpm-lock.yaml" ||
+        name === "bun.lockb" ||
+        name === "bun.lock" ||
+        name === "yarn.lock" ||
+        name === "package-lock.json"
+      );
+    });
+
     if (typeof parsed.packageManager === "string") {
       const prefix = parsed.packageManager.split("@")[0]?.trim();
-      if (prefix) pm = prefix;
+      if (prefix) {
+        pm = prefix;
+        pmConfidence = "high";
+        pmSource = "manifest-field";
+      }
+    }
+    if (!pm && lockfilePm && hasJsLockfile) {
+      pm = lockfilePm;
+      pmConfidence = "high";
+      pmSource = "lockfile";
     }
     if (!pm) {
-      pm = detectPackageManagerFromPaths(allPaths);
+      pm = lockfilePm ?? "npm";
+      pmConfidence = "low";
+      pmSource = "manifest-inferred";
     }
 
     return {
       manifestPath,
       ecosystem: "javascript",
       packageManager: pm,
+      packageManagerConfidence: pmConfidence,
+      packageManagerSource: pmSource,
       dependencies,
       scripts,
       parseWarnings: warnings,
     };
   } catch {
     warnings.push(`Could not parse JSON manifest: ${manifestPath}`);
+    const fallbackPm = detectPackageManagerFromPaths(allPaths);
     return {
       manifestPath,
       ecosystem: "javascript",
-      packageManager: detectPackageManagerFromPaths(allPaths),
+      packageManager: fallbackPm ?? "npm",
+      packageManagerConfidence: fallbackPm ? "high" : "low",
+      packageManagerSource: fallbackPm ? "lockfile" : "manifest-inferred",
       dependencies,
       scripts,
       parseWarnings: warnings,
@@ -557,13 +590,32 @@ export function analyzeDependencies(
   const rootPackageJson = manifests.find(
     (m) => m.manifestPath === "package.json"
   );
+  const firstManifestWithPm = manifests.find((m) => m.packageManager);
+  const lockfilePm = detectPackageManagerFromPaths(allPaths);
+
   const packageManager =
     rootPackageJson?.packageManager ??
-    manifests.find((m) => m.packageManager)?.packageManager ??
-    detectPackageManagerFromPaths(allPaths);
+    firstManifestWithPm?.packageManager ??
+    lockfilePm;
+
+  let packageManagerConfidence: PackageManagerConfidence = "none";
+  let packageManagerSource: PackageManagerSource = "none";
+
+  if (rootPackageJson?.packageManager) {
+    packageManagerConfidence = rootPackageJson.packageManagerConfidence ?? "low";
+    packageManagerSource = rootPackageJson.packageManagerSource ?? "manifest-inferred";
+  } else if (firstManifestWithPm?.packageManager) {
+    packageManagerConfidence = firstManifestWithPm.packageManagerConfidence ?? "medium";
+    packageManagerSource = firstManifestWithPm.packageManagerSource ?? "manifest-inferred";
+  } else if (lockfilePm) {
+    packageManagerConfidence = "high";
+    packageManagerSource = "lockfile";
+  }
 
   return {
     packageManager,
+    packageManagerConfidence,
+    packageManagerSource,
     manifests,
     totalProduction,
     totalDevelopment,
