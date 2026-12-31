@@ -19,6 +19,11 @@ import {
 import { emitExecutionEvent } from "@/lib/agent/engine/execution-events";
 import { truncateAndScrubOutput } from "@/lib/agent/engine/execution-logger";
 import {
+  MAX_INSTALL_TIMEOUT_MS,
+  MIN_COMMAND_TIMEOUT_MS,
+  getCommandTimeoutLimits,
+} from "@/lib/agent/execution/execution-types";
+import {
   DEFAULT_TOOL_TIMEOUT_MS,
   type ToolCallDTO,
 } from "@/lib/agent/engine/execution-types";
@@ -29,7 +34,7 @@ const runCommandArgsSchema = z.object({
   command: z.string().trim().min(1).max(128),
   args: z.array(z.string().max(256)).max(20).optional().default([]),
   workingDirectory: z.string().trim().max(256).optional(),
-  timeoutMs: z.number().int().min(1000).max(600_000).optional(),
+  timeoutMs: z.number().int().min(MIN_COMMAND_TIMEOUT_MS).max(MAX_INSTALL_TIMEOUT_MS).optional(),
 });
 
 export interface ExecuteAgentToolInput {
@@ -354,6 +359,12 @@ export async function executeAgentToolCall(
           typeof finalExec.exitCode === "number" ? finalExec.exitCode : null;
         const execStatus =
           typeof finalExec.status === "string" ? finalExec.status : "failed";
+        const execErrorCode =
+          typeof finalExec.errorCode === "string" ? finalExec.errorCode : null;
+        const execTimeoutMs =
+          typeof finalExec.timeoutMs === "number"
+            ? finalExec.timeoutMs
+            : getCommandTimeoutLimits(parsed.command, parsed.args).defaultMs;
         const execStdout =
           typeof finalExec.stdout === "string"
             ? truncateAndScrubOutput(finalExec.stdout, 16_000).value
@@ -367,7 +378,16 @@ export async function executeAgentToolCall(
             ? finalExec.durationMs
             : Date.now() - startedAt.getTime();
         const displayCmd = [parsed.command, ...parsed.args].join(" ").trim();
+        const timedOut = execStatus === "timed_out" || execErrorCode === "TIMEOUT";
+        const cancelled = execStatus === "cancelled" || execErrorCode === "CANCELLED";
         const passed = execStatus === "completed" && execExitCode === 0;
+        const terminationReason = timedOut
+          ? "timed_out"
+          : cancelled
+            ? "cancelled"
+            : passed
+              ? "completed"
+              : "exit_code";
         const vRow = await prisma.agentVerification.create({
           data: {
             executionId: input.executionId,
@@ -375,19 +395,29 @@ export async function executeAgentToolCall(
             commandExecutionId: prepared.execution.id,
             checkType,
             command: displayCmd,
-            status: passed ? "PASSED" : "FAILED",
+            status: passed ? "PASSED" : cancelled ? "SKIPPED" : "FAILED",
             exitCode: execExitCode,
             stdout: execStdout,
             stderr: execStderr,
             durationMs: execDuration,
             summary: passed
               ? `${checkType} passed (exit 0) in ${execDuration}ms.`
-              : `${checkType} failed (exit ${execExitCode ?? "unknown"}).`,
+              : timedOut
+                ? `${checkType} timed out after ${execDuration}ms (limit: ${Math.round(execTimeoutMs / 1000)}s).`
+                : cancelled
+                  ? `${checkType} was cancelled after ${execDuration}ms.`
+                  : `${checkType} failed (exit ${execExitCode ?? "unknown"}) in ${execDuration}ms.`,
             errorMessage: passed
               ? null
-              : typeof finalExec.errorMessage === "string"
-                ? finalExec.errorMessage
-                : execStderr || "Command exited with non-zero status.",
+              : timedOut
+                ? (typeof finalExec.errorMessage === "string"
+                    ? finalExec.errorMessage
+                    : `Command exceeded the ${Math.round(execTimeoutMs / 1000)}s timeout limit and was terminated.`)
+                : cancelled
+                  ? "Verification was cancelled."
+                  : typeof finalExec.errorMessage === "string"
+                    ? finalExec.errorMessage
+                    : execStderr || "Command exited with non-zero status.",
             startedAt,
             completedAt: new Date(),
           },
@@ -404,6 +434,8 @@ export async function executeAgentToolCall(
             status: vDto.status,
             exitCode: vDto.exitCode,
             durationMs: vDto.durationMs,
+            terminationReason,
+            timeoutMs: execTimeoutMs,
           },
         });
       }
@@ -434,24 +466,27 @@ export async function executeAgentToolCall(
         timeoutMs,
         input.toolName
       );
-      if (
-        toolDef.mutating &&
-        result &&
-        typeof result === "object" &&
-        "success" in result &&
-        (result as { success?: unknown }).success === false
-      ) {
-        const resObj = result as {
-          error?: { message?: string; code?: string };
-          message?: string;
-        };
-        const errMessage =
-          resObj.error?.message ||
-          resObj.message ||
-          `File operation "${input.toolName}" failed.`;
-        throw new Error(errMessage);
+      if (toolDef.mutating) {
+        const hasExplicitSuccessFlag =
+          result !== null &&
+          typeof result === "object" &&
+          "success" in result &&
+          typeof (result as { success?: unknown }).success === "boolean";
+        if (hasExplicitSuccessFlag && (result as { success: boolean }).success === false) {
+          const resObj = result as {
+            error?: { message?: string; code?: string };
+            message?: string;
+          };
+          const errMessage =
+            resObj.error?.message ||
+            resObj.message ||
+            `File operation "${input.toolName}" failed.`;
+          throw new Error(errMessage);
+        }
+        mutatedFile = hasExplicitSuccessFlag
+          ? (result as { success: boolean }).success
+          : Boolean(result);
       }
-      mutatedFile = toolDef.mutating;
     }
 
     const durationMs = Date.now() - startedAt.getTime();

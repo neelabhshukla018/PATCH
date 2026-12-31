@@ -850,10 +850,17 @@ export async function buildAndSaveFinalReport(
         : typeof inp.newPath === "string"
           ? inp.newPath
           : null;
+    const oldPath = typeof inp.oldPath === "string" ? inp.oldPath : null;
+    const newPath = typeof inp.newPath === "string" ? inp.newPath : null;
     if (call.status === "COMPLETED") {
       if (call.toolName === "create_file" && filePath) filesCreated.add(filePath);
+      if (call.toolName === "create_directory" && filePath) filesCreated.add(filePath);
       if (call.toolName === "edit_file" && filePath) filesModified.add(filePath);
-      if (call.toolName === "rename_file" && filePath) filesModified.add(filePath);
+      if (call.toolName === "rename_file") {
+        if (oldPath) filesModified.add(oldPath);
+        if (newPath) filesModified.add(newPath);
+        if (!oldPath && !newPath && filePath) filesModified.add(filePath);
+      }
       if (call.toolName === "delete_file" && filePath) filesDeleted.add(filePath);
     }
     if (call.toolName === "run_command" || call.toolName === "run_verification") {

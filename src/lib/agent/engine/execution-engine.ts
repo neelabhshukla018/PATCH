@@ -303,13 +303,17 @@ async function loadCompletedMutationsForTask(
   for (const row of rows) {
     const inp = (row.input ?? {}) as Record<string, unknown>;
     const filePath =
-      typeof inp.path === "string"
-        ? inp.path
-        : typeof inp.newPath === "string"
-          ? inp.newPath
-          : typeof inp.oldPath === "string"
-            ? inp.oldPath
-            : null;
+      row.toolName === "rename_file" &&
+      typeof inp.oldPath === "string" &&
+      typeof inp.newPath === "string"
+        ? `${inp.oldPath} -> ${inp.newPath}`
+        : typeof inp.path === "string"
+          ? inp.path
+          : typeof inp.newPath === "string"
+            ? inp.newPath
+            : typeof inp.oldPath === "string"
+              ? inp.oldPath
+              : null;
     const key = `${row.toolName}:${filePath ?? ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -354,7 +358,11 @@ export async function runTaskWithVerificationAndRecovery(params: {
 
     await prisma.agentExecution.update({
       where: { id: execution.id },
-      data: { currentTaskId: task.id, status: "RUNNING" },
+      data: {
+        currentTaskId: task.id,
+        status: "RUNNING",
+        ...(execution.startedAt ? {} : { startedAt: new Date() }),
+      },
     });
 
     await prisma.agentExecutionTask.update({
