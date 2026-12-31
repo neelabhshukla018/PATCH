@@ -223,6 +223,7 @@ export function ProjectWorkspaceShell({
   } | null>(null);
   const [activityEvents, setActivityEvents] = useState<OperationActivityEvent[]>([]);
   const [historyRefreshToken, setHistoryRefreshToken] = useState(0);
+  const [previewViewResetKey, setPreviewViewResetKey] = useState(0);
 
   const pushActivity = (event: Omit<OperationActivityEvent, "id" | "timestamp">) => {
     setActivityEvents((prev) =>
@@ -3277,6 +3278,7 @@ export function ProjectWorkspaceShell({
               type="button"
               onClick={() => {
                 setActiveTab("__preview__");
+                setPreviewViewResetKey((k) => k + 1);
                 setFileError(null);
                 setLocalReconnect(null);
               }}
@@ -3357,6 +3359,7 @@ export function ProjectWorkspaceShell({
               projectId={project.id}
               projectSource={project.source}
               onOpenTerminal={() => setActiveTab("__terminal__")}
+              viewResetKey={previewViewResetKey}
             />
           ) : activeTab === "__history__" ? (
             <FileHistoryPanel

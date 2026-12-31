@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
   Eraser,
   ExternalLink,
   Globe,
+  Info,
   Loader2,
   Lock,
   Play,
@@ -27,6 +30,7 @@ interface PreviewPanelProps {
   projectId: string;
   projectSource: "LOCAL" | "CREATED" | "GITHUB";
   onOpenTerminal?: () => void;
+  viewResetKey?: number;
 }
 
 const STATUS_BADGE: Record<
@@ -69,6 +73,7 @@ export function PreviewPanel({
   projectId,
   projectSource,
   onOpenTerminal,
+  viewResetKey = 0,
 }: PreviewPanelProps) {
   const [statusData, setStatusData] = useState<PreviewStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,7 +82,13 @@ export function PreviewPanel({
   );
   const [error, setError] = useState<string | null>(null);
   const [logs, setLogs] = useState<PreviewLogEntry[]>([]);
-  const [showLogs, setShowLogs] = useState(true);
+  const [viewMode, setViewMode] = useState<"preview" | "logs">("preview");
+  const [prevViewResetKey, setPrevViewResetKey] = useState(viewResetKey);
+  if (prevViewResetKey !== viewResetKey) {
+    setPrevViewResetKey(viewResetKey);
+    setViewMode("preview");
+  }
+  const [showIsolationDetails, setShowIsolationDetails] = useState(false);
   const [iframeReloadKey, setIframeReloadKey] = useState(0);
   const lastSeqRef = useRef(0);
   const logEndRef = useRef<HTMLDivElement | null>(null);
@@ -164,15 +175,15 @@ export function PreviewPanel({
 
   // Auto-scroll log pane when new lines arrive
   useEffect(() => {
-    if (showLogs) {
+    if (viewMode === "logs") {
       logEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
     }
-  }, [logs.length, showLogs]);
+  }, [logs.length, viewMode]);
 
   const handleStart = async () => {
     setError(null);
     setActionBusy("start");
-    setShowLogs(true);
+    setViewMode("preview");
     try {
       const res = await fetch(`/api/projects/${projectId}/preview/start`, {
         method: "POST",
@@ -216,7 +227,7 @@ export function PreviewPanel({
   const handleRestart = async () => {
     setError(null);
     setActionBusy("restart");
-    setShowLogs(true);
+    setViewMode("preview");
     try {
       const res = await fetch(`/api/projects/${projectId}/preview/restart`, {
         method: "POST",
@@ -255,76 +266,64 @@ export function PreviewPanel({
   const isDepsMissing = readiness?.status === "dependencies_not_installed";
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#faf9f5]">
+    <div className="@container flex h-full min-h-0 flex-col bg-[#faf9f5]">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3e1da] bg-white/80 px-3 py-2.5 backdrop-blur-sm sm:px-4">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto border-b border-[#e3e1da] bg-white/80 px-3 py-2 backdrop-blur-sm sm:px-4">
+        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badge.className}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.className}`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${badge.dotClass}`} />
             {badge.label}
           </span>
 
           {detected?.supported && (
-            <span className="inline-flex items-center gap-1 rounded-md border border-[#e3e1da] bg-[#faf9f5] px-2 py-0.5 text-[11px] font-medium text-[#4a4943]">
+            <span className="hidden shrink-0 items-center gap-1 rounded-md border border-[#e3e1da] bg-[#faf9f5] px-2 py-0.5 text-[11px] font-medium text-[#4a4943] @[520px]:inline-flex">
               <Globe className="h-3 w-3 text-[#7a7870]" />
               {detected.displayName}
             </span>
           )}
 
           {server?.port ? (
-            <span className="rounded-md border border-[#e3e1da] bg-white px-2 py-0.5 font-mono text-[11px] text-[#5c5b55]">
+            <span className="hidden shrink-0 rounded-md border border-[#e3e1da] bg-white px-2 py-0.5 font-mono text-[11px] text-[#5c5b55] @[440px]:inline-flex">
               127.0.0.1:{server.port}
             </span>
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {!isLive ? (
-            <button
-              type="button"
-              onClick={() => void handleStart()}
-              disabled={actionBusy !== null || !statusData?.canStart}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#111110] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#2a2a28] disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {actionBusy === "start" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Play className="h-3.5 w-3.5" />
-              )}
-              Start Preview
-            </button>
-          ) : (
+        <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+          {isLive ? (
             <>
               <button
                 type="button"
                 onClick={() => void handleRestart()}
                 disabled={actionBusy !== null}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#e3e1da] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#111110] transition-colors hover:bg-[#f3f2ed] disabled:opacity-50"
+                title="Restart preview server"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#e3e1da] bg-white px-2 py-1 text-[11.5px] font-medium text-[#111110] transition-colors hover:bg-[#f3f2ed] disabled:opacity-50"
               >
                 {actionBusy === "restart" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <RotateCcw className="h-3.5 w-3.5" />
                 )}
-                <span className="hidden sm:inline">Restart</span>
+                <span className="hidden @[380px]:inline">Restart</span>
               </button>
               <button
                 type="button"
                 onClick={() => void handleStop()}
                 disabled={actionBusy !== null}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#ecc8c5] bg-[#fbeceb] px-2.5 py-1.5 text-[12px] font-medium text-[#8f2d27] transition-colors hover:bg-[#f7dcd9] disabled:opacity-50"
+                title="Stop preview server"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#ecc8c5] bg-[#fbeceb] px-2 py-1 text-[11.5px] font-medium text-[#8f2d27] transition-colors hover:bg-[#f7dcd9] disabled:opacity-50"
               >
                 {actionBusy === "stop" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Square className="h-3.5 w-3.5" />
                 )}
-                <span className="hidden sm:inline">Stop</span>
+                <span className="hidden @[380px]:inline">Stop</span>
               </button>
             </>
-          )}
+          ) : null}
 
           {isRunning && server?.previewUrl ? (
             <>
@@ -332,7 +331,7 @@ export function PreviewPanel({
                 type="button"
                 onClick={() => setIframeReloadKey((k) => k + 1)}
                 title="Refresh preview"
-                className="inline-flex items-center justify-center rounded-lg border border-[#e3e1da] bg-white p-1.5 text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110]"
+                className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#e3e1da] bg-white p-1.5 text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110]"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
               </button>
@@ -341,25 +340,32 @@ export function PreviewPanel({
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Open preview in new tab"
-                className="inline-flex items-center gap-1 rounded-lg border border-[#e3e1da] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#4a4943] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110]"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#e3e1da] bg-white p-1.5 text-[11.5px] font-medium text-[#4a4943] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110] @[620px]:px-2 @[620px]:py-1"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Open</span>
+                <span className="hidden @[620px]:inline">Open</span>
               </a>
             </>
           ) : null}
 
           <button
             type="button"
-            onClick={() => setShowLogs((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
-              showLogs
-                ? "border-[#111110] bg-[#111110] text-white"
+            onClick={() => setViewMode((v) => (v === "logs" ? "preview" : "logs"))}
+            aria-pressed={viewMode === "logs"}
+            title={viewMode === "logs" ? "Back to preview" : "View server logs"}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1 text-[11.5px] font-medium transition-colors ${
+              viewMode === "logs"
+                ? "border-[#cfccc3] bg-[#eceae2] text-[#111110]"
                 : "border-[#e3e1da] bg-white text-[#5c5b55] hover:bg-[#f3f2ed] hover:text-[#111110]"
             }`}
           >
             <ScrollText className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Logs</span>
+            <span>Logs</span>
+            {logs.length > 0 && (
+              <span className="rounded-full bg-[#111110]/10 px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#111110]">
+                {logs.length}
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -374,107 +380,16 @@ export function PreviewPanel({
         </div>
       )}
 
-      {/* Main Preview Area + Optional Logs Drawer */}
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 sm:p-4">
-        <div className="relative flex min-h-[220px] flex-1 flex-col overflow-hidden rounded-xl border border-[#e3e1da] bg-white shadow-[0_1px_3px_rgba(17,17,16,0.04)]">
-          {!capabilities?.supported ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e3e1da] bg-[#faf9f5] text-[#5c5b55]">
-                <Lock className="h-5 w-5" />
-              </div>
-              <div className="max-w-md space-y-1">
-                <p className="text-[13px] font-semibold text-[#111110]">
-                  {projectSource === "GITHUB"
-                    ? "GitHub projects are read-only"
-                    : "Local execution bridge required"}
-                </p>
-                <p className="text-[12px] text-[#5c5b55]">
-                  {capabilities?.blockedReason ??
-                    "Live preview is not available for this project source."}
-                </p>
-              </div>
-            </div>
-          ) : isRunning && server?.previewUrl ? (
-            <iframe
-              key={`${server.previewUrl}-${iframeReloadKey}`}
-              src={server.previewUrl}
-              title="Live Application Preview"
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-              className="h-full w-full flex-1 border-0 bg-white"
-            />
-          ) : serverStatus === "starting" ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-              <Loader2 className="h-6 w-6 animate-spin text-[#294c9e]" />
-              <div className="space-y-1">
-                <p className="text-[13px] font-medium text-[#111110]">
-                  Starting {detected?.displayName ?? "development"} server...
-                </p>
-                <p className="text-[12px] text-[#5c5b55]">
-                  Waiting for HTTP readiness on{" "}
-                  <span className="font-mono">
-                    {server?.previewUrl ?? `127.0.0.1:${server?.port ?? ""}`}
-                  </span>
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#e3e1da] bg-[#faf9f5] text-[#5c5b55]">
-                <Globe className="h-5 w-5" />
-              </div>
-              <div className="max-w-md space-y-1.5">
-                <p className="text-[13px] font-semibold text-[#111110]">
-                  {isDepsMissing
-                    ? "Dependencies need to be installed"
-                    : !detected?.supported
-                      ? "No preview server detected"
-                      : "Preview server is stopped"}
-                </p>
-                <p className="text-[12px] leading-relaxed text-[#5c5b55]">
-                  {statusData?.startBlockedReason ??
-                    "Click Start Preview to launch the development server in an isolated temporary workspace."}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                {isDepsMissing && onOpenTerminal ? (
-                  <button
-                    type="button"
-                    onClick={onOpenTerminal}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#111110] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#2a2a28]"
-                  >
-                    <Terminal className="h-3.5 w-3.5" />
-                    Open Terminal to Install
-                  </button>
-                ) : statusData?.canStart ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleStart()}
-                    disabled={actionBusy !== null}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#111110] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#2a2a28] disabled:opacity-50"
-                  >
-                    <Play className="h-3.5 w-3.5" />
-                    Start Preview
-                  </button>
-                ) : null}
-              </div>
-              {capabilities?.isolationNotice && (
-                <p className="max-w-lg pt-2 text-[11px] leading-relaxed text-[#8b8980]">
-                  {capabilities.isolationNotice}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Live Logs Pane */}
-        {showLogs && (
-          <div className="flex h-44 shrink-0 flex-col overflow-hidden rounded-xl border border-[#e3e1da] bg-[#161614] text-[#eae8e1] sm:h-52">
-            <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5">
-              <div className="flex items-center gap-2 text-[11px] font-medium text-[#c9c6bc]">
-                <ScrollText className="h-3.5 w-3.5" />
+      {/* Full-Height Preview OR Full-Height Server Logs */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-4">
+        {viewMode === "logs" ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#2a2a26] bg-[#141412] text-[#eae8e1] shadow-[0_4px_16px_rgba(17,17,16,0.12)]">
+            <div className="flex shrink-0 items-center justify-between border-b border-white/[0.08] bg-[#1b1b18] px-3 py-2">
+              <div className="flex items-center gap-2 text-[11.5px] font-medium text-[#d4d1c8]">
+                <ScrollText className="h-3.5 w-3.5 text-[#9c998f]" />
                 <span>Server Logs</span>
                 {logs.length > 0 && (
-                  <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">
+                  <span className="rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#eae8e1]">
                     {logs.length}
                   </span>
                 )}
@@ -482,18 +397,19 @@ export function PreviewPanel({
               <button
                 type="button"
                 onClick={() => setLogs([])}
-                title="Clear visible logs"
-                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#a5a298] hover:bg-white/10 hover:text-white"
+                disabled={logs.length === 0}
+                title={logs.length === 0 ? "No logs to clear" : "Clear visible logs"}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-[#a5a298] transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[#a5a298]"
               >
                 <Eraser className="h-3 w-3" />
                 Clear
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-relaxed">
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5 font-mono text-[11.5px] leading-relaxed">
               {logs.length === 0 ? (
-                <p className="text-[#8b8980]">
-                  No preview server output yet. Start the preview server to stream stdout/stderr logs here.
-                </p>
+                <div className="flex h-full items-center justify-center text-center text-[#7d7a70]">
+                  <p>No output yet. Start the preview to stream stdout/stderr here.</p>
+                </div>
               ) : (
                 logs.map((entry) => (
                   <div
@@ -513,6 +429,122 @@ export function PreviewPanel({
               <div ref={logEndRef} />
             </div>
           </div>
+        ) : (
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-[#e3e1da] bg-white shadow-[0_1px_3px_rgba(17,17,16,0.04)]">
+          {!capabilities?.supported ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3.5 p-8 text-center">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#e3e1da] bg-[#faf9f5] text-[#5c5b55] shadow-[0_1px_2px_rgba(17,17,16,0.04)]">
+                <Lock className="h-5 w-5" />
+              </div>
+              <div className="max-w-sm space-y-1.5">
+                <p className="text-[14px] font-semibold tracking-[-0.01em] text-[#111110]">
+                  {projectSource === "GITHUB"
+                    ? "GitHub projects are read-only"
+                    : "Local execution bridge required"}
+                </p>
+                <p className="text-[12.5px] leading-relaxed text-[#6b6961]">
+                  {capabilities?.blockedReason ??
+                    "Live preview is not available for this project source."}
+                </p>
+              </div>
+            </div>
+          ) : isRunning && server?.previewUrl ? (
+            <iframe
+              key={`${server.previewUrl}-${iframeReloadKey}`}
+              src={server.previewUrl}
+              title="Live Application Preview"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              className="h-full w-full flex-1 border-0 bg-white"
+            />
+          ) : serverStatus === "starting" ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3.5 bg-[radial-gradient(#ebe8e0_1px,transparent_1px)] [background-size:20px_20px] p-8 text-center">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#c7d7fb] bg-[#eef3ff] text-[#294c9e] shadow-[0_2px_8px_rgba(41,76,158,0.10)]">
+                <Loader2 className="h-5 w-5 animate-spin" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-[14px] font-semibold tracking-[-0.01em] text-[#111110]">
+                  Starting {detected?.displayName ?? "development"} server...
+                </p>
+                <p className="text-[12.5px] text-[#6b6961]">
+                  Waiting for HTTP readiness on{" "}
+                  <span className="font-mono text-[#4a4943]">
+                    {server?.previewUrl ?? `127.0.0.1:${server?.port ?? ""}`}
+                  </span>
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex h-full flex-col justify-between bg-[radial-gradient(#ebe8e0_1px,transparent_1px)] [background-size:20px_20px]">
+              <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-10 text-center">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#e3e1da] bg-white text-[#4a4943] shadow-[0_2px_8px_rgba(17,17,16,0.05)]">
+                  <Globe className="h-5 w-5" />
+                </div>
+                <div className="max-w-sm space-y-1.5">
+                  <p className="text-[15px] font-semibold tracking-[-0.01em] text-[#111110]">
+                    {isDepsMissing
+                      ? "Dependencies need to be installed"
+                      : !detected?.supported
+                        ? "No preview server detected"
+                        : "Preview server is stopped"}
+                  </p>
+                  <p className="text-[13px] leading-relaxed text-[#6b6961]">
+                    {statusData?.startBlockedReason ??
+                      "Launch the dev server in an isolated temporary workspace to preview your app live."}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  {isDepsMissing && onOpenTerminal ? (
+                    <button
+                      type="button"
+                      onClick={onOpenTerminal}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#111110] px-4 py-2 text-[12.5px] font-medium text-white shadow-[0_1px_2px_rgba(17,17,16,0.14)] transition-colors hover:bg-[#2a2a28]"
+                    >
+                      <Terminal className="h-3.5 w-3.5" />
+                      Open Terminal to Install
+                    </button>
+                  ) : statusData?.canStart ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleStart()}
+                      disabled={actionBusy !== null}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#111110] px-4 py-2 text-[12.5px] font-medium text-white shadow-[0_1px_2px_rgba(17,17,16,0.14)] transition-colors hover:bg-[#2a2a28] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {actionBusy === "start" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5" />
+                      )}
+                      Start Preview
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              {capabilities?.isolationNotice && (
+                <div className="border-t border-[#efede6] bg-[#faf9f5]/90 px-4 py-2.5 text-center backdrop-blur-[2px]">
+                  <button
+                    type="button"
+                    onClick={() => setShowIsolationDetails((v) => !v)}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#7a7870] transition-colors hover:text-[#4a4943]"
+                  >
+                    <Info className="h-3 w-3 shrink-0" />
+                    <span>Loopback 127.0.0.1 · Ephemeral process isolation</span>
+                    {showIsolationDetails ? (
+                      <ChevronUp className="h-3 w-3 shrink-0" />
+                    ) : (
+                      <ChevronDown className="h-3 w-3 shrink-0" />
+                    )}
+                  </button>
+                  {showIsolationDetails && (
+                    <p className="mx-auto mt-1.5 max-w-lg text-[11px] leading-relaxed text-[#7a7870]">
+                      {capabilities.isolationNotice}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
         )}
       </div>
     </div>
