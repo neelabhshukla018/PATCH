@@ -367,13 +367,6 @@ export function CreateProjectDialog({
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2 rounded-full border border-[#e2dfd6] bg-white/85 px-3 py-1 shadow-[0_1px_2px_rgba(17,17,16,0.04)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#b7d638]" />
-                  <span className="font-mono text-[10.5px] font-medium tracking-[0.04em] text-[#4c4b45]">
-                    PATCH — New Project
-                  </span>
-                </div>
-
                 <div className="flex items-center gap-2">
                   <kbd className="hidden rounded-md border border-[#e0ddd4] bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#7c7a72] sm:inline-block">
                     Esc
