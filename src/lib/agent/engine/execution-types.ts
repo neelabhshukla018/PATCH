@@ -94,6 +94,7 @@ export type ExecutionEventType =
   | "verification.completed"
   | "recovery.started"
   | "recovery.completed"
+  | "recovery.escalated"
   | "approval.required"
   | "approval.resolved";
 

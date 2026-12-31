@@ -234,8 +234,9 @@ test("3. Existing successful mutations remain recorded in execution-engine.ts ac
   // Persists cumulativeChangesApplied on both completion and failure
   const persistMatches = engineSource.match(/changesApplied:\s*cumulativeChangesApplied/g) ?? [];
   assert.ok(persistMatches.length >= 6, `Expected >=6 cumulativeChangesApplied references, found ${persistMatches.length}`);
-  // Passes hasAnyChangesApplied to deriveExecutionOutcome
-  assert.ok(engineSource.includes("const hasAnyChangesApplied = current.tasks.some((t) => t.changesApplied);"));
+  // Passes hasAnyChangesApplied (including completed mutating tool calls) to deriveExecutionOutcome
+  assert.ok(engineSource.includes("current.tasks.some((t) => t.changesApplied)"));
+  assert.ok(engineSource.includes("hasCompletedMutatingToolCall"));
   assert.ok(engineSource.includes("hasAnyChangesApplied"));
 });
 

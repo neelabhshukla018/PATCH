@@ -844,10 +844,16 @@ export async function buildAndSaveFinalReport(
 
   for (const call of full.toolCalls) {
     const inp = (call.input ?? {}) as Record<string, unknown>;
-    const filePath = typeof inp.path === "string" ? inp.path : null;
+    const filePath =
+      typeof inp.path === "string"
+        ? inp.path
+        : typeof inp.newPath === "string"
+          ? inp.newPath
+          : null;
     if (call.status === "COMPLETED") {
       if (call.toolName === "create_file" && filePath) filesCreated.add(filePath);
       if (call.toolName === "edit_file" && filePath) filesModified.add(filePath);
+      if (call.toolName === "rename_file" && filePath) filesModified.add(filePath);
       if (call.toolName === "delete_file" && filePath) filesDeleted.add(filePath);
     }
     if (call.toolName === "run_command" || call.toolName === "run_verification") {
@@ -885,19 +891,32 @@ export async function buildAndSaveFinalReport(
   }
 
   const failedVerifications = full.verifications.filter((v) => v.status === "FAILED");
+  const hasCompletedMutatingTool = full.toolCalls.some(
+    (c) =>
+      c.status === "COMPLETED" &&
+      (c.toolName === "create_file" ||
+        c.toolName === "edit_file" ||
+        c.toolName === "rename_file" ||
+        c.toolName === "delete_file" ||
+        c.toolName === "create_directory")
+  );
   const hasAnyChanges =
     filesCreated.size > 0 ||
     filesModified.size > 0 ||
     filesDeleted.size > 0 ||
+    hasCompletedMutatingTool ||
     full.tasks.some((t) => t.changesApplied);
 
-  // Never report completed when a verification check actually failed.
+  // Never report completed when a verification check actually failed,
+  // and never report failed when file mutations were actually applied.
   const effectiveStatus: AgentExecutionStatus =
     finalStatus === "completed" && failedVerifications.length > 0
       ? hasAnyChanges
         ? "partially_completed"
         : "failed"
-      : finalStatus;
+      : finalStatus === "failed" && hasAnyChanges
+        ? "partially_completed"
+        : finalStatus;
 
   const taskIssues = full.tasks
     .filter((t) => t.status === "FAILED" || t.status === "BLOCKED")

@@ -423,6 +423,8 @@ export function formatActivityMessage(evt: ExecutionEventDTO): string {
       return `Fixing an issue (attempt ${String(p.recoveryAttempt ?? 1)})`;
     case "recovery.completed":
       return "Recovered and continuing";
+    case "recovery.escalated":
+      return `Recovery escalated for review${p.reason ? `: ${String(p.reason)}` : ""}`;
     case "approval.required": {
       const rawTool = typeof p.toolName === "string" ? p.toolName : "";
       const cmd = typeof p.command === "string" && p.command.trim() ? p.command.trim() : null;
@@ -514,4 +516,236 @@ export function resolveWorkflowEmptyState(
     description: "Ask PATCH Agent in Chat to analyze your project and draft a plan.",
     actionLabel: "Describe a Task",
   };
+}
+
+const ACTIVE_EXECUTION_STATUSES = new Set<AgentExecutionStatus>([
+  "running",
+  "recovering",
+]);
+
+const STARTED_EXECUTION_STATUSES = new Set<AgentExecutionStatus>([
+  "running",
+  "recovering",
+  "paused",
+  "completed",
+  "partially_completed",
+  "failed",
+  "cancelled",
+]);
+
+const TERMINAL_STATUS_SET = new Set<AgentExecutionStatus>([
+  "completed",
+  "partially_completed",
+  "failed",
+  "cancelled",
+]);
+
+export interface ExecutionTimingInput {
+  status: AgentExecutionStatus;
+  startedAt: string | null;
+  completedAt: string | null;
+  cancelledAt?: string | null;
+  pausedAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export function isExecutionActivelyRunning(
+  status: AgentExecutionStatus | null | undefined
+): boolean {
+  if (!status) return false;
+  return ACTIVE_EXECUTION_STATUSES.has(status);
+}
+
+/**
+ * Resolves the authoritative persisted start timestamp for an execution.
+ * Falls back to `createdAt` only when the execution has actually started moving
+ * so an already-started run never renders `Elapsed —`.
+ */
+export function resolveExecutionStartTimestamp(
+  exec: ExecutionTimingInput | null | undefined
+): string | null {
+  if (!exec) return null;
+  if (exec.startedAt) return exec.startedAt;
+  if (STARTED_EXECUTION_STATUSES.has(exec.status) && exec.createdAt) {
+    return exec.createdAt;
+  }
+  return null;
+}
+
+/**
+ * Resolves the authoritative end timestamp for terminal or paused executions
+ * so elapsed duration freezes accurately instead of ticking forever.
+ */
+export function resolveExecutionEndTimestamp(
+  exec: ExecutionTimingInput | null | undefined
+): string | null {
+  if (!exec) return null;
+  if (exec.completedAt) return exec.completedAt;
+  if (exec.cancelledAt) return exec.cancelledAt;
+  if (TERMINAL_STATUS_SET.has(exec.status) && exec.updatedAt) {
+    return exec.updatedAt;
+  }
+  if (exec.status === "paused" && exec.pausedAt) {
+    return exec.pausedAt;
+  }
+  return null;
+}
+
+/**
+ * Deterministically computes elapsed execution duration in milliseconds.
+ * Returns null only if the execution has not started yet or timestamp is invalid.
+ */
+export function computeExecutionElapsedMs(
+  exec: ExecutionTimingInput | null | undefined,
+  nowMs: number = Date.now()
+): number | null {
+  const startIso = resolveExecutionStartTimestamp(exec);
+  if (!startIso) return null;
+  const startMs = new Date(startIso).getTime();
+  if (!Number.isFinite(startMs)) return null;
+
+  const endIso = resolveExecutionEndTimestamp(exec);
+  const endMs = endIso ? new Date(endIso).getTime() : nowMs;
+  if (!Number.isFinite(endMs)) return null;
+
+  return Math.max(0, Math.floor(endMs - startMs));
+}
+
+/**
+ * Formats elapsed milliseconds as a concise human-readable duration.
+ */
+export function formatElapsedDuration(ms: number | null): string {
+  if (ms === null || !Number.isFinite(ms)) return "—";
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  if (totalSeconds < 60) return `${totalSeconds}s`;
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
+  return `${minutes}m ${seconds}s`;
+}
+
+/**
+ * Formats a persisted start timestamp for display.
+ */
+export function formatExecutionStartTime(iso: string | null): string | null {
+  if (!iso) return null;
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+    }).format(dt);
+  } catch {
+    return dt.toISOString();
+  }
+}
+
+/**
+ * Computes the real persisted recovery attempt count from tasks and events.
+ * Never fabricates recovery if no recovery event or task counter exists.
+ */
+export function computeRecoveryAttemptCount(input: {
+  tasks?: Array<{ recoveryAttempts?: number }>;
+  events?: Array<{ type: string }>;
+}): number {
+  const fromTasks = (input.tasks ?? []).reduce(
+    (sum, t) => sum + Math.max(0, t.recoveryAttempts ?? 0),
+    0
+  );
+  const fromEvents = (input.events ?? []).filter(
+    (e) => e.type === "recovery.started"
+  ).length;
+  return Math.max(fromTasks, fromEvents);
+}
+
+/**
+ * Returns the active or latest verification check summary so UI never reports
+ * completion while verification is still running.
+ */
+export function getVerificationPhaseSummary(input: {
+  verifications?: Array<{
+    checkType: string;
+    command: string;
+    status: AgentVerificationStatus;
+  }>;
+}): {
+  isRunning: boolean;
+  label: string;
+  status: AgentVerificationStatus | null;
+} {
+  const list = input.verifications ?? [];
+  if (list.length === 0) {
+    return { isRunning: false, label: "Not run", status: null };
+  }
+  const running = list.find((v) => v.status === "running");
+  if (running) {
+    return {
+      isRunning: true,
+      label: `Verifying ${running.command === "none" ? running.checkType : running.command}`,
+      status: "running",
+    };
+  }
+  const failed = list.find((v) => v.status === "failed");
+  if (failed) {
+    return {
+      isRunning: false,
+      label: `Failed: ${failed.command === "none" ? failed.checkType : failed.command}`,
+      status: "failed",
+    };
+  }
+  const passed = list.filter((v) => v.status === "passed");
+  if (passed.length === list.length) {
+    return {
+      isRunning: false,
+      label: `Passed (${passed.length}/${list.length})`,
+      status: "passed",
+    };
+  }
+  const last = list[list.length - 1];
+  return {
+    isRunning: false,
+    label: VERIFICATION_STATUS_META[last.status]?.label ?? last.status,
+    status: last.status,
+  };
+}
+
+/**
+ * Computes the effective display status so the UI never shows "completed"
+ * while a verification check is still actively running.
+ */
+export function getDisplayExecutionStatus(input: {
+  status: AgentExecutionStatus;
+  verifications?: Array<{ status: AgentVerificationStatus }>;
+}): AgentExecutionStatus {
+  const hasRunningVerification = (input.verifications ?? []).some(
+    (v) => v.status === "running"
+  );
+  if (input.status === "completed" && hasRunningVerification) {
+    return "running";
+  }
+  return input.status;
+}
+
+/**
+ * Deduplicates execution events by `seq` and keeps them in strictly ascending order
+ * so SSE reconnect/replay never duplicates progress rows.
+ */
+export function mergeUniqueExecutionEvents(
+  existing: ExecutionEventDTO[],
+  incoming: ExecutionEventDTO[]
+): ExecutionEventDTO[] {
+  const bySeq = new Map<number, ExecutionEventDTO>();
+  for (const evt of existing) {
+    bySeq.set(evt.seq, evt);
+  }
+  for (const evt of incoming) {
+    if (!bySeq.has(evt.seq)) {
+      bySeq.set(evt.seq, evt);
+    }
+  }
+  return Array.from(bySeq.values()).sort((a, b) => a.seq - b.seq);
 }

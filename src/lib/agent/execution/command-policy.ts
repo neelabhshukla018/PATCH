@@ -1,11 +1,8 @@
 import { validateRelativeProjectPath } from "@/lib/agent/tools/security/path-validator";
 import { isBlockedSensitivePath } from "@/lib/agent/tools/security/file-security";
 import {
-  DEFAULT_COMMAND_TIMEOUT_MS,
-  MAX_COMMAND_TIMEOUT_MS,
   MIN_COMMAND_TIMEOUT_MS,
-  getInstallTimeoutLimits,
-  isDependencyInstallCommand,
+  getCommandTimeoutLimits,
   type CommandPolicyDecision,
   type CommandRiskLevel,
   type ExecutionCommandSpec,
@@ -580,17 +577,10 @@ function classifyCommand(
 export function evaluateCommandPolicy(
   spec: ExecutionCommandSpec
 ): CommandPolicyDecision {
-  const isInstall = isDependencyInstallCommand(spec.command, spec.args ?? []);
-  const installLimits = isInstall ? getInstallTimeoutLimits() : null;
-  const defaultTimeout = installLimits
-    ? installLimits.defaultMs
-    : DEFAULT_COMMAND_TIMEOUT_MS;
-  const maxTimeout = installLimits
-    ? installLimits.maxMs
-    : MAX_COMMAND_TIMEOUT_MS;
+  const timeoutLimits = getCommandTimeoutLimits(spec.command, spec.args ?? []);
   const timeoutMs = Math.min(
-    Math.max(spec.timeoutMs ?? defaultTimeout, MIN_COMMAND_TIMEOUT_MS),
-    maxTimeout
+    Math.max(spec.timeoutMs ?? timeoutLimits.defaultMs, MIN_COMMAND_TIMEOUT_MS),
+    timeoutLimits.maxMs
   );
 
   const cwdCheck = validateExecutionWorkingDirectory(spec.workingDirectory);

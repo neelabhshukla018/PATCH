@@ -46,6 +46,21 @@ import type {
   PlanFileStatus,
 } from "@/lib/agent/types";
 import type { AgentTaskPlanSummaryDTO } from "@/lib/agent/planning/task-types";
+import type {
+  AgentExecutionDetailDTO,
+  AgentExecutionSummaryDTO,
+} from "@/lib/agent/engine/execution-types";
+import {
+  computeExecutionElapsedMs,
+  computeRecoveryAttemptCount,
+  formatElapsedDuration,
+  formatExecutionStartTime,
+  getDisplayExecutionStatus,
+  getExecutionStatusMeta,
+  getVerificationPhaseSummary,
+  isExecutionActivelyRunning,
+  resolveExecutionStartTimestamp,
+} from "@/lib/agent/engine/status-presentation";
 import type { FileTreeNode, ProjectDTO } from "@/lib/project-types";
 import type { AgentFileMutationEvent } from "@/lib/projects/explorer-sync";
 
@@ -436,6 +451,10 @@ export function AgentPanel({
   const [panelTab, setPanelTab] = useState<"chat" | "plans" | "run">("chat");
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [selectedExecutionId, setSelectedExecutionId] = useState<string | null>(null);
+  const [syncedExecution, setSyncedExecution] = useState<
+    AgentExecutionDetailDTO | AgentExecutionSummaryDTO | null
+  >(null);
+  const [execNowMs, setExecNowMs] = useState<number>(() => Date.now());
   const [workflowPlans, setWorkflowPlans] = useState<AgentTaskPlanSummaryDTO[]>([]);
   const [planRefreshToken, setPlanRefreshToken] = useState(0);
 
@@ -536,6 +555,20 @@ export function AgentPanel({
             setWorkflowPlans(plansData.plans);
           }
         }
+        const execRes = await fetch(
+          `/api/projects/${project.id}/agent/executions`,
+          { cache: "no-store" }
+        );
+        if (!cancelled && execRes.ok) {
+          const execData = (await execRes.json().catch(() => null)) as {
+            executions?: AgentExecutionSummaryDTO[];
+          } | null;
+          const latestExec = execData?.executions?.[0] ?? null;
+          if (!cancelled && latestExec) {
+            setSyncedExecution((prev) => prev ?? latestExec);
+            setSelectedExecutionId((prev) => prev ?? latestExec.id);
+          }
+        }
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -551,6 +584,17 @@ export function AgentPanel({
       cancelled = true;
     };
   }, [project.id]);
+
+  const syncedExecStatus = syncedExecution?.status ?? null;
+  useEffect(() => {
+    if (!isExecutionActivelyRunning(syncedExecStatus)) return;
+    const timer = setInterval(() => {
+      setExecNowMs(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [syncedExecStatus]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -1014,6 +1058,7 @@ export function AgentPanel({
           }}
           onExecutionStarted={(execution) => {
             setSelectedExecutionId(execution.id);
+            setSyncedExecution(execution);
             void loadWorkflowPlans();
             setPanelTab("run");
           }}
@@ -1033,13 +1078,75 @@ export function AgentPanel({
           }}
           onSwitchToChat={() => setPanelTab("chat")}
           onExecutionChange={(exec) => {
-            if (exec?.id) setSelectedExecutionId(exec.id);
+            if (exec?.id) {
+              setSelectedExecutionId(exec.id);
+              setSyncedExecution(exec);
+            }
           }}
           onFileMutated={onFileMutated}
           onExplorerRefreshNeeded={onExplorerRefreshNeeded}
         />
       ) : (
         <>
+          {/* Synchronized Execution Status Bar (matches Run tab state & elapsed time) */}
+          {syncedExecution && (() => {
+            const detailVerifications =
+              "verifications" in syncedExecution
+                ? syncedExecution.verifications
+                : undefined;
+            const detailTasks =
+              "tasks" in syncedExecution ? syncedExecution.tasks : undefined;
+            const detailEvents =
+              "events" in syncedExecution ? syncedExecution.events : undefined;
+            const displayStatus = getDisplayExecutionStatus({
+              status: syncedExecution.status,
+              verifications: detailVerifications,
+            });
+            const meta = getExecutionStatusMeta(displayStatus);
+            const startIso = resolveExecutionStartTimestamp(syncedExecution);
+            const startLabel = formatExecutionStartTime(startIso);
+            const elapsedLabel = formatElapsedDuration(
+              computeExecutionElapsedMs(syncedExecution, execNowMs)
+            );
+            const recoveryCount = computeRecoveryAttemptCount({
+              tasks: detailTasks,
+              events: detailEvents,
+            });
+            const verificationPhase = detailVerifications
+              ? getVerificationPhaseSummary({ verifications: detailVerifications })
+              : null;
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedExecutionId(syncedExecution.id);
+                  setPanelTab("run");
+                }}
+                className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-[#f0eee8] bg-[#faf9f6] px-3.5 py-2 text-left text-[11.5px] transition-colors hover:bg-[#f3f2ed]"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium ${meta.className}`}
+                  >
+                    {meta.label}
+                  </span>
+                  <span className="truncate font-medium text-[#111110]">
+                    {syncedExecution.title}
+                  </span>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-x-2 text-[11px] text-[#6d6b63]">
+                  {startLabel && <span>Started {startLabel}</span>}
+                  <span className="font-mono tabular-nums">
+                    Elapsed {elapsedLabel}
+                  </span>
+                  {verificationPhase?.status != null && (
+                    <span>· {verificationPhase.label}</span>
+                  )}
+                  {recoveryCount > 0 && <span>· Recovery {recoveryCount}</span>}
+                </div>
+              </button>
+            );
+          })()}
 
           {/* History drawer */}
           {showHistory && (

@@ -30,11 +30,20 @@ import type {
   ExecutionEventDTO,
 } from "@/lib/agent/engine/execution-types";
 import {
+  computeExecutionElapsedMs,
   computeProgressDisplayCounts,
+  computeRecoveryAttemptCount,
   formatActivityMessage,
+  formatElapsedDuration,
   formatExecutionHistoryLabel,
+  formatExecutionStartTime,
+  getDisplayExecutionStatus,
   getExecutionStatusMeta,
   getTaskStatusMeta,
+  getVerificationPhaseSummary,
+  isExecutionActivelyRunning,
+  mergeUniqueExecutionEvents,
+  resolveExecutionStartTimestamp,
   resolveWorkflowEmptyState,
   VERIFICATION_STATUS_META,
   type StatusPresentation,
@@ -93,16 +102,6 @@ function StatusIcon({
   }
 }
 
-function formatDuration(startedAt: string | null, completedAt: string | null) {
-  if (!startedAt) return "—";
-  const start = new Date(startedAt).getTime();
-  const end = completedAt ? new Date(completedAt).getTime() : Date.now();
-  const secs = Math.max(0, Math.floor((end - start) / 1000));
-  if (secs < 60) return `${secs}s`;
-  const mins = Math.floor(secs / 60);
-  return `${mins}m ${secs % 60}s`;
-}
-
 export function ExecutionEnginePanel({
   projectId,
   projectName,
@@ -138,6 +137,7 @@ export function ExecutionEnginePanel({
     new Set()
   );
   const [streamConnected, setStreamConnected] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [fetchedPlans, setFetchedPlans] = useState<AgentTaskPlanSummaryDTO[]>([]);
   const localPlans = plans.length > 0 ? plans : fetchedPlans;
 
@@ -251,7 +251,7 @@ export function ExecutionEnginePanel({
               c.status === "completed" &&
               AGENT_FILE_MUTATION_TOOLS.has(c.toolName)
           );
-        setEvents(loaded.events);
+        setEvents((prev) => mergeUniqueExecutionEvents(prev, loaded.events));
       } catch (err) {
         setError("Unable to load execution details.");
         setErrorDetails(err instanceof Error ? err.message : "Network error");
@@ -342,7 +342,7 @@ export function ExecutionEnginePanel({
               c.status === "completed" &&
               AGENT_FILE_MUTATION_TOOLS.has(c.toolName)
           );
-        setEvents(loaded.events);
+        setEvents((prev) => mergeUniqueExecutionEvents(prev, loaded.events));
       })
       .catch((err) => {
         if (!active) return;
@@ -358,6 +358,17 @@ export function ExecutionEnginePanel({
   }, [projectId, selectedId, onExecutionChange]);
 
   const detailStatus = detail?.status ?? null;
+
+  // Single live elapsed-time ticker — runs ONLY while execution is active.
+  useEffect(() => {
+    if (!isExecutionActivelyRunning(detailStatus)) return;
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [detailStatus]);
 
   // Live SSE subscription with reconnect & deduplication by sequence number
   useEffect(() => {
@@ -383,7 +394,7 @@ export function ExecutionEnginePanel({
         if (seenSeqsRef.current.has(evt.seq)) return;
         seenSeqsRef.current.add(evt.seq);
         if (evt.seq > lastSeqRef.current) lastSeqRef.current = evt.seq;
-        setEvents((prev) => [...prev, evt]);
+        setEvents((prev) => mergeUniqueExecutionEvents(prev, [evt]));
 
         if (
           evt.type === "tool.completed" &&
@@ -810,7 +821,23 @@ export function ExecutionEnginePanel({
           <>
             {/* Status & Progress Overview */}
             {(() => {
-              const meta = getExecutionStatusMeta(detail.status);
+              const displayStatus = getDisplayExecutionStatus({
+                status: detail.status,
+                verifications: detail.verifications,
+              });
+              const meta = getExecutionStatusMeta(displayStatus);
+              const startIso = resolveExecutionStartTimestamp(detail);
+              const startTimeLabel = formatExecutionStartTime(startIso);
+              const elapsedLabel = formatElapsedDuration(
+                computeExecutionElapsedMs(detail, nowMs)
+              );
+              const recoveryCount = computeRecoveryAttemptCount({
+                tasks: detail.tasks,
+                events,
+              });
+              const verificationPhase = getVerificationPhaseSummary({
+                verifications: detail.verifications,
+              });
               return (
                 <div className="rounded-2xl border border-[#e5e2d9] bg-white p-4 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -835,9 +862,18 @@ export function ExecutionEnginePanel({
                       <p className="mt-1 text-[13.5px] text-[#5c5b55]">
                         {meta.description}
                       </p>
-                      <p className="mt-1 text-[12px] text-[#6d6b63]">
-                        {projectName} · Elapsed{" "}
-                        {formatDuration(detail.startedAt, detail.completedAt)}
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[#6d6b63]">
+                        <span>{projectName}</span>
+                        {startTimeLabel && <span>· Started {startTimeLabel}</span>}
+                        <span className="font-mono tabular-nums">
+                          · Elapsed {elapsedLabel}
+                        </span>
+                        {verificationPhase.status !== null && (
+                          <span>· Check: {verificationPhase.label}</span>
+                        )}
+                        {recoveryCount > 0 && (
+                          <span>· Recovery: {recoveryCount}</span>
+                        )}
                       </p>
                     </div>
                   </div>

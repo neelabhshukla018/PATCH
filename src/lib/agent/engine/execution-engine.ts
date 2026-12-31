@@ -198,7 +198,14 @@ async function runExecutionLoop(params: {
       );
 
       if (nextBatch.length === 0) {
-        const hasAnyChangesApplied = current.tasks.some((t) => t.changesApplied);
+        const hasCompletedMutatingToolCall = current.toolCalls.some(
+          (c) =>
+            c.status === "completed" &&
+            (MUTATING_TOOL_NAMES as readonly string[]).includes(c.toolName)
+        );
+        const hasAnyChangesApplied =
+          current.tasks.some((t) => t.changesApplied) ||
+          hasCompletedMutatingToolCall;
         const outcome = deriveExecutionOutcome(
           current.tasks.map((t) => t.status),
           false,
@@ -208,15 +215,15 @@ async function runExecutionLoop(params: {
         await emitExecutionEvent({
           executionId,
           type:
-            outcome === "completed"
+            report.status === "completed"
               ? "execution.completed"
-              : outcome === "partially_completed"
+              : report.status === "partially_completed"
                 ? "execution.partially_completed"
                 : "execution.failed",
           payload: {
-            status: outcome,
+            status: report.status,
             verifiedFacts: report.verifiedFacts,
-            hasChangesApplied: hasAnyChangesApplied,
+            hasChangesApplied: report.verifiedFacts.changesApplied,
           },
         });
         return;
@@ -315,7 +322,7 @@ async function loadCompletedMutationsForTask(
   return records;
 }
 
-async function runTaskWithVerificationAndRecovery(params: {
+export async function runTaskWithVerificationAndRecovery(params: {
   userId: string;
   projectId: string;
   execution: AgentExecutionDetailDTO;
@@ -329,6 +336,15 @@ async function runTaskWithVerificationAndRecovery(params: {
   let attempt = task.attemptCount;
   let recoveryAttempts = task.recoveryAttempts;
   let cumulativeChangesApplied = Boolean(task.changesApplied);
+  if (!cumulativeChangesApplied) {
+    const existingMutations = await loadCompletedMutationsForTask(
+      execution.id,
+      task.id
+    );
+    if (existingMutations.length > 0) {
+      cumulativeChangesApplied = true;
+    }
+  }
   let recoveryContext: string | undefined;
   let approvedToolCallId = params.approvedToolCallId;
   const previousFailureSignatures: string[] = [];
@@ -499,6 +515,20 @@ async function runTaskWithVerificationAndRecovery(params: {
         }
       });
 
+      if (recoveryAttempts > 0) {
+        await emitExecutionEvent({
+          executionId: execution.id,
+          taskId: task.id,
+          type: "recovery.completed",
+          payload: {
+            taskKey: task.taskKey,
+            recoveryAttempt: recoveryAttempts,
+            changesApplied: cumulativeChangesApplied,
+            verificationStatus,
+          },
+        });
+      }
+
       await emitExecutionEvent({
         executionId: execution.id,
         taskId: task.id,
@@ -508,6 +538,7 @@ async function runTaskWithVerificationAndRecovery(params: {
           title: task.title,
           changesApplied: cumulativeChangesApplied,
           verificationStatus,
+          recoveryAttempts,
           summary: taskResult.summary,
         },
       });
@@ -528,12 +559,22 @@ async function runTaskWithVerificationAndRecovery(params: {
       ? `Verification failed after applying changes.`
       : taskResult.errorMessage || "Task failed.";
 
+    const actualModifiedPaths = completedMutations
+      .map((m) => m.filePath)
+      .filter((p): p is string => Boolean(p));
+
     const diagnosis = diagnoseExecutionErrors({
       errorMessage,
       stdout: verificationFailureStdout || undefined,
       stderr: verificationFailureOutput || undefined,
-      recentlyModifiedFiles: task.relevantFilePaths,
+      recentlyModifiedFiles:
+        actualModifiedPaths.length > 0
+          ? actualModifiedPaths
+          : task.relevantFilePaths,
       previousFailureSignatures,
+      operationType: verificationFailed
+        ? "verification"
+        : completedMutations[completedMutations.length - 1]?.toolName ?? "task_execution",
     });
 
     const failureKind = classifyRecoveryFailureKind({
@@ -637,6 +678,23 @@ async function runTaskWithVerificationAndRecovery(params: {
       }
     });
 
+    if (diagnosis.shouldEscalate) {
+      await emitExecutionEvent({
+        executionId: execution.id,
+        taskId: task.id,
+        type: "recovery.escalated",
+        payload: {
+          taskKey: task.taskKey,
+          reason: diagnosis.escalationReason ?? "Manual review required.",
+          diagnosisCategory: diagnosis.primaryCategory,
+          diagnosisSummary: diagnosis.summary,
+          affectedFiles: diagnosis.affectedFiles,
+          changesApplied: cumulativeChangesApplied,
+          recoveryAttempts,
+        },
+      });
+    }
+
     await emitExecutionEvent({
       executionId: execution.id,
       taskId: task.id,
@@ -647,8 +705,12 @@ async function runTaskWithVerificationAndRecovery(params: {
         errorMessage,
         changesApplied: cumulativeChangesApplied,
         verificationStatus,
+        recoveryAttempts,
         failureKind,
-        recoveryReason: decision.reason,
+        recoveryEscalated: diagnosis.shouldEscalate,
+        recoveryReason: diagnosis.shouldEscalate
+          ? `Recovery escalated: ${diagnosis.escalationReason ?? "Manual review required."}`
+          : decision.reason,
       },
     });
     return;

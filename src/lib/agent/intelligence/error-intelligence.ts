@@ -35,18 +35,83 @@ export interface RootCauseDiagnosis {
 }
 
 const SENSITIVE_PATH_PATTERN =
-  /(^|\/)(auth|authentication|oauth|session|security|rbac|permissions?|middleware|proxy|prisma\/schema|migrations?|\.env)/i;
+  /(^|\/)(auth|authentication|authorization|oauth|jwt|crypto|cryptography|secrets?|security|rbac|permissions?|middleware|proxy|prisma\/schema|migrations?|\.env)/i;
+
+const TEST_FILE_PATH_PATTERN =
+  /(^|\/)(tests?|__tests__|specs?|__specs__)\/|\.(test|spec)\.[cm]?[jt]sx?$/i;
+
+const SENSITIVE_MESSAGE_PATTERN =
+  /(unauthorized|forbidden|csrf|jwt|session token|sql injection|permission denied)/i;
+
+export function isTestFilePath(file: string | null | undefined): boolean {
+  if (!file) return false;
+  return TEST_FILE_PATH_PATTERN.test(file.replace(/\\/g, "/"));
+}
+
+export function isSensitiveImplementationPath(file: string | null | undefined): boolean {
+  if (!file) return false;
+  const normalized = file.replace(/\\/g, "/");
+  // Test files (e.g. tests/jwt.test.mjs) are not auth/crypto implementation files.
+  if (isTestFilePath(normalized)) return false;
+  return SENSITIVE_PATH_PATTERN.test(normalized);
+}
 
 function normalizeSignature(category: string, file: string | null, code: string | null, msg: string): string {
   const shortMsg = msg.replace(/\d+/g, "#").replace(/\s+/g, " ").trim().slice(0, 80);
   return `${category}:${file ?? "global"}:${code ?? "none"}:${shortMsg}`;
 }
 
-function isSensitive(file: string | null, msg: string): boolean {
-  if (file && SENSITIVE_PATH_PATTERN.test(file)) return true;
-  if (/(unauthorized|forbidden|csrf|jwt|session token|sql injection|permission denied)/i.test(msg)) {
+function isSensitive(
+  file: string | null,
+  msg: string,
+  category: ErrorCategory,
+  code: string | null,
+  context?: {
+    modifiedFiles?: string[];
+    operationType?: string;
+    toolArgs?: Record<string, unknown>;
+  }
+): boolean {
+  // 1. Direct failure inside an actual auth, authorization, crypto, secret, middleware, or schema file.
+  if (isSensitiveImplementationPath(file)) {
     return true;
   }
+
+  // 2. Mutation/operation targeting a sensitive implementation file or secret path.
+  const targetPathArg =
+    typeof context?.toolArgs?.path === "string"
+      ? context.toolArgs.path
+      : typeof context?.toolArgs?.newPath === "string"
+        ? context.toolArgs.newPath
+        : typeof context?.toolArgs?.oldPath === "string"
+          ? context.toolArgs.oldPath
+          : null;
+  if (targetPathArg && isSensitiveImplementationPath(targetPathArg)) {
+    return true;
+  }
+
+  // 3. A test-only assertion failure in a test file (e.g. tests/jwt.test.mjs:58)
+  //    is a test verification failure, NOT a security implementation failure,
+  //    as long as the change scope did not modify sensitive implementation files.
+  const isTestAssertionInTestFile =
+    category === "test" &&
+    isTestFilePath(file) &&
+    (code === "ERR_ASSERTION" || code === "TEST_FAILED" || !code);
+
+  if (isTestAssertionInTestFile) {
+    return false;
+  }
+
+  // 4. Conservative fallback for unstructured non-test failures without a clear test file.
+  if (!file && category !== "test" && SENSITIVE_MESSAGE_PATTERN.test(msg)) {
+    return true;
+  }
+
+  // 5. Non-test failures inside non-test files with explicit security/permission messages.
+  if (file && !isTestFilePath(file) && SENSITIVE_MESSAGE_PATTERN.test(msg)) {
+    return true;
+  }
+
   return false;
 }
 
@@ -61,6 +126,8 @@ export function diagnoseExecutionErrors(input: {
   stderr?: string;
   recentlyModifiedFiles?: string[];
   previousFailureSignatures?: string[];
+  operationType?: string;
+  toolArgs?: Record<string, unknown>;
 }): RootCauseDiagnosis {
   const combined = [input.stderr ?? "", input.stdout ?? "", input.errorMessage]
     .filter(Boolean)
@@ -80,7 +147,17 @@ export function diagnoseExecutionErrors(input: {
     const full: DiagnosedError = {
       ...err,
       signature,
-      affectsSensitiveArea: isSensitive(err.file, err.message),
+      affectsSensitiveArea: isSensitive(
+        err.file,
+        err.message,
+        err.category,
+        err.code,
+        {
+          modifiedFiles: input.recentlyModifiedFiles,
+          operationType: input.operationType,
+          toolArgs: input.toolArgs,
+        }
+      ),
     };
     errors.push(full);
     return full;
@@ -188,7 +265,17 @@ export function diagnoseExecutionErrors(input: {
           existing.file = loc.file;
           existing.line = loc.line;
           existing.column = loc.column;
-          existing.affectsSensitiveArea = isSensitive(existing.file, existing.message);
+          existing.affectsSensitiveArea = isSensitive(
+            existing.file,
+            existing.message,
+            existing.category,
+            existing.code,
+            {
+              modifiedFiles: input.recentlyModifiedFiles,
+              operationType: input.operationType,
+              toolArgs: input.toolArgs,
+            }
+          );
           existing.signature = normalizeSignature(
             existing.category,
             existing.file,
@@ -482,7 +569,22 @@ export function diagnoseExecutionErrors(input: {
   let shouldEscalate = false;
   let escalationReason: string | null = null;
 
-  if (errors.some((e) => e.affectsSensitiveArea)) {
+  const sensitiveModifiedFiles = (input.recentlyModifiedFiles ?? []).filter((f) =>
+    isSensitiveImplementationPath(f)
+  );
+  const sensitiveArgPath =
+    typeof input.toolArgs?.path === "string" &&
+    isSensitiveImplementationPath(input.toolArgs.path)
+      ? input.toolArgs.path
+      : null;
+
+  if (sensitiveModifiedFiles.length > 0) {
+    shouldEscalate = true;
+    escalationReason = `Change scope modifies security-sensitive implementation file(s): ${sensitiveModifiedFiles.slice(0, 5).join(", ")}.`;
+  } else if (sensitiveArgPath) {
+    shouldEscalate = true;
+    escalationReason = `Operation targets security-sensitive file: ${sensitiveArgPath}.`;
+  } else if (errors.some((e) => e.affectsSensitiveArea)) {
     shouldEscalate = true;
     escalationReason =
       "Failure affects authentication, authorization, security, middleware, or database schema files.";

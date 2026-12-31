@@ -5,6 +5,7 @@ import {
   createValidatedExecution,
   executePreparedCommandStream,
 } from "@/lib/agent/execution/execution-service";
+import { getCommandTimeoutLimits } from "@/lib/agent/execution/execution-types";
 import { emitExecutionEvent } from "@/lib/agent/engine/execution-events";
 import { truncateAndScrubOutput } from "@/lib/agent/engine/execution-logger";
 import { toVerificationDTO } from "@/lib/agent/engine/execution-mappers";
@@ -150,8 +151,38 @@ async function inspectProjectVerificationMetadata(projectId: string) {
 }
 
 /**
+ * Global sequential lock for heavy verification commands (tsc, lint, tests, build)
+ * so concurrent tasks/runs do not saturate CPU and trigger false timeouts.
+ */
+const verificationQueueState =
+  (globalThis as unknown as { __patchVerificationTail?: Promise<void> });
+
+async function withVerificationSlot<T>(
+  signal: AbortSignal | undefined,
+  fn: () => Promise<T>
+): Promise<T> {
+  const prev = verificationQueueState.__patchVerificationTail ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  verificationQueueState.__patchVerificationTail = prev.then(() => current, () => current);
+
+  try {
+    await prev;
+    if (signal?.aborted) {
+      throw new Error("Verification cancelled while queued.");
+    }
+    return await fn();
+  } finally {
+    release();
+  }
+}
+
+/**
  * Runs applicable verification checks via Stage 6 Secure Terminal.
  * Never reports a check as passed unless it actually ran and exited with code 0.
+ * Heavy quality checks run sequentially inside a shared slot to prevent CPU contention.
  */
 export async function runTaskVerification(input: {
   userId: string;
@@ -240,69 +271,118 @@ export async function runTaskVerification(input: {
       },
     });
 
+    const timeoutLimits = getCommandTimeoutLimits(check.command, check.args);
+    const timeoutMs = timeoutLimits.defaultMs;
+
     try {
-      const prepared = await createValidatedExecution({
-        userId: input.userId,
-        projectId: input.projectId,
-        command: check.command,
-        args: check.args,
-      });
-
-      // Safe: mutating verification checks only reached here if planApproved === true
-      if (prepared.execution.requiresApproval && input.planApproved) {
-        await prisma.commandExecution.update({
-          where: { id: prepared.execution.id },
-          data: {
-            approvedAt: new Date(),
-            approvedByUserId: input.userId,
-          },
+      const outcome = await withVerificationSlot(input.signal, async () => {
+        const prepared = await createValidatedExecution({
+          userId: input.userId,
+          projectId: input.projectId,
+          command: check.command,
+          args: check.args,
+          timeoutMs,
         });
-      }
 
-      const stream = executePreparedCommandStream({
-        userId: input.userId,
-        projectId: input.projectId,
-        executionId: prepared.execution.id,
-        signal: input.signal,
+        // Safe: mutating verification checks only reached here if planApproved === true
+        if (prepared.execution.requiresApproval && input.planApproved) {
+          await prisma.commandExecution.update({
+            where: { id: prepared.execution.id },
+            data: {
+              approvedAt: new Date(),
+              approvedByUserId: input.userId,
+            },
+          });
+        }
+
+        const stream = executePreparedCommandStream({
+          userId: input.userId,
+          projectId: input.projectId,
+          executionId: prepared.execution.id,
+          signal: input.signal,
+        });
+
+        let exitCode: number | null = null;
+        let stdout = "";
+        let stderr = "";
+        let execStatus = "failed";
+        let errorMessage: string | null = null;
+        let errorCode: string | null = null;
+
+        for await (const evt of stream) {
+          if (evt.type === "done") {
+            exitCode = evt.execution.exitCode;
+            stdout = evt.execution.stdout;
+            stderr = evt.execution.stderr;
+            execStatus = evt.execution.status;
+            errorMessage = evt.execution.errorMessage;
+            errorCode = evt.execution.errorCode;
+          }
+        }
+
+        return {
+          commandExecutionId: prepared.execution.id,
+          exitCode,
+          stdout,
+          stderr,
+          execStatus,
+          errorMessage,
+          errorCode,
+        };
       });
 
-      let exitCode: number | null = null;
-      let stdout = "";
-      let stderr = "";
-      let execStatus = "failed";
-      let errorMessage: string | null = null;
+      const {
+        commandExecutionId,
+        exitCode,
+        stdout,
+        stderr,
+        execStatus,
+        errorMessage,
+        errorCode,
+      } = outcome;
 
-      for await (const evt of stream) {
-        if (evt.type === "done") {
-          exitCode = evt.execution.exitCode;
-          stdout = evt.execution.stdout;
-          stderr = evt.execution.stderr;
-          execStatus = evt.execution.status;
-          errorMessage = evt.execution.errorMessage;
-        }
-      }
-
+      const timedOut = execStatus === "timed_out" || errorCode === "TIMEOUT";
+      const cancelled = execStatus === "cancelled" || errorCode === "CANCELLED";
       const passed = execStatus === "completed" && exitCode === 0;
+      const terminationReason = timedOut
+        ? "timeout"
+        : cancelled
+          ? "cancelled"
+          : passed
+            ? "completed"
+            : "exit_code";
       const durationMs = Date.now() - startedAt.getTime();
       const safeOut = truncateAndScrubOutput(stdout, 16_000).value;
       const safeErr = truncateAndScrubOutput(stderr, 16_000).value;
 
       if (passed) anyPassed = true;
-      else anyFailed = true;
+      else if (!cancelled) anyFailed = true;
+
+      const summary = passed
+        ? `${check.checkType} passed (exit 0) in ${durationMs}ms.`
+        : timedOut
+          ? `${check.checkType} timed out after ${durationMs}ms (limit: ${Math.round(timeoutMs / 1000)}s).`
+          : cancelled
+            ? `${check.checkType} was cancelled after ${durationMs}ms.`
+            : `${check.checkType} failed (exit ${exitCode ?? "unknown"}) in ${durationMs}ms.`;
 
       const updated = await prisma.agentVerification.update({
         where: { id: record.id },
         data: {
-          commandExecutionId: prepared.execution.id,
-          status: passed ? "PASSED" : "FAILED",
+          commandExecutionId,
+          status: passed ? "PASSED" : cancelled ? "SKIPPED" : "FAILED",
           exitCode,
           stdout: safeOut,
           stderr: safeErr,
           durationMs,
-          summary: passed
-            ? `${check.checkType} passed (exit 0) in ${durationMs}ms.`
-            : `${check.checkType} failed (exit ${exitCode ?? "unknown"}).`,
-          errorMessage: passed ? null : errorMessage ?? (safeErr || "Check failed."),
+          summary,
+          errorMessage: passed
+            ? null
+            : timedOut
+              ? errorMessage ?? summary
+              : cancelled
+                ? "Verification was cancelled."
+                : errorMessage ?? (safeErr || "Check failed."),
           completedAt: new Date(),
         },
       });
@@ -321,6 +401,8 @@ export async function runTaskVerification(input: {
           status: dto.status,
           exitCode: dto.exitCode,
           durationMs: dto.durationMs,
+          terminationReason,
+          timeoutMs,
         },
       });
     } catch (err) {

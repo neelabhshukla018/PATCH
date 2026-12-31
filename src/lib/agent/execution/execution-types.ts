@@ -3,9 +3,121 @@ import type { ProjectSource } from "@/lib/projects/types";
 export const DEFAULT_COMMAND_TIMEOUT_MS = 30_000; // 30s (generic commands)
 export const MIN_COMMAND_TIMEOUT_MS = 1_000; // 1s
 export const MAX_COMMAND_TIMEOUT_MS = 120_000; // 2m (generic commands)
+export const DEFAULT_TYPECHECK_TIMEOUT_MS = 90_000; // 90s (tsc --noEmit)
+export const MAX_TYPECHECK_TIMEOUT_MS = 180_000; // 3m
+export const DEFAULT_TEST_TIMEOUT_MS = 90_000; // 90s (test suites)
+export const MAX_TEST_TIMEOUT_MS = 300_000; // 5m
+export const DEFAULT_LINT_TIMEOUT_MS = 60_000; // 60s (eslint)
+export const MAX_LINT_TIMEOUT_MS = 180_000; // 3m
+export const DEFAULT_BUILD_TIMEOUT_MS = 180_000; // 3m (production builds)
+export const MAX_BUILD_TIMEOUT_MS = 420_000; // 7m
 export const DEFAULT_INSTALL_TIMEOUT_MS = 600_000; // 10m (dependency installation)
 export const MAX_INSTALL_TIMEOUT_MS = 1_800_000; // 30m safe operational ceiling
 export const MAX_OUTPUT_BYTES = 128 * 1024; // 128 KB per stream (stdout/stderr)
+
+export type CommandTimeoutCategory =
+  | "install"
+  | "typecheck"
+  | "test"
+  | "lint"
+  | "build"
+  | "generic";
+
+export function classifyCommandTimeoutCategory(
+  command: string,
+  args: readonly string[] = []
+): CommandTimeoutCategory {
+  if (isDependencyInstallCommand(command, args)) return "install";
+
+  const cmd = command.trim().toLowerCase();
+  const a0 = (args[0] ?? "").trim().toLowerCase();
+  const a1 = (args[1] ?? "").trim().toLowerCase();
+
+  if (cmd === "tsc" || (cmd === "npx" && a0 === "tsc")) {
+    return "typecheck";
+  }
+  if ((cmd === "npm" || cmd === "pnpm" || cmd === "yarn") && (a0 === "run" || a0 === "run-script")) {
+    if (a1 === "typecheck" || a1 === "type-check" || a1 === "tsc") return "typecheck";
+    if (a1 === "lint" || a1 === "lint:check") return "lint";
+    if (a1 === "test" || a1.startsWith("test:")) return "test";
+    if (a1 === "build" || a1.startsWith("build:")) return "build";
+  }
+  if ((cmd === "npm" || cmd === "pnpm" || cmd === "yarn") && (a0 === "test" || a0 === "t")) {
+    return "test";
+  }
+  if (
+    cmd === "pytest" ||
+    ((cmd === "python" || cmd === "python3") && a0 === "-m" && (a1 === "pytest" || a1 === "unittest")) ||
+    (cmd === "npx" && (a0 === "vitest" || a0 === "jest"))
+  ) {
+    return "test";
+  }
+  if (cmd === "eslint" || (cmd === "npx" && a0 === "eslint")) {
+    return "lint";
+  }
+  return "generic";
+}
+
+function clampTimeout(rawEnv: string | undefined, fallback: number, ceiling: number): number {
+  const parsed = parsePositiveIntEnv(rawEnv);
+  return Math.min(Math.max(parsed ?? fallback, MIN_COMMAND_TIMEOUT_MS), ceiling);
+}
+
+/**
+ * Returns command-specific default and maximum timeouts, safely clamped to
+ * operational upper bounds (no unlimited commands).
+ */
+export function getCommandTimeoutLimits(
+  command: string,
+  args: readonly string[] = [],
+  env: Record<string, string | undefined> = process.env
+): { category: CommandTimeoutCategory; defaultMs: number; maxMs: number } {
+  const category = classifyCommandTimeoutCategory(command, args);
+  switch (category) {
+    case "install": {
+      const limits = getInstallTimeoutLimits(env);
+      return { category, ...limits };
+    }
+    case "typecheck": {
+      const maxMs = MAX_TYPECHECK_TIMEOUT_MS;
+      return {
+        category,
+        defaultMs: clampTimeout(env.PATCH_TYPECHECK_TIMEOUT_MS, DEFAULT_TYPECHECK_TIMEOUT_MS, maxMs),
+        maxMs,
+      };
+    }
+    case "test": {
+      const maxMs = MAX_TEST_TIMEOUT_MS;
+      return {
+        category,
+        defaultMs: clampTimeout(env.PATCH_TEST_TIMEOUT_MS, DEFAULT_TEST_TIMEOUT_MS, maxMs),
+        maxMs,
+      };
+    }
+    case "lint": {
+      const maxMs = MAX_LINT_TIMEOUT_MS;
+      return {
+        category,
+        defaultMs: clampTimeout(env.PATCH_LINT_TIMEOUT_MS, DEFAULT_LINT_TIMEOUT_MS, maxMs),
+        maxMs,
+      };
+    }
+    case "build": {
+      const maxMs = MAX_BUILD_TIMEOUT_MS;
+      return {
+        category,
+        defaultMs: clampTimeout(env.PATCH_BUILD_TIMEOUT_MS, DEFAULT_BUILD_TIMEOUT_MS, maxMs),
+        maxMs,
+      };
+    }
+    default:
+      return {
+        category: "generic",
+        defaultMs: DEFAULT_COMMAND_TIMEOUT_MS,
+        maxMs: MAX_COMMAND_TIMEOUT_MS,
+      };
+  }
+}
 
 export function isNodeDependencyInstallCommand(
   command: string,
