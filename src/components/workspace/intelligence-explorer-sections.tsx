@@ -13,6 +13,7 @@ import type {
   ImpactAnalysisReport,
   ProjectIntelligence,
 } from "@/lib/codebase/types";
+import { ProjectImpactPanel } from "@/components/workspace/project-impact-panel";
 
 interface IntelligenceExplorerSectionsProps {
   projectId: string;
@@ -121,6 +122,9 @@ export function IntelligenceExplorerSections({
 
   return (
     <div className="space-y-4">
+      {/* Stage 10.1 Project-Wide Change Understanding */}
+      <ProjectImpactPanel projectId={projectId} onOpenFile={onOpenFile} />
+
       {/* Search across files & symbols */}
       <div className="rounded-2xl border border-[#e8e6df] bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

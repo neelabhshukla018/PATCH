@@ -4,14 +4,35 @@ import type {
   CodeSymbolInfo,
   DatabaseSchemaInfo,
   EntryPoint,
+  EnvVariableReference,
+  FileInventoryEntry,
+  FileRelationship,
   ImpactAnalysisReport,
   ProjectIntelligence,
 } from "@/lib/codebase/types";
+import type {
+  ImpactGraphEdge,
+  ImpactGraphEdgeType,
+  ImpactGraphNode,
+  ImpactGraphNodeType,
+  ImpactGraphSnapshot,
+  RelationshipConfidence,
+  SourceEvidence,
+} from "@/lib/codebase/change-understanding-types";
 
 export interface TransitiveDependent {
   path: string;
   depth: number;
   via: string;
+}
+
+export interface BuildImpactGraphOptions {
+  seedFiles: string[];
+  maxDepth?: number;
+  maxNodes?: number;
+  maxEdges?: number;
+  categoryByFile?: Map<string, ImpactGraphNode["category"]>;
+  riskByFile?: Map<string, ImpactGraphNode["riskLevel"]>;
 }
 
 export interface GraphNeighborhood {
@@ -29,11 +50,15 @@ export class ProjectRelationshipGraph {
   private readonly importersByFile = new Map<string, Set<string>>();
   private readonly depsByFile = new Map<string, Set<string>>();
   private readonly externalsByFile = new Map<string, Set<string>>();
+  private readonly relationshipsBySource = new Map<string, FileRelationship[]>();
+  private readonly relationshipsByTarget = new Map<string, FileRelationship[]>();
   private readonly symbolsByFile = new Map<string, CodeSymbolInfo[]>();
   private readonly fileToLayers = new Map<string, ArchitectureLayerId[]>();
+  private readonly fileByPath = new Map<string, FileInventoryEntry>();
   private readonly apiRoutesByFile = new Map<string, ApiRouteInfo[]>();
   private readonly entryPointsByFile = new Map<string, EntryPoint[]>();
   private readonly dbSchemaByFile = new Map<string, DatabaseSchemaInfo>();
+  private readonly envRefsByFile = new Map<string, EnvVariableReference[]>();
   private readonly testFiles: string[];
 
   constructor(intelligence: ProjectIntelligence) {
@@ -42,8 +67,28 @@ export class ProjectRelationshipGraph {
       .filter((f) => !f.excluded && f.isTest)
       .map((f) => f.path);
 
+    for (const file of intelligence.files) {
+      if (!file.excluded) {
+        this.fileByPath.set(file.path, file);
+      }
+    }
+
     for (const rel of intelligence.relationships) {
+      let bySource = this.relationshipsBySource.get(rel.sourceFile);
+      if (!bySource) {
+        bySource = [];
+        this.relationshipsBySource.set(rel.sourceFile, bySource);
+      }
+      bySource.push(rel);
+
       if (rel.status === "resolved-local" && rel.resolvedTarget) {
+        let byTarget = this.relationshipsByTarget.get(rel.resolvedTarget);
+        if (!byTarget) {
+          byTarget = [];
+          this.relationshipsByTarget.set(rel.resolvedTarget, byTarget);
+        }
+        byTarget.push(rel);
+
         let deps = this.depsByFile.get(rel.sourceFile);
         if (!deps) {
           deps = new Set();
@@ -105,6 +150,16 @@ export class ProjectRelationshipGraph {
     }
     for (const schema of intelligence.databaseSchemas) {
       this.dbSchemaByFile.set(schema.path, schema);
+    }
+    for (const envRef of intelligence.envVariableNames ?? []) {
+      for (const f of envRef.files) {
+        let arr = this.envRefsByFile.get(f);
+        if (!arr) {
+          arr = [];
+          this.envRefsByFile.set(f, arr);
+        }
+        arr.push(envRef);
+      }
     }
   }
 
@@ -462,6 +517,338 @@ export class ProjectRelationshipGraph {
       potentialBreakingChanges,
       riskLevel,
       verificationStrategy,
+    };
+  }
+
+  getFileEntry(filePath: string): FileInventoryEntry | undefined {
+    return this.fileByPath.get(filePath);
+  }
+
+  getLayersForFile(filePath: string): ArchitectureLayerId[] {
+    return this.fileToLayers.get(filePath) ?? [];
+  }
+
+  getRoutesInFile(filePath: string): ApiRouteInfo[] {
+    return this.apiRoutesByFile.get(filePath) ?? [];
+  }
+
+  getEntryPointsInFile(filePath: string): EntryPoint[] {
+    return this.entryPointsByFile.get(filePath) ?? [];
+  }
+
+  getDatabaseSchemaInFile(filePath: string): DatabaseSchemaInfo | undefined {
+    return this.dbSchemaByFile.get(filePath);
+  }
+
+  getEnvRefsInFile(filePath: string): EnvVariableReference[] {
+    return this.envRefsByFile.get(filePath) ?? [];
+  }
+
+  getRelationshipsFromFile(filePath: string): FileRelationship[] {
+    return this.relationshipsBySource.get(filePath) ?? [];
+  }
+
+  getRelationshipsToFile(filePath: string): FileRelationship[] {
+    return this.relationshipsByTarget.get(filePath) ?? [];
+  }
+
+  getTestFiles(): string[] {
+    return [...this.testFiles];
+  }
+
+  getConfigFiles(): string[] {
+    return this.intelligence.files
+      .filter((f) => !f.excluded && f.isConfig)
+      .map((f) => f.path);
+  }
+
+  getDocumentationFiles(): string[] {
+    return this.intelligence.files
+      .filter((f) => !f.excluded && f.isDocumentation)
+      .map((f) => f.path);
+  }
+
+  getDynamicImports(): FileRelationship[] {
+    return this.intelligence.relationships.filter(
+      (r) => r.importType === "es-dynamic"
+    );
+  }
+
+  getUnresolvedRelationships(): FileRelationship[] {
+    return this.intelligence.relationships.filter(
+      (r) =>
+        r.status === "unresolved-local" ||
+        r.status === "alias-unresolved" ||
+        r.status === "unsupported"
+    );
+  }
+
+  /**
+   * Builds a bounded, cycle-safe, deduplicated typed impact graph around a set
+   * of seed files for Stage 10.1 change understanding.
+   */
+  buildImpactGraph(options: BuildImpactGraphOptions): ImpactGraphSnapshot {
+    const maxDepth = Math.min(Math.max(options.maxDepth ?? 4, 1), 8);
+    const maxNodes = Math.min(Math.max(options.maxNodes ?? 150, 10), 500);
+    const maxEdges = Math.min(Math.max(options.maxEdges ?? 300, 10), 1000);
+
+    const nodes = new Map<string, ImpactGraphNode>();
+    const edges = new Map<string, ImpactGraphEdge>();
+    let truncated = false;
+    let truncationReason: string | null = null;
+    const cycleCount = this.intelligence.importGraph.circularDependencies.length;
+
+    const addNode = (node: ImpactGraphNode): boolean => {
+      if (nodes.has(node.id)) return true;
+      if (nodes.size >= maxNodes) {
+        truncated = true;
+        truncationReason = `Graph reached maximum node limit (${maxNodes}).`;
+        return false;
+      }
+      nodes.set(node.id, node);
+      return true;
+    };
+
+    const addEdge = (
+      source: string,
+      target: string,
+      type: ImpactGraphEdgeType,
+      confidence: RelationshipConfidence,
+      evidence?: SourceEvidence
+    ): boolean => {
+      const id = `${source}--${type}-->${target}`;
+      if (edges.has(id)) return true;
+      if (edges.size >= maxEdges) {
+        truncated = true;
+        truncationReason = `Graph reached maximum edge limit (${maxEdges}).`;
+        return false;
+      }
+      edges.set(id, { id, source, target, type, confidence, evidence });
+      return true;
+    };
+
+    const inferFileNodeType = (filePath: string): ImpactGraphNodeType => {
+      const entry = this.fileByPath.get(filePath);
+      if (entry?.isTest) return "test";
+      if (entry?.isConfig) return "config";
+      if (entry?.category === "schema" || this.dbSchemaByFile.has(filePath)) {
+        return "schema";
+      }
+      return "file";
+    };
+
+    const ensureFileNode = (filePath: string): string | null => {
+      const id = `file:${filePath}`;
+      const layers = this.getLayersForFile(filePath);
+      const ok = addNode({
+        id,
+        type: inferFileNodeType(filePath),
+        label: filePath.split("/").pop() ?? filePath,
+        filePath,
+        layer: layers[0],
+        category: options.categoryByFile?.get(filePath),
+        riskLevel: options.riskByFile?.get(filePath),
+      });
+      return ok ? id : null;
+    };
+
+    const visitedFiles = new Set<string>();
+    const queue: Array<{ path: string; depth: number }> = [];
+
+    for (const seed of options.seedFiles) {
+      if (visitedFiles.has(seed)) continue;
+      if (!ensureFileNode(seed)) break;
+      visitedFiles.add(seed);
+      queue.push({ path: seed, depth: 0 });
+    }
+
+    while (queue.length > 0 && !truncated) {
+      const current = queue.shift()!;
+      const sourceNodeId = `file:${current.path}`;
+
+      // File -> symbols declared/exported
+      const fileSymbols = this.getSymbolsInFile(current.path).slice(0, 6);
+      for (const sym of fileSymbols) {
+        const symId = `symbol:${current.path}#${sym.name}`;
+        if (!addNode({
+          id: symId,
+          type: sym.kind === "middleware" ? "middleware" : "symbol",
+          label: sym.name,
+          filePath: current.path,
+          metadata: { kind: sym.kind, exported: sym.exported },
+        })) {
+          break;
+        }
+        const edgeType: ImpactGraphEdgeType = sym.exported
+          ? "file_exports_symbol"
+          : "file_declares_symbol";
+        addEdge(sourceNodeId, symId, edgeType, sym.confidence === "ast" ? "confirmed" : "heuristic", {
+          filePath: current.path,
+          startLine: sym.startLine ?? sym.line ?? null,
+          endLine: sym.endLine ?? sym.line ?? null,
+          lineEvidenceAvailable: Number.isFinite(sym.line),
+          symbol: sym.name,
+          relationship: edgeType,
+          explanation: `${current.path} ${sym.exported ? "exports" : "declares"} ${sym.kind} "${sym.name}".`,
+          confidence: sym.confidence === "ast" ? "confirmed" : "heuristic",
+        });
+      }
+
+      // File -> API routes & middleware
+      for (const route of this.getRoutesInFile(current.path).slice(0, 6)) {
+        const routeId = `route:${route.methods.join(",") || "ALL"} ${route.routePath}`;
+        if (!addNode({
+          id: routeId,
+          type: "route",
+          label: `${route.methods.join(",") || "ALL"} ${route.routePath}`,
+          filePath: current.path,
+        })) {
+          break;
+        }
+        addEdge(sourceNodeId, routeId, "route_calls_service", route.confidence === "ast" ? "confirmed" : "heuristic", {
+          filePath: current.path,
+          startLine: route.line ?? null,
+          endLine: route.line ?? null,
+          lineEvidenceAvailable: typeof route.line === "number",
+          symbol: route.handlerName,
+          relationship: "route_definition",
+          explanation: `Route ${route.methods.join(",") || "ALL"} ${route.routePath} is defined in ${current.path}.`,
+          confidence: route.confidence === "ast" ? "confirmed" : "heuristic",
+        });
+
+        for (const mw of route.middleware ?? []) {
+          const mwId = `middleware:${mw}`;
+          if (addNode({ id: mwId, type: "middleware", label: mw })) {
+            addEdge(routeId, mwId, "route_uses_middleware", route.confidence === "ast" ? "confirmed" : "inferred", {
+              filePath: current.path,
+              startLine: route.line ?? null,
+              endLine: route.line ?? null,
+              lineEvidenceAvailable: typeof route.line === "number",
+              symbol: mw,
+              relationship: "route_uses_middleware",
+              explanation: `Route ${route.routePath} applies middleware "${mw}".`,
+              confidence: route.confidence === "ast" ? "confirmed" : "inferred",
+            });
+          }
+        }
+      }
+
+      // File -> DB schema
+      const schema = this.getDatabaseSchemaInFile(current.path);
+      if (schema) {
+        const schemaId = `schema:${schema.path}`;
+        if (addNode({ id: schemaId, type: "schema", label: `${schema.kind} (${schema.models.length} models)`, filePath: schema.path })) {
+          addEdge(sourceNodeId, schemaId, "file_defines_schema", "confirmed");
+        }
+      }
+
+      // File -> external packages (cap to 4 per file to keep graph readable)
+      for (const pkg of this.getExternalPackagesOf(current.path).slice(0, 4)) {
+        const pkgId = `package:${pkg}`;
+        if (!addNode({ id: pkgId, type: "package", label: pkg })) break;
+        addEdge(sourceNodeId, pkgId, "module_depends_on_package", "confirmed", {
+          filePath: current.path,
+          startLine: null,
+          endLine: null,
+          lineEvidenceAvailable: false,
+          symbol: pkg,
+          relationship: "module_depends_on_package",
+          explanation: `${current.path} imports external package "${pkg}".`,
+          confidence: "confirmed",
+        });
+      }
+
+      // File -> env vars (cap to 4 per file)
+      for (const ev of this.getEnvRefsInFile(current.path).slice(0, 4)) {
+        const evId = `env:${ev.name}`;
+        if (!addNode({ id: evId, type: "env", label: ev.name })) break;
+        addEdge(sourceNodeId, evId, "file_references_env", "confirmed");
+      }
+
+      if (current.depth >= maxDepth) continue;
+
+      // Outgoing local imports
+      for (const rel of this.getRelationshipsFromFile(current.path)) {
+        if (rel.status !== "resolved-local" || !rel.resolvedTarget) continue;
+        const targetId = ensureFileNode(rel.resolvedTarget);
+        if (!targetId) break;
+        const isTestEdge = this.fileByPath.get(current.path)?.isTest;
+        addEdge(
+          sourceNodeId,
+          targetId,
+          isTestEdge ? "test_covers_file" : "file_imports_file",
+          rel.importType === "es-dynamic" ? "inferred" : "confirmed",
+          {
+            filePath: current.path,
+            startLine: null,
+            endLine: null,
+            lineEvidenceAvailable: false,
+            symbol: rel.specifiers?.join(", "),
+            relationship: isTestEdge ? "test_covers_file" : "file_imports_file",
+            explanation: `${current.path} imports ${rel.resolvedTarget}${rel.specifiers?.length ? ` (${rel.specifiers.slice(0, 5).join(", ")})` : ""}.`,
+            confidence: rel.importType === "es-dynamic" ? "inferred" : "confirmed",
+          }
+        );
+
+        // Symbol consumption edges when specifiers match exported symbols
+        if (rel.specifiers && rel.specifiers.length > 0) {
+          const targetSyms = new Set(
+            this.getSymbolsInFile(rel.resolvedTarget).map((s) => s.name)
+          );
+          for (const spec of rel.specifiers.slice(0, 4)) {
+            if (targetSyms.has(spec)) {
+              const targetSymId = `symbol:${rel.resolvedTarget}#${spec}`;
+              if (nodes.has(targetSymId)) {
+                addEdge(sourceNodeId, targetSymId, "symbol_consumes_symbol", "confirmed");
+              }
+            }
+          }
+        }
+
+        if (!visitedFiles.has(rel.resolvedTarget)) {
+          visitedFiles.add(rel.resolvedTarget);
+          queue.push({ path: rel.resolvedTarget, depth: current.depth + 1 });
+        }
+      }
+
+      // Incoming importers (dependents)
+      for (const rel of this.getRelationshipsToFile(current.path)) {
+        const importerId = ensureFileNode(rel.sourceFile);
+        if (!importerId) break;
+        const isTestEdge = this.fileByPath.get(rel.sourceFile)?.isTest;
+        addEdge(
+          importerId,
+          sourceNodeId,
+          isTestEdge ? "test_covers_file" : "file_imports_file",
+          rel.importType === "es-dynamic" ? "inferred" : "confirmed",
+          {
+            filePath: rel.sourceFile,
+            startLine: null,
+            endLine: null,
+            lineEvidenceAvailable: false,
+            symbol: rel.specifiers?.join(", "),
+            relationship: isTestEdge ? "test_covers_file" : "file_imports_file",
+            explanation: `${rel.sourceFile} imports ${current.path}${rel.specifiers?.length ? ` (${rel.specifiers.slice(0, 5).join(", ")})` : ""}.`,
+            confidence: rel.importType === "es-dynamic" ? "inferred" : "confirmed",
+          }
+        );
+
+        if (!visitedFiles.has(rel.sourceFile)) {
+          visitedFiles.add(rel.sourceFile);
+          queue.push({ path: rel.sourceFile, depth: current.depth + 1 });
+        }
+      }
+    }
+
+    return {
+      nodes: Array.from(nodes.values()),
+      edges: Array.from(edges.values()),
+      traversalDepth: maxDepth,
+      maxNodes,
+      maxEdges,
+      truncated,
+      truncationReason,
+      cycleCount,
     };
   }
 }

@@ -1,4 +1,5 @@
 export * from "@/lib/codebase/types";
+export * from "@/lib/codebase/change-understanding-types";
 export * from "@/lib/codebase/scanner-security";
 export * from "@/lib/codebase/file-inventory";
 export * from "@/lib/codebase/language-analyzer";
