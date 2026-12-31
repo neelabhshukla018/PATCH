@@ -3,12 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
-  ChevronDown,
-  ChevronUp,
   Eraser,
   ExternalLink,
   Globe,
-  Info,
   Loader2,
   Lock,
   Play,
@@ -88,7 +85,6 @@ export function PreviewPanel({
     setPrevViewResetKey(viewResetKey);
     setViewMode("preview");
   }
-  const [showIsolationDetails, setShowIsolationDetails] = useState(false);
   const [iframeReloadKey, setIframeReloadKey] = useState(0);
   const lastSeqRef = useRef(0);
   const logEndRef = useRef<HTMLDivElement | null>(null);
@@ -519,29 +515,6 @@ export function PreviewPanel({
                   ) : null}
                 </div>
               </div>
-
-              {capabilities?.isolationNotice && (
-                <div className="border-t border-[#efede6] bg-[#faf9f5]/90 px-4 py-2.5 text-center backdrop-blur-[2px]">
-                  <button
-                    type="button"
-                    onClick={() => setShowIsolationDetails((v) => !v)}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#7a7870] transition-colors hover:text-[#4a4943]"
-                  >
-                    <Info className="h-3 w-3 shrink-0" />
-                    <span>Loopback 127.0.0.1 · Ephemeral process isolation</span>
-                    {showIsolationDetails ? (
-                      <ChevronUp className="h-3 w-3 shrink-0" />
-                    ) : (
-                      <ChevronDown className="h-3 w-3 shrink-0" />
-                    )}
-                  </button>
-                  {showIsolationDetails && (
-                    <p className="mx-auto mt-1.5 max-w-lg text-[11px] leading-relaxed text-[#7a7870]">
-                      {capabilities.isolationNotice}
-                    </p>
-                  )}
-                </div>
-              )}
             </div>
           )}
         </div>
