@@ -68,22 +68,223 @@ export function diagnoseExecutionErrors(input: {
   const lines = combined.split(/\r?\n/);
   const errors: DiagnosedError[] = [];
   const seenSigs = new Set<string>();
+  const nodeTestErrorsByName = new Map<string, DiagnosedError>();
+  let pendingTestLocation: { file: string; line: number | null; column: number | null } | null = null;
+  let failedSummaryCount: number | null = null;
 
   const pushError = (err: Omit<DiagnosedError, "signature" | "affectsSensitiveArea">) => {
-    if (errors.length >= 25) return;
+    if (errors.length >= 25) return null;
     const signature = normalizeSignature(err.category, err.file, err.code, err.message);
-    if (seenSigs.has(signature)) return;
+    if (seenSigs.has(signature)) return null;
     seenSigs.add(signature);
-    errors.push({
+    const full: DiagnosedError = {
       ...err,
       signature,
       affectsSensitiveArea: isSensitive(err.file, err.message),
-    });
+    };
+    errors.push(full);
+    return full;
   };
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
+
+    // 0. Node.js node:test location marker: "test at tests/example.test.mjs:58:1"
+    const nodeTestAt = line.match(
+      /^test at\s+(?:file:\/\/\/)?([A-Za-z0-9_./\\:-]+\.[A-Za-z0-9]+):(\d+):(\d+)$/i
+    );
+    if (nodeTestAt) {
+      pendingTestLocation = {
+        file: nodeTestAt[1].replace(/\\/g, "/"),
+        line: Number.parseInt(nodeTestAt[2], 10),
+        column: Number.parseInt(nodeTestAt[3], 10),
+      };
+      continue;
+    }
+
+    // 0b. Node.js node:test summary line: "ℹ fail 1" or "# fail 1"
+    const nodeTestSummaryFail = line.match(/^(?:ℹ|#|i)\s+fail\s+(\d+)\b/i);
+    if (nodeTestSummaryFail) {
+      const count = Number.parseInt(nodeTestSummaryFail[1], 10);
+      if (count > 0) failedSummaryCount = count;
+      continue;
+    }
+
+    // 0c. Node.js node:test failure line: "✖ Test name (1.23ms)" (skip "✖ failing tests:" header)
+    const nodeTestFail = line.match(/^[✖×]\s+(.+)$/);
+    if (nodeTestFail) {
+      const rawName = nodeTestFail[1].trim();
+      if (/^failing tests:$/i.test(rawName)) {
+        pendingTestLocation = null;
+        continue;
+      }
+
+      const testName = rawName.replace(/\s+\(\d+(?:\.\d+)?ms\)$/, "").trim();
+      let loc = pendingTestLocation;
+      pendingTestLocation = null;
+
+      let assertionMsg: string | null = null;
+      let expectedVal: string | null = null;
+      let actualVal: string | null = null;
+      let errCode = "TEST_FAILED";
+      let consumedEnd = i;
+
+      for (let j = i + 1; j < Math.min(lines.length, i + 30); j++) {
+        const nextLine = lines[j].trim();
+        if (!nextLine) continue;
+        if (/^[✖×]\s+/.test(nextLine) || /^test at\s+/i.test(nextLine) || /^(?:ℹ|#)\s+tests\b/i.test(nextLine)) {
+          break;
+        }
+        consumedEnd = j;
+        const assertionMatch = nextLine.match(/^(AssertionError(?:\s*\[[^\]]+\])?:\s*.+)$/);
+        if (assertionMatch && !assertionMsg) {
+          assertionMsg = assertionMatch[1].slice(0, 220);
+          errCode = "ERR_ASSERTION";
+        }
+        const expectedMatch = nextLine.match(/^expected\s*:\s*(.+)$/i);
+        if (expectedMatch && !expectedVal) {
+          expectedVal = expectedMatch[1].replace(/,$/, "").trim().slice(0, 100);
+        }
+        const actualMatch = nextLine.match(/^actual\s*:\s*(.+)$/i);
+        if (actualMatch && !actualVal) {
+          actualVal = actualMatch[1].replace(/,$/, "").trim().slice(0, 100);
+        }
+        const expectedDiff = nextLine.match(/^-\s+(.+)$/);
+        if (expectedDiff && !expectedVal && !/^--\s/.test(nextLine)) {
+          expectedVal = expectedDiff[1].trim().slice(0, 100);
+        }
+        const actualDiff = nextLine.match(/^\+\s+(.+)$/);
+        if (actualDiff && !actualVal && !/^\+\+\s/.test(nextLine)) {
+          actualVal = actualDiff[1].trim().slice(0, 100);
+        }
+        if (!loc) {
+          const stackLoc = nextLine.match(
+            /at\s+.*?(?:file:\/\/\/)?([A-Za-z0-9_./\\-]+\.(?:[cm]?[tj]sx?)):(\d+):(\d+)/
+          );
+          if (stackLoc && !stackLoc[1].includes("node:")) {
+            loc = {
+              file: stackLoc[1].replace(/\\/g, "/"),
+              line: Number.parseInt(stackLoc[2], 10),
+              column: Number.parseInt(stackLoc[3], 10),
+            };
+          }
+        }
+      }
+
+      const detailsParts: string[] = [rawName];
+      if (assertionMsg) detailsParts.push(assertionMsg);
+      if (expectedVal !== null || actualVal !== null) {
+        detailsParts.push(
+          `expected: ${expectedVal ?? "unknown"}, actual: ${actualVal ?? "unknown"}`
+        );
+      }
+      const message = detailsParts.join(" — ").slice(0, 300);
+
+      const existing = nodeTestErrorsByName.get(testName);
+      if (existing) {
+        // Enrich earlier inline match with `test at` file/line or assertion details from failing summary
+        if (!existing.file && loc?.file) {
+          existing.file = loc.file;
+          existing.line = loc.line;
+          existing.column = loc.column;
+          existing.affectsSensitiveArea = isSensitive(existing.file, existing.message);
+          existing.signature = normalizeSignature(
+            existing.category,
+            existing.file,
+            existing.code,
+            existing.message
+          );
+          existing.recommendedAction = `Inspect ${existing.file}${existing.line ? `:${existing.line}` : ""} and compare the failing assertion against the recently modified code.`;
+        }
+        if (assertionMsg && !existing.message.includes("AssertionError")) {
+          existing.message = message;
+          existing.code = errCode;
+          existing.confidence = "high";
+        }
+        i = consumedEnd;
+        continue;
+      }
+
+      const pushed = pushError({
+        category: "test",
+        file: loc?.file ?? null,
+        line: loc?.line ?? null,
+        column: loc?.column ?? null,
+        code: errCode,
+        message,
+        probableCause: assertionMsg
+          ? `Node.js test assertion failed (${assertionMsg.slice(0, 120)}).`
+          : "Automated Node.js test assertion failed or threw an unexpected error.",
+        recommendedAction: loc?.file
+          ? `Inspect ${loc.file}${loc.line ? `:${loc.line}` : ""} and compare the failing assertion against the recently modified code.`
+          : "Inspect the failing test output and compare against the recently modified code.",
+        confidence: loc?.file || assertionMsg ? "high" : "medium",
+      });
+      if (pushed) nodeTestErrorsByName.set(testName, pushed);
+      i = consumedEnd;
+      continue;
+    }
+
+    // 0d. Standalone AssertionError (node:test / assert module)
+    const standaloneAssertion = line.match(
+      /^(AssertionError(?:\s*\[([^\]]+)\])?:\s*.+)$/
+    );
+    if (standaloneAssertion) {
+      let loc = pendingTestLocation;
+      pendingTestLocation = null;
+      let expectedVal: string | null = null;
+      let actualVal: string | null = null;
+      let consumedEnd = i;
+
+      for (let j = i + 1; j < Math.min(lines.length, i + 20); j++) {
+        const nextLine = lines[j].trim();
+        if (!nextLine) continue;
+        if (/^[✖×]\s+/.test(nextLine) || /^test at\s+/i.test(nextLine)) break;
+        consumedEnd = j;
+        const expectedMatch = nextLine.match(/^expected\s*:\s*(.+)$/i);
+        if (expectedMatch && !expectedVal) {
+          expectedVal = expectedMatch[1].replace(/,$/, "").trim().slice(0, 100);
+        }
+        const actualMatch = nextLine.match(/^actual\s*:\s*(.+)$/i);
+        if (actualMatch && !actualVal) {
+          actualVal = actualMatch[1].replace(/,$/, "").trim().slice(0, 100);
+        }
+        if (!loc) {
+          const stackLoc = nextLine.match(
+            /at\s+.*?(?:file:\/\/\/)?([A-Za-z0-9_./\\-]+\.(?:[cm]?[tj]sx?)):(\d+):(\d+)/
+          );
+          if (stackLoc && !stackLoc[1].includes("node:")) {
+            loc = {
+              file: stackLoc[1].replace(/\\/g, "/"),
+              line: Number.parseInt(stackLoc[2], 10),
+              column: Number.parseInt(stackLoc[3], 10),
+            };
+          }
+        }
+      }
+
+      const detail =
+        expectedVal !== null || actualVal !== null
+          ? `${standaloneAssertion[1]} (expected: ${expectedVal ?? "unknown"}, actual: ${actualVal ?? "unknown"})`
+          : standaloneAssertion[1];
+
+      pushError({
+        category: "test",
+        file: loc?.file ?? null,
+        line: loc?.line ?? null,
+        column: loc?.column ?? null,
+        code: standaloneAssertion[2] || "ERR_ASSERTION",
+        message: detail.slice(0, 300),
+        probableCause: "Node.js test assertion failed.",
+        recommendedAction: loc?.file
+          ? `Inspect ${loc.file}${loc.line ? `:${loc.line}` : ""} and check the expected vs actual assertion values.`
+          : "Inspect the failing assertion and compare expected vs actual values.",
+        confidence: "high",
+      });
+      i = consumedEnd;
+      continue;
+    }
 
     // 1. TypeScript compiler errors: src/foo.ts(12,5): error TS2322: ...
     const tscParen = line.match(
@@ -219,6 +420,21 @@ export function diagnoseExecutionErrors(input: {
         confidence: "medium",
       });
     }
+  }
+
+  // Fallback for Node.js node:test summary when no individual failure line matched
+  if (errors.length === 0 && failedSummaryCount && failedSummaryCount > 0) {
+    pushError({
+      category: "test",
+      file: pendingTestLocation?.file ?? null,
+      line: pendingTestLocation?.line ?? null,
+      column: pendingTestLocation?.column ?? null,
+      code: "TEST_FAILED",
+      message: `${failedSummaryCount} test(s) failed in Node.js test runner summary.`,
+      probableCause: "Automated test suite reported failing tests.",
+      recommendedAction: "Inspect the failing test output and compare against the recently modified code.",
+      confidence: "medium",
+    });
   }
 
   // Fallback generic diagnosis when no structured pattern matched

@@ -110,7 +110,8 @@ export function isTerminalExecutionStatus(
  */
 export function deriveExecutionOutcome(
   statuses: AgentExecutionTaskStatus[],
-  wasCancelled: boolean
+  wasCancelled: boolean,
+  hasChangesApplied = false
 ): AgentExecutionStatus {
   if (wasCancelled) return "cancelled";
   if (statuses.length === 0) return "failed";
@@ -122,8 +123,12 @@ export function deriveExecutionOutcome(
     (s) => s === "completed" || s === "skipped"
   );
 
+  // Case A: All tasks resolved with at least one completed.
   if (allResolved && hasCompleted) return "completed";
   if (allResolved && !hasCompleted) return "partially_completed";
+  // Case B: Completed tasks OR applied file mutations alongside failure/block.
   if (hasCompleted && (hasFailed || hasBlocked)) return "partially_completed";
+  if (hasChangesApplied && (hasFailed || hasBlocked)) return "partially_completed";
+  // Case C: No completed tasks and no applied changes.
   return "failed";
 }

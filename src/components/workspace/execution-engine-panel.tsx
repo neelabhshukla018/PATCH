@@ -143,6 +143,7 @@ export function ExecutionEnginePanel({
 
   const seenSeqsRef = useRef<Set<number>>(new Set());
   const lastSeqRef = useRef<number>(0);
+  const hadMutationsRef = useRef<boolean>(false);
 
   // Sync external initialExecutionId updates
   const [prevInitialExecId, setPrevInitialExecId] = useState(initialExecutionId);
@@ -242,6 +243,14 @@ export function ExecutionEnginePanel({
           lastSeqRef.current,
           loaded.lastEventSeq
         );
+        hadMutationsRef.current =
+          hadMutationsRef.current ||
+          loaded.tasks.some((t) => t.changesApplied) ||
+          loaded.toolCalls.some(
+            (c) =>
+              c.status === "completed" &&
+              AGENT_FILE_MUTATION_TOOLS.has(c.toolName)
+          );
         setEvents(loaded.events);
       } catch (err) {
         setError("Unable to load execution details.");
@@ -298,6 +307,7 @@ export function ExecutionEnginePanel({
     let active = true;
     seenSeqsRef.current = new Set();
     lastSeqRef.current = 0;
+    hadMutationsRef.current = false;
     fetch(`/api/projects/${projectId}/agent/executions/${selectedId}`, {
       cache: "no-store",
     })
@@ -325,6 +335,13 @@ export function ExecutionEnginePanel({
         onExecutionChange?.(loaded);
         seenSeqsRef.current = new Set(loaded.events.map((e) => e.seq));
         lastSeqRef.current = Math.max(lastSeqRef.current, loaded.lastEventSeq);
+        hadMutationsRef.current =
+          loaded.tasks.some((t) => t.changesApplied) ||
+          loaded.toolCalls.some(
+            (c) =>
+              c.status === "completed" &&
+              AGENT_FILE_MUTATION_TOOLS.has(c.toolName)
+          );
         setEvents(loaded.events);
       })
       .catch((err) => {
@@ -374,6 +391,7 @@ export function ExecutionEnginePanel({
           typeof evt.payload.toolName === "string" &&
           AGENT_FILE_MUTATION_TOOLS.has(evt.payload.toolName)
         ) {
+          hadMutationsRef.current = true;
           onFileMutated?.({
             toolName: evt.payload.toolName as AgentFileMutationTool,
             success: true,
@@ -396,8 +414,17 @@ export function ExecutionEnginePanel({
         }
 
         if (
+          (evt.type === "task.completed" || evt.type === "task.failed") &&
+          evt.payload?.changesApplied === true
+        ) {
+          hadMutationsRef.current = true;
+        }
+
+        if (
           evt.type === "execution.completed" ||
-          evt.type === "execution.partially_completed"
+          evt.type === "execution.partially_completed" ||
+          (evt.type === "execution.failed" &&
+            (hadMutationsRef.current || evt.payload?.hasChangesApplied === true))
         ) {
           onExplorerRefreshNeeded?.();
         }

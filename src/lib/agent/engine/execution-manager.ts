@@ -22,6 +22,7 @@ import {
 } from "@/lib/agent/engine/execution-state";
 import { validateExecutionDag, findNewlyReadyTasks } from "@/lib/agent/engine/task-scheduler";
 import { emitExecutionEvent } from "@/lib/agent/engine/execution-events";
+import { diagnoseExecutionErrors } from "@/lib/agent/intelligence/error-intelligence";
 import {
   fromDbExecStatus,
   fromDbExecTaskStatus,
@@ -883,18 +884,84 @@ export async function buildAndSaveFinalReport(
     }
   }
 
-  const remainingIssues = full.tasks
+  const failedVerifications = full.verifications.filter((v) => v.status === "FAILED");
+  const hasAnyChanges =
+    filesCreated.size > 0 ||
+    filesModified.size > 0 ||
+    filesDeleted.size > 0 ||
+    full.tasks.some((t) => t.changesApplied);
+
+  // Never report completed when a verification check actually failed.
+  const effectiveStatus: AgentExecutionStatus =
+    finalStatus === "completed" && failedVerifications.length > 0
+      ? hasAnyChanges
+        ? "partially_completed"
+        : "failed"
+      : finalStatus;
+
+  const taskIssues = full.tasks
     .filter((t) => t.status === "FAILED" || t.status === "BLOCKED")
-    .map((t) => `${t.taskKey}: ${t.title} (${t.status.toLowerCase()}${t.errorMessage ? ` — ${t.errorMessage}` : ""})`);
+    .map(
+      (t) =>
+        `${t.taskKey}: ${t.title} (${t.status.toLowerCase()}${t.errorMessage ? ` — ${t.errorMessage}` : ""})`
+    );
+
+  const verificationIssues: string[] = [];
+  for (const v of failedVerifications) {
+    const diagnosis = diagnoseExecutionErrors({
+      errorMessage: v.errorMessage || `${v.command} failed (exit ${v.exitCode ?? "unknown"})`,
+      stdout: v.stdout || undefined,
+      stderr: v.stderr || undefined,
+    });
+    const detail = diagnosis.errors[0];
+    const loc = detail?.file
+      ? ` [${detail.file}${detail.line ? `:${detail.line}` : ""}]`
+      : "";
+    const msg = detail?.message ? ` — ${detail.message}` : "";
+    verificationIssues.push(
+      `Verification failed (${v.command}, exit ${v.exitCode ?? "unknown"})${loc}${msg}`
+    );
+  }
+
+  const remainingIssues = Array.from(new Set([...taskIssues, ...verificationIssues]));
+
+  const failedTask = full.tasks.find((t) => t.status === "FAILED");
+  let errorCode: string | null = null;
+  let errorMessage: string | null = null;
+
+  if (effectiveStatus === "partially_completed") {
+    if (hasAnyChanges && failedVerifications.length > 0) {
+      errorCode = "VERIFICATION_FAILED";
+      const fileCount = filesCreated.size + filesModified.size + filesDeleted.size;
+      const fileLabel = fileCount > 0 ? `${fileCount} file change(s)` : "File changes";
+      errorMessage = `${fileLabel} applied, but verification failed (${verificationIssues[0] ?? "check failed"}).`;
+    } else if (hasAnyChanges) {
+      errorCode = failedTask?.errorCode ?? "PARTIALLY_COMPLETED";
+      errorMessage = `File changes were applied, but execution ended partially completed${failedTask?.errorMessage ? `: ${failedTask.errorMessage}` : "."}`;
+    } else if (failedTask) {
+      errorCode = failedTask.errorCode ?? "PARTIALLY_COMPLETED";
+      errorMessage = failedTask.errorMessage;
+    }
+  } else if (effectiveStatus === "failed") {
+    errorCode =
+      failedTask?.errorCode ??
+      (failedVerifications.length > 0 ? "VERIFICATION_FAILED" : "EXECUTION_FAILED");
+    errorMessage =
+      failedTask?.errorMessage ??
+      (failedVerifications.length > 0
+        ? verificationIssues[0]
+        : "Execution failed without applying file changes.");
+  }
 
   const report: ExecutionFinalReport = {
     completedAt: new Date().toISOString(),
-    status: finalStatus,
+    status: effectiveStatus,
     verifiedFacts: {
       tasksCompleted: full.tasks.filter((t) => t.status === "COMPLETED").length,
       tasksSkipped: full.tasks.filter((t) => t.status === "SKIPPED").length,
       tasksFailed: full.tasks.filter((t) => t.status === "FAILED").length,
       tasksBlocked: full.tasks.filter((t) => t.status === "BLOCKED").length,
+      changesApplied: hasAnyChanges,
       filesCreated: Array.from(filesCreated),
       filesModified: Array.from(filesModified),
       filesDeleted: Array.from(filesDeleted),
@@ -905,6 +972,8 @@ export async function buildAndSaveFinalReport(
         status: v.status.toLowerCase() as ExecutionFinalReport["verifiedFacts"]["verifications"][number]["status"],
         exitCode: v.exitCode,
         durationMs: v.durationMs,
+        stdout: v.stdout || undefined,
+        stderr: v.stderr || undefined,
       })),
       remainingIssues,
     },
@@ -914,8 +983,10 @@ export async function buildAndSaveFinalReport(
   await prisma.agentExecution.update({
     where: { id: executionId },
     data: {
-      status: toDbExecStatus(finalStatus),
+      status: toDbExecStatus(effectiveStatus),
       summary: report as unknown as Prisma.InputJsonValue,
+      errorCode,
+      errorMessage,
       completedAt: new Date(),
     },
   });

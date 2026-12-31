@@ -229,12 +229,15 @@ export interface ExecutionFinalReport {
       status: string;
       durationMs: number | null;
     }>;
+    changesApplied?: boolean;
     verifications: Array<{
       checkType: string;
       command: string;
       status: AgentVerificationStatus;
       exitCode: number | null;
       durationMs: number | null;
+      stdout?: string;
+      stderr?: string;
     }>;
     remainingIssues: string[];
   };

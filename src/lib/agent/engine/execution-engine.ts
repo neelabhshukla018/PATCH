@@ -14,7 +14,9 @@ import { executeSingleTask } from "@/lib/agent/engine/task-executor";
 import { runTaskVerification } from "@/lib/agent/engine/verification-engine";
 import {
   buildRecoveryContextPrompt,
+  classifyRecoveryFailureKind,
   evaluateTaskRecoveryPolicy,
+  type CompletedMutationRecord,
 } from "@/lib/agent/engine/execution-recovery";
 import { diagnoseExecutionErrors } from "@/lib/agent/intelligence/error-intelligence";
 import { emitExecutionEvent } from "@/lib/agent/engine/execution-events";
@@ -196,9 +198,11 @@ async function runExecutionLoop(params: {
       );
 
       if (nextBatch.length === 0) {
+        const hasAnyChangesApplied = current.tasks.some((t) => t.changesApplied);
         const outcome = deriveExecutionOutcome(
           current.tasks.map((t) => t.status),
-          false
+          false,
+          hasAnyChangesApplied
         );
         const report = await buildAndSaveFinalReport(executionId, outcome);
         await emitExecutionEvent({
@@ -212,6 +216,7 @@ async function runExecutionLoop(params: {
           payload: {
             status: outcome,
             verifiedFacts: report.verifiedFacts,
+            hasChangesApplied: hasAnyChangesApplied,
           },
         });
         return;
@@ -263,6 +268,53 @@ async function runExecutionLoop(params: {
   }
 }
 
+const MUTATING_TOOL_NAMES = [
+  "create_file",
+  "edit_file",
+  "rename_file",
+  "delete_file",
+  "create_directory",
+] as const;
+
+async function loadCompletedMutationsForTask(
+  executionId: string,
+  taskId: string
+): Promise<CompletedMutationRecord[]> {
+  const rows = await prisma.agentToolCall.findMany({
+    where: {
+      executionId,
+      taskId,
+      status: "COMPLETED",
+      toolName: { in: [...MUTATING_TOOL_NAMES] },
+    },
+    select: { toolName: true, input: true },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const seen = new Set<string>();
+  const records: CompletedMutationRecord[] = [];
+  for (const row of rows) {
+    const inp = (row.input ?? {}) as Record<string, unknown>;
+    const filePath =
+      typeof inp.path === "string"
+        ? inp.path
+        : typeof inp.newPath === "string"
+          ? inp.newPath
+          : typeof inp.oldPath === "string"
+            ? inp.oldPath
+            : null;
+    const key = `${row.toolName}:${filePath ?? ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    records.push({
+      toolName: row.toolName,
+      filePath,
+      status: "completed",
+    });
+  }
+  return records;
+}
+
 async function runTaskWithVerificationAndRecovery(params: {
   userId: string;
   projectId: string;
@@ -276,6 +328,7 @@ async function runTaskWithVerificationAndRecovery(params: {
 
   let attempt = task.attemptCount;
   let recoveryAttempts = task.recoveryAttempts;
+  let cumulativeChangesApplied = Boolean(task.changesApplied);
   let recoveryContext: string | undefined;
   let approvedToolCallId = params.approvedToolCallId;
   const previousFailureSignatures: string[] = [];
@@ -294,6 +347,7 @@ async function runTaskWithVerificationAndRecovery(params: {
         status: "RUNNING",
         attemptCount: attempt,
         recoveryAttempts,
+        changesApplied: cumulativeChangesApplied,
         startedAt: task.startedAt ? new Date(task.startedAt) : new Date(),
         errorCode: null,
         errorMessage: null,
@@ -322,10 +376,13 @@ async function runTaskWithVerificationAndRecovery(params: {
     });
     approvedToolCallId = null;
 
+    // Preserve cumulative mutation state: a later failed attempt must never erase earlier successful changes.
+    cumulativeChangesApplied = cumulativeChangesApplied || taskResult.changesApplied;
+
     if (taskResult.status === "cancelled" || signal.aborted) {
       await prisma.agentExecutionTask.update({
         where: { id: task.id },
-        data: { status: "READY" },
+        data: { status: "READY", changesApplied: cumulativeChangesApplied },
       });
       return;
     }
@@ -333,17 +390,18 @@ async function runTaskWithVerificationAndRecovery(params: {
     if (taskResult.status === "awaiting_approval") {
       await prisma.agentExecutionTask.update({
         where: { id: task.id },
-        data: { status: "AWAITING_APPROVAL" },
+        data: { status: "AWAITING_APPROVAL", changesApplied: cumulativeChangesApplied },
       });
       return;
     }
 
-    // If the task succeeded and modified files, run real verification
+    // If the task succeeded and modified files (in this or an earlier attempt), run real verification
     let verificationStatus: ExecutionTaskDTO["verificationStatus"] = "skipped";
     let verificationFailureOutput = "";
+    let verificationFailureStdout = "";
 
     if (taskResult.status === "completed") {
-      if (taskResult.changesApplied) {
+      if (cumulativeChangesApplied) {
         const verification = await runTaskVerification({
           userId,
           projectId,
@@ -354,9 +412,18 @@ async function runTaskWithVerificationAndRecovery(params: {
         });
         verificationStatus = verification.overallStatus;
         if (verificationStatus === "failed") {
-          verificationFailureOutput = verification.verifications
-            .filter((v) => v.status === "failed")
-            .map((v) => `${v.command} (exit ${v.exitCode}):\n${v.stderr || v.stdout}`)
+          const failedChecks = verification.verifications.filter(
+            (v) => v.status === "failed"
+          );
+          verificationFailureStdout = failedChecks
+            .map((v) => v.stdout)
+            .filter(Boolean)
+            .join("\n---\n");
+          verificationFailureOutput = failedChecks
+            .map(
+              (v) =>
+                `${v.command} (exit ${v.exitCode}):\n${[v.stderr, v.stdout].filter(Boolean).join("\n")}`
+            )
             .join("\n---\n");
         }
       } else {
@@ -367,9 +434,16 @@ async function runTaskWithVerificationAndRecovery(params: {
         });
         if (existingVerifications.some((v) => v.status === "FAILED")) {
           verificationStatus = "failed";
-          verificationFailureOutput = existingVerifications
-            .filter((v) => v.status === "FAILED")
-            .map((v) => `${v.command} (exit ${v.exitCode}):\n${v.stderr || v.stdout}`)
+          const failedChecks = existingVerifications.filter((v) => v.status === "FAILED");
+          verificationFailureStdout = failedChecks
+            .map((v) => v.stdout)
+            .filter(Boolean)
+            .join("\n---\n");
+          verificationFailureOutput = failedChecks
+            .map(
+              (v) =>
+                `${v.command} (exit ${v.exitCode}):\n${[v.stderr, v.stdout].filter(Boolean).join("\n")}`
+            )
             .join("\n---\n");
         } else if (existingVerifications.some((v) => v.status === "PASSED")) {
           verificationStatus = "passed";
@@ -390,7 +464,7 @@ async function runTaskWithVerificationAndRecovery(params: {
           where: { id: task.id },
           data: {
             status: "COMPLETED",
-            changesApplied: taskResult.changesApplied,
+            changesApplied: cumulativeChangesApplied,
             verificationStatus: toDbVerificationStatus(verificationStatus),
             output: {
               summary: taskResult.summary,
@@ -432,7 +506,7 @@ async function runTaskWithVerificationAndRecovery(params: {
         payload: {
           taskKey: task.taskKey,
           title: task.title,
-          changesApplied: taskResult.changesApplied,
+          changesApplied: cumulativeChangesApplied,
           verificationStatus,
           summary: taskResult.summary,
         },
@@ -440,17 +514,34 @@ async function runTaskWithVerificationAndRecovery(params: {
       return;
     }
 
-    // Failure or failed verification -> Stage 9.5 root-cause diagnosis & bounded recovery
-    const errorMessage =
-      verificationStatus === "failed"
-        ? `Verification failed after applying changes.`
-        : taskResult.errorMessage || "Task failed.";
+    // Failure or failed verification -> Stage 9.5 root-cause diagnosis & Stage 8.3 mutation-aware bounded recovery
+    const completedMutations = await loadCompletedMutationsForTask(
+      execution.id,
+      task.id
+    );
+    if (completedMutations.length > 0) {
+      cumulativeChangesApplied = true;
+    }
+
+    const verificationFailed = verificationStatus === "failed";
+    const errorMessage = verificationFailed
+      ? `Verification failed after applying changes.`
+      : taskResult.errorMessage || "Task failed.";
 
     const diagnosis = diagnoseExecutionErrors({
       errorMessage,
+      stdout: verificationFailureStdout || undefined,
       stderr: verificationFailureOutput || undefined,
       recentlyModifiedFiles: task.relevantFilePaths,
       previousFailureSignatures,
+    });
+
+    const failureKind = classifyRecoveryFailureKind({
+      changesApplied: cumulativeChangesApplied,
+      verificationFailed,
+      diagnosis,
+      completedMutations,
+      taskRelevantFiles: task.relevantFilePaths,
     });
 
     const decision = evaluateTaskRecoveryPolicy({
@@ -481,6 +572,9 @@ async function runTaskWithVerificationAndRecovery(params: {
           errorMessage,
           diagnosisCategory: diagnosis.primaryCategory,
           diagnosisSummary: diagnosis.summary,
+          failureKind,
+          changesApplied: cumulativeChangesApplied,
+          completedMutationCount: completedMutations.length,
         },
       });
       recoveryContext = buildRecoveryContextPrompt({
@@ -488,6 +582,12 @@ async function runTaskWithVerificationAndRecovery(params: {
         attempt,
         errorMessage,
         verificationOutput: verificationFailureOutput || undefined,
+        verificationStdout: verificationFailureStdout || undefined,
+        verificationFailed,
+        changesApplied: cumulativeChangesApplied,
+        completedMutations,
+        taskRelevantFiles: task.relevantFilePaths,
+        failureKind,
         recentlyModifiedFiles: task.relevantFilePaths,
         previousFailureSignatures,
       });
@@ -500,9 +600,9 @@ async function runTaskWithVerificationAndRecovery(params: {
         where: { id: task.id },
         data: {
           status: "FAILED",
-          changesApplied: taskResult.changesApplied,
+          changesApplied: cumulativeChangesApplied,
           verificationStatus: toDbVerificationStatus(verificationStatus),
-          errorCode: taskResult.errorCode ?? (verificationStatus === "failed" ? "VERIFICATION_FAILED" : "TASK_FAILED"),
+          errorCode: taskResult.errorCode ?? (verificationFailed ? "VERIFICATION_FAILED" : "TASK_FAILED"),
           errorMessage,
           completedAt: new Date(),
         },
@@ -545,6 +645,9 @@ async function runTaskWithVerificationAndRecovery(params: {
         taskKey: task.taskKey,
         title: task.title,
         errorMessage,
+        changesApplied: cumulativeChangesApplied,
+        verificationStatus,
+        failureKind,
         recoveryReason: decision.reason,
       },
     });
