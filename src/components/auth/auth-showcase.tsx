@@ -91,8 +91,8 @@ export function AuthShowcase() {
           speed={0.55}
           count={5}
           cloudColor="#fbf8f2"
-          skyTopColor="#8ebae6"
-          skyBottomColor="#e3effa"
+          skyTopColor="#6ea5df"
+          skyBottomColor="#c6dff6"
         />
       </div>
 

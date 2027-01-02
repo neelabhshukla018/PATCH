@@ -167,8 +167,8 @@ export function WorkspaceDashboard({
           speed={0.55}
           count={6}
           cloudColor="#f2eee6"
-          skyTopColor="#5b8ec4"
-          skyBottomColor="#a8cde9"
+          skyTopColor="#457dbd"
+          skyBottomColor="#8dbde6"
         />
         <MatrixRain
           className="opacity-[0.22] mix-blend-multiply"

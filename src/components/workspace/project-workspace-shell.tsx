@@ -2959,8 +2959,8 @@ export function ProjectWorkspaceShell({
           speed={0.45}
           count={6}
           cloudColor="#f5f2eb"
-          skyTopColor="#6a9bcf"
-          skyBottomColor="#c8ddef"
+          skyTopColor="#5287c4"
+          skyBottomColor="#a9cdec"
         />
         {/* Soft atmospheric veil so clouds shine behind cards & gaps without reducing readability */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_95%_85%_at_50%_0%,rgba(250,249,246,0.04),rgba(250,249,246,0.22)_82%)]" />

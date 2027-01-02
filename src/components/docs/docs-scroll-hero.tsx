@@ -73,8 +73,8 @@ export function DocsScrollHero({ header }: DocsScrollHeroProps) {
           speed={0.8}
           count={6}
           cloudColor="#fbf8f2"
-          skyTopColor="#7eaee0"
-          skyBottomColor="#cde4f7"
+          skyTopColor="#5e97d9"
+          skyBottomColor="#b0d4f5"
         />
       </div>
 
