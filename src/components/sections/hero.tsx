@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -71,8 +71,24 @@ const AVATARS = [
   { name: "Sora Nguyen", src: "/avatars/avatar-4.jpg" },
 ];
 
+const HERO_TAGLINES = [
+  { line1: "Trusted by engineers", line2: "shipping real code." },
+  { line1: "Built for teams who", line2: "ship with confidence." },
+  { line1: "Loved by builders", line2: "who care about craft." },
+];
+
 export function Hero({ onOpenAuth }: HeroProps) {
   const [reelOpen, setReelOpen] = useState(false);
+  const [taglineIndex, setTaglineIndex] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setTaglineIndex((prev) => (prev + 1) % HERO_TAGLINES.length);
+    }, 3200);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const currentTagline = HERO_TAGLINES[taglineIndex];
 
   return (
     <section
@@ -440,25 +456,23 @@ export function Hero({ onOpenAuth }: HeroProps) {
         <div className="mt-12 flex flex-col items-start justify-between gap-6 border-t border-[#eceae2] pt-6 sm:flex-row sm:items-end lg:mt-16 lg:border-t-0 lg:pt-0">
           <div>
             <div className="mb-2 h-px w-5 bg-[#8b8980]" />
-            <p className="text-[12.5px] leading-snug text-[#5c5b55]">
-              Trusted by engineering teams
-              <br />
-              shipping every day.
-            </p>
-            <div className="mt-3 flex items-center -space-x-2">
-              {AVATARS.map((a) => (
-                <Image
-                  key={a.src}
-                  src={a.src}
-                  alt={a.name}
-                  width={28}
-                  height={28}
-                  className="h-7 w-7 rounded-full border-2 border-[#faf9f6] object-cover shadow-xs"
-                />
-              ))}
-              <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#faf9f6] bg-white text-[11px] font-medium text-[#111110] shadow-sm">
-                +
-              </span>
+            <div className="relative min-h-[2.7rem] min-w-[180px] sm:min-h-[2.9rem]">
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={taglineIndex}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.4, ease: PATCH_EASE }}
+                  className="text-[14.5px] leading-[1.35] tracking-[-0.01em] text-[#5c5b55] sm:text-[15.5px]"
+                >
+                  {currentTagline.line1}
+                  <br />
+                  <span className="font-medium text-[#111110]">
+                    {currentTagline.line2}
+                  </span>
+                </motion.p>
+              </AnimatePresence>
             </div>
           </div>
 
