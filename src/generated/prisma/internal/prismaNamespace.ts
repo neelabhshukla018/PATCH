@@ -420,7 +420,10 @@ export const ModelName = {
   AgentVerification: 'AgentVerification',
   AgentExecutionEvent: 'AgentExecutionEvent',
   AgentExecutionApproval: 'AgentExecutionApproval',
-  AgentDecision: 'AgentDecision'
+  AgentDecision: 'AgentDecision',
+  ChangeSet: 'ChangeSet',
+  ChangeSetItem: 'ChangeSetItem',
+  ChangeSetRevision: 'ChangeSetRevision'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -436,7 +439,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer" | "agentExecution" | "agentExecutionTask" | "agentToolCall" | "agentVerification" | "agentExecutionEvent" | "agentExecutionApproval" | "agentDecision"
+    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer" | "agentExecution" | "agentExecutionTask" | "agentToolCall" | "agentVerification" | "agentExecutionEvent" | "agentExecutionApproval" | "agentDecision" | "changeSet" | "changeSetItem" | "changeSetRevision"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2216,6 +2219,228 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ChangeSet: {
+      payload: Prisma.$ChangeSetPayload<ExtArgs>
+      fields: Prisma.ChangeSetFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ChangeSetFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ChangeSetFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload>
+        }
+        findFirst: {
+          args: Prisma.ChangeSetFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ChangeSetFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload>
+        }
+        findMany: {
+          args: Prisma.ChangeSetFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload>[]
+        }
+        create: {
+          args: Prisma.ChangeSetCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload>
+        }
+        createMany: {
+          args: Prisma.ChangeSetCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ChangeSetCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload>[]
+        }
+        delete: {
+          args: Prisma.ChangeSetDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload>
+        }
+        update: {
+          args: Prisma.ChangeSetUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload>
+        }
+        deleteMany: {
+          args: Prisma.ChangeSetDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ChangeSetUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ChangeSetUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload>[]
+        }
+        upsert: {
+          args: Prisma.ChangeSetUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetPayload>
+        }
+        aggregate: {
+          args: Prisma.ChangeSetAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateChangeSet>
+        }
+        groupBy: {
+          args: Prisma.ChangeSetGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ChangeSetGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ChangeSetCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ChangeSetCountAggregateOutputType> | number
+        }
+      }
+    }
+    ChangeSetItem: {
+      payload: Prisma.$ChangeSetItemPayload<ExtArgs>
+      fields: Prisma.ChangeSetItemFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ChangeSetItemFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ChangeSetItemFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload>
+        }
+        findFirst: {
+          args: Prisma.ChangeSetItemFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ChangeSetItemFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload>
+        }
+        findMany: {
+          args: Prisma.ChangeSetItemFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload>[]
+        }
+        create: {
+          args: Prisma.ChangeSetItemCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload>
+        }
+        createMany: {
+          args: Prisma.ChangeSetItemCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ChangeSetItemCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload>[]
+        }
+        delete: {
+          args: Prisma.ChangeSetItemDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload>
+        }
+        update: {
+          args: Prisma.ChangeSetItemUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload>
+        }
+        deleteMany: {
+          args: Prisma.ChangeSetItemDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ChangeSetItemUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ChangeSetItemUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload>[]
+        }
+        upsert: {
+          args: Prisma.ChangeSetItemUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetItemPayload>
+        }
+        aggregate: {
+          args: Prisma.ChangeSetItemAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateChangeSetItem>
+        }
+        groupBy: {
+          args: Prisma.ChangeSetItemGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ChangeSetItemGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ChangeSetItemCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ChangeSetItemCountAggregateOutputType> | number
+        }
+      }
+    }
+    ChangeSetRevision: {
+      payload: Prisma.$ChangeSetRevisionPayload<ExtArgs>
+      fields: Prisma.ChangeSetRevisionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ChangeSetRevisionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ChangeSetRevisionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload>
+        }
+        findFirst: {
+          args: Prisma.ChangeSetRevisionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ChangeSetRevisionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload>
+        }
+        findMany: {
+          args: Prisma.ChangeSetRevisionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload>[]
+        }
+        create: {
+          args: Prisma.ChangeSetRevisionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload>
+        }
+        createMany: {
+          args: Prisma.ChangeSetRevisionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ChangeSetRevisionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload>[]
+        }
+        delete: {
+          args: Prisma.ChangeSetRevisionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload>
+        }
+        update: {
+          args: Prisma.ChangeSetRevisionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload>
+        }
+        deleteMany: {
+          args: Prisma.ChangeSetRevisionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ChangeSetRevisionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ChangeSetRevisionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload>[]
+        }
+        upsert: {
+          args: Prisma.ChangeSetRevisionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChangeSetRevisionPayload>
+        }
+        aggregate: {
+          args: Prisma.ChangeSetRevisionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateChangeSetRevision>
+        }
+        groupBy: {
+          args: Prisma.ChangeSetRevisionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ChangeSetRevisionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ChangeSetRevisionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ChangeSetRevisionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2782,6 +3007,88 @@ export const AgentDecisionScalarFieldEnum = {
 export type AgentDecisionScalarFieldEnum = (typeof AgentDecisionScalarFieldEnum)[keyof typeof AgentDecisionScalarFieldEnum]
 
 
+export const ChangeSetScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  planId: 'planId',
+  conversationId: 'conversationId',
+  executionId: 'executionId',
+  source: 'source',
+  title: 'title',
+  description: 'description',
+  status: 'status',
+  version: 'version',
+  idempotencyKey: 'idempotencyKey',
+  baseSnapshotHash: 'baseSnapshotHash',
+  impactSummary: 'impactSummary',
+  conflicts: 'conflicts',
+  metadata: 'metadata',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
+  rejectedAt: 'rejectedAt',
+  rejectionReason: 'rejectionReason',
+  cancelledAt: 'cancelledAt',
+  cancellationReason: 'cancellationReason',
+  appliedAt: 'appliedAt',
+  rolledBackAt: 'rolledBackAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ChangeSetScalarFieldEnum = (typeof ChangeSetScalarFieldEnum)[keyof typeof ChangeSetScalarFieldEnum]
+
+
+export const ChangeSetItemScalarFieldEnum = {
+  id: 'id',
+  changeSetId: 'changeSetId',
+  itemKey: 'itemKey',
+  operation: 'operation',
+  status: 'status',
+  path: 'path',
+  newPath: 'newPath',
+  summary: 'summary',
+  taskKey: 'taskKey',
+  dependsOn: 'dependsOn',
+  executionOrder: 'executionOrder',
+  originalExists: 'originalExists',
+  originalContent: 'originalContent',
+  originalHash: 'originalHash',
+  originalSize: 'originalSize',
+  proposedContent: 'proposedContent',
+  proposedHash: 'proposedHash',
+  proposedSize: 'proposedSize',
+  appliedHash: 'appliedHash',
+  snapshotTruncated: 'snapshotTruncated',
+  diffStats: 'diffStats',
+  conflictDetails: 'conflictDetails',
+  fileOperationId: 'fileOperationId',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  appliedAt: 'appliedAt',
+  rolledBackAt: 'rolledBackAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ChangeSetItemScalarFieldEnum = (typeof ChangeSetItemScalarFieldEnum)[keyof typeof ChangeSetItemScalarFieldEnum]
+
+
+export const ChangeSetRevisionScalarFieldEnum = {
+  id: 'id',
+  changeSetId: 'changeSetId',
+  version: 'version',
+  actorType: 'actorType',
+  actorUserId: 'actorUserId',
+  action: 'action',
+  summary: 'summary',
+  metadata: 'metadata',
+  createdAt: 'createdAt'
+} as const
+
+export type ChangeSetRevisionScalarFieldEnum = (typeof ChangeSetRevisionScalarFieldEnum)[keyof typeof ChangeSetRevisionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3250,6 +3557,48 @@ export type ListEnumAgentDecisionStatusFieldRefInput<$PrismaModel> = FieldRefInp
 
 
 /**
+ * Reference to a field of type 'ChangeSetStatus'
+ */
+export type EnumChangeSetStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ChangeSetStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ChangeSetStatus[]'
+ */
+export type ListEnumChangeSetStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ChangeSetStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ChangeSetItemOperation'
+ */
+export type EnumChangeSetItemOperationFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ChangeSetItemOperation'>
+    
+
+
+/**
+ * Reference to a field of type 'ChangeSetItemOperation[]'
+ */
+export type ListEnumChangeSetItemOperationFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ChangeSetItemOperation[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ChangeSetItemStatus'
+ */
+export type EnumChangeSetItemStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ChangeSetItemStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ChangeSetItemStatus[]'
+ */
+export type ListEnumChangeSetItemStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ChangeSetItemStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -3437,6 +3786,9 @@ export type GlobalOmitConfig = {
   agentExecutionEvent?: Prisma.AgentExecutionEventOmit
   agentExecutionApproval?: Prisma.AgentExecutionApprovalOmit
   agentDecision?: Prisma.AgentDecisionOmit
+  changeSet?: Prisma.ChangeSetOmit
+  changeSetItem?: Prisma.ChangeSetItemOmit
+  changeSetRevision?: Prisma.ChangeSetRevisionOmit
 }
 
 /* Types for Logging */

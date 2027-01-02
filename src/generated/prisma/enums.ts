@@ -281,3 +281,45 @@ export const AgentDecisionStatus = {
 } as const
 
 export type AgentDecisionStatus = (typeof AgentDecisionStatus)[keyof typeof AgentDecisionStatus]
+
+
+export const ChangeSetStatus = {
+  DRAFT: 'DRAFT',
+  READY: 'READY',
+  AWAITING_APPROVAL: 'AWAITING_APPROVAL',
+  APPROVED: 'APPROVED',
+  APPLYING: 'APPLYING',
+  APPLIED: 'APPLIED',
+  PARTIALLY_APPLIED: 'PARTIALLY_APPLIED',
+  CONFLICT: 'CONFLICT',
+  FAILED: 'FAILED',
+  REJECTED: 'REJECTED',
+  CANCELLED: 'CANCELLED',
+  ROLLED_BACK: 'ROLLED_BACK'
+} as const
+
+export type ChangeSetStatus = (typeof ChangeSetStatus)[keyof typeof ChangeSetStatus]
+
+
+export const ChangeSetItemOperation = {
+  CREATE: 'CREATE',
+  MODIFY: 'MODIFY',
+  DELETE: 'DELETE',
+  RENAME: 'RENAME'
+} as const
+
+export type ChangeSetItemOperation = (typeof ChangeSetItemOperation)[keyof typeof ChangeSetItemOperation]
+
+
+export const ChangeSetItemStatus = {
+  PENDING: 'PENDING',
+  VALIDATED: 'VALIDATED',
+  READY: 'READY',
+  APPLIED: 'APPLIED',
+  SKIPPED: 'SKIPPED',
+  CONFLICT: 'CONFLICT',
+  FAILED: 'FAILED',
+  ROLLED_BACK: 'ROLLED_BACK'
+} as const
+
+export type ChangeSetItemStatus = (typeof ChangeSetItemStatus)[keyof typeof ChangeSetItemStatus]

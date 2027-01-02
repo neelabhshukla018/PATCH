@@ -31,6 +31,7 @@ model User {
   previewServers      PreviewServer[]
   agentExecutions     AgentExecution[]
   agentDecisions      AgentDecision[]
+  changeSets          ChangeSet[]
 
   @@map("users")
 }
@@ -160,6 +161,7 @@ model Project {
   previewServer      PreviewServer?
   agentExecutions    AgentExecution[]
   agentDecisions     AgentDecision[]
+  changeSets         ChangeSet[]
 
   @@unique([userId, githubRepoId])
   @@index([userId, lastOpenedAt])
@@ -249,6 +251,7 @@ model AgentConversation {
   commandExecutions CommandExecution[]
   agentExecutions   AgentExecution[]
   decisions         AgentDecision[]
+  changeSets        ChangeSet[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, updatedAt])
@@ -366,6 +369,7 @@ model AgentTaskPlan {
   commandExecutions CommandExecution[]
   agentExecutions   AgentExecution[]
   decisions         AgentDecision[]
+  changeSets        ChangeSet[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, status])
@@ -481,6 +485,7 @@ model FileOperationRecord {
   task             AgentTask?           @relation(fields: [taskId], references: [id], onDelete: SetNull)
   revertsOperation FileOperationRecord? @relation("OperationRollback", fields: [revertsOperationId], references: [id], onDelete: SetNull)
   rollbackEntries  FileOperationRecord[] @relation("OperationRollback")
+  changeSetItems   ChangeSetItem[]
 
   @@index([projectId, createdAt])
   @@index([userId, projectId, createdAt])
@@ -701,6 +706,7 @@ model AgentExecution {
   events        AgentExecutionEvent[]
   approvals     AgentExecutionApproval[]
   decisions     AgentDecision[]
+  changeSets    ChangeSet[]
 
   @@index([userId, projectId, createdAt])
   @@index([projectId, status])
@@ -900,4 +906,153 @@ model AgentDecision {
   @@index([executionId])
   @@index([executionApprovalId])
   @@map("agent_decisions")
+}
+
+// ---------------------------------------------------------------------------
+// Stage 10.3: Multi-File Change Management (Change Sets)
+// ---------------------------------------------------------------------------
+
+enum ChangeSetStatus {
+  DRAFT
+  READY
+  AWAITING_APPROVAL
+  APPROVED
+  APPLYING
+  APPLIED
+  PARTIALLY_APPLIED
+  CONFLICT
+  FAILED
+  REJECTED
+  CANCELLED
+  ROLLED_BACK
+}
+
+enum ChangeSetItemOperation {
+  CREATE
+  MODIFY
+  DELETE
+  RENAME
+}
+
+enum ChangeSetItemStatus {
+  PENDING
+  VALIDATED
+  READY
+  APPLIED
+  SKIPPED
+  CONFLICT
+  FAILED
+  ROLLED_BACK
+}
+
+model ChangeSet {
+  id                    String          @id @default(uuid()) @db.Uuid
+  userId                String          @map("user_id") @db.Uuid
+  projectId             String          @map("project_id") @db.Uuid
+  planId                String?         @map("plan_id") @db.Uuid
+  conversationId        String?         @map("conversation_id") @db.Uuid
+  executionId           String?         @map("execution_id") @db.Uuid
+  source                ProjectSource
+  title                 String
+  description           String          @default("")
+  status                ChangeSetStatus @default(DRAFT)
+  version               Int             @default(1)
+  idempotencyKey        String?         @unique @map("idempotency_key")
+  baseSnapshotHash      String?         @map("base_snapshot_hash")
+  impactSummary         Json?           @map("impact_summary")
+  conflicts             Json            @default("[]")
+  metadata              Json?
+  approvedAt            DateTime?       @map("approved_at") @db.Timestamptz
+  approvedByUserId      String?         @map("approved_by_user_id") @db.Uuid
+  rejectedAt            DateTime?       @map("rejected_at") @db.Timestamptz
+  rejectionReason       String?         @map("rejection_reason")
+  cancelledAt           DateTime?       @map("cancelled_at") @db.Timestamptz
+  cancellationReason    String?         @map("cancellation_reason")
+  appliedAt             DateTime?       @map("applied_at") @db.Timestamptz
+  rolledBackAt          DateTime?       @map("rolled_back_at") @db.Timestamptz
+  createdAt             DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project      Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  plan         AgentTaskPlan?       @relation(fields: [planId], references: [id], onDelete: SetNull)
+  conversation AgentConversation?   @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  execution    AgentExecution?      @relation(fields: [executionId], references: [id], onDelete: SetNull)
+  items        ChangeSetItem[]
+  revisions    ChangeSetRevision[]
+
+  @@index([userId, projectId, updatedAt])
+  @@index([projectId, status])
+  @@index([planId])
+  @@index([conversationId])
+  @@index([executionId])
+  @@map("change_sets")
+}
+
+model ChangeSetItem {
+  id               String                 @id @default(uuid()) @db.Uuid
+  changeSetId      String                 @map("change_set_id") @db.Uuid
+  itemKey          String                 @map("item_key")
+  operation        ChangeSetItemOperation
+  status           ChangeSetItemStatus    @default(PENDING)
+  path             String
+  newPath          String?                @map("new_path")
+  summary          String                 @default("")
+  taskKey          String?                @map("task_key")
+  dependsOn        Json                   @default("[]") @map("depends_on")
+  executionOrder   Int                    @default(0) @map("execution_order")
+  originalExists   Boolean                @default(false) @map("original_exists")
+  /**
+   * Recoverable original content snapshot for CREATED projects only
+   * (within MAX_BACKUP_CONTENT_BYTES and never for sensitive files).
+   * Always null for LOCAL projects so local files stay in the browser.
+   */
+  originalContent  String?                @map("original_content")
+  originalHash     String?                @map("original_hash")
+  originalSize     Int?                   @map("original_size")
+  /**
+   * Proposed new content for CREATE/MODIFY (null for DELETE/RENAME).
+   * For LOCAL projects, content is applied client-side via FileSystemDirectoryHandle.
+   */
+  proposedContent  String?                @map("proposed_content")
+  proposedHash     String?                @map("proposed_hash")
+  proposedSize     Int?                   @map("proposed_size")
+  appliedHash      String?                @map("applied_hash")
+  snapshotTruncated Boolean               @default(false) @map("snapshot_truncated")
+  diffStats        Json?                  @map("diff_stats")
+  conflictDetails  Json?                  @map("conflict_details")
+  fileOperationId  String?                @map("file_operation_id") @db.Uuid
+  errorCode        String?                @map("error_code")
+  errorMessage     String?                @map("error_message")
+  appliedAt        DateTime?              @map("applied_at") @db.Timestamptz
+  rolledBackAt     DateTime?              @map("rolled_back_at") @db.Timestamptz
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+
+  changeSet     ChangeSet            @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+  fileOperation FileOperationRecord? @relation(fields: [fileOperationId], references: [id], onDelete: SetNull)
+
+  @@unique([changeSetId, itemKey])
+  @@index([changeSetId, executionOrder])
+  @@index([changeSetId, status])
+  @@index([fileOperationId])
+  @@map("change_set_items")
+}
+
+model ChangeSetRevision {
+  id          String              @id @default(uuid()) @db.Uuid
+  changeSetId String              @map("change_set_id") @db.Uuid
+  version     Int
+  actorType   AgentPlanAuditActor @default(USER) @map("actor_type")
+  actorUserId String?             @map("actor_user_id") @db.Uuid
+  action      String
+  summary     String
+  metadata    Json?
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  changeSet ChangeSet @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+
+  @@index([changeSetId, createdAt])
+  @@index([changeSetId, version])
+  @@map("change_set_revisions")
 }

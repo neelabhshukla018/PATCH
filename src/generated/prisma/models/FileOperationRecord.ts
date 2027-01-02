@@ -394,6 +394,7 @@ export type FileOperationRecordWhereInput = {
   task?: Prisma.XOR<Prisma.AgentTaskNullableScalarRelationFilter, Prisma.AgentTaskWhereInput> | null
   revertsOperation?: Prisma.XOR<Prisma.FileOperationRecordNullableScalarRelationFilter, Prisma.FileOperationRecordWhereInput> | null
   rollbackEntries?: Prisma.FileOperationRecordListRelationFilter
+  changeSetItems?: Prisma.ChangeSetItemListRelationFilter
 }
 
 export type FileOperationRecordOrderByWithRelationInput = {
@@ -430,6 +431,7 @@ export type FileOperationRecordOrderByWithRelationInput = {
   task?: Prisma.AgentTaskOrderByWithRelationInput
   revertsOperation?: Prisma.FileOperationRecordOrderByWithRelationInput
   rollbackEntries?: Prisma.FileOperationRecordOrderByRelationAggregateInput
+  changeSetItems?: Prisma.ChangeSetItemOrderByRelationAggregateInput
 }
 
 export type FileOperationRecordWhereUniqueInput = Prisma.AtLeast<{
@@ -469,6 +471,7 @@ export type FileOperationRecordWhereUniqueInput = Prisma.AtLeast<{
   task?: Prisma.XOR<Prisma.AgentTaskNullableScalarRelationFilter, Prisma.AgentTaskWhereInput> | null
   revertsOperation?: Prisma.XOR<Prisma.FileOperationRecordNullableScalarRelationFilter, Prisma.FileOperationRecordWhereInput> | null
   rollbackEntries?: Prisma.FileOperationRecordListRelationFilter
+  changeSetItems?: Prisma.ChangeSetItemListRelationFilter
 }, "id">
 
 export type FileOperationRecordOrderByWithAggregationInput = {
@@ -568,6 +571,7 @@ export type FileOperationRecordCreateInput = {
   task?: Prisma.AgentTaskCreateNestedOneWithoutFileOperationsInput
   revertsOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutRollbackEntriesInput
   rollbackEntries?: Prisma.FileOperationRecordCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordUncheckedCreateInput = {
@@ -599,6 +603,7 @@ export type FileOperationRecordUncheckedCreateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordUpdateInput = {
@@ -630,6 +635,7 @@ export type FileOperationRecordUpdateInput = {
   task?: Prisma.AgentTaskUpdateOneWithoutFileOperationsNestedInput
   revertsOperation?: Prisma.FileOperationRecordUpdateOneWithoutRollbackEntriesNestedInput
   rollbackEntries?: Prisma.FileOperationRecordUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateInput = {
@@ -661,6 +667,7 @@ export type FileOperationRecordUncheckedUpdateInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordCreateManyInput = {
@@ -1101,6 +1108,22 @@ export type FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationNestedI
   deleteMany?: Prisma.FileOperationRecordScalarWhereInput | Prisma.FileOperationRecordScalarWhereInput[]
 }
 
+export type FileOperationRecordCreateNestedOneWithoutChangeSetItemsInput = {
+  create?: Prisma.XOR<Prisma.FileOperationRecordCreateWithoutChangeSetItemsInput, Prisma.FileOperationRecordUncheckedCreateWithoutChangeSetItemsInput>
+  connectOrCreate?: Prisma.FileOperationRecordCreateOrConnectWithoutChangeSetItemsInput
+  connect?: Prisma.FileOperationRecordWhereUniqueInput
+}
+
+export type FileOperationRecordUpdateOneWithoutChangeSetItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.FileOperationRecordCreateWithoutChangeSetItemsInput, Prisma.FileOperationRecordUncheckedCreateWithoutChangeSetItemsInput>
+  connectOrCreate?: Prisma.FileOperationRecordCreateOrConnectWithoutChangeSetItemsInput
+  upsert?: Prisma.FileOperationRecordUpsertWithoutChangeSetItemsInput
+  disconnect?: Prisma.FileOperationRecordWhereInput | boolean
+  delete?: Prisma.FileOperationRecordWhereInput | boolean
+  connect?: Prisma.FileOperationRecordWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.FileOperationRecordUpdateToOneWithWhereWithoutChangeSetItemsInput, Prisma.FileOperationRecordUpdateWithoutChangeSetItemsInput>, Prisma.FileOperationRecordUncheckedUpdateWithoutChangeSetItemsInput>
+}
+
 export type FileOperationRecordCreateWithoutUserInput = {
   id?: string
   source: $Enums.ProjectSource
@@ -1129,6 +1152,7 @@ export type FileOperationRecordCreateWithoutUserInput = {
   task?: Prisma.AgentTaskCreateNestedOneWithoutFileOperationsInput
   revertsOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutRollbackEntriesInput
   rollbackEntries?: Prisma.FileOperationRecordCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordUncheckedCreateWithoutUserInput = {
@@ -1159,6 +1183,7 @@ export type FileOperationRecordUncheckedCreateWithoutUserInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordCreateOrConnectWithoutUserInput = {
@@ -1248,6 +1273,7 @@ export type FileOperationRecordCreateWithoutProjectInput = {
   task?: Prisma.AgentTaskCreateNestedOneWithoutFileOperationsInput
   revertsOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutRollbackEntriesInput
   rollbackEntries?: Prisma.FileOperationRecordCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordUncheckedCreateWithoutProjectInput = {
@@ -1278,6 +1304,7 @@ export type FileOperationRecordUncheckedCreateWithoutProjectInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordCreateOrConnectWithoutProjectInput = {
@@ -1334,6 +1361,7 @@ export type FileOperationRecordCreateWithoutPlanInput = {
   task?: Prisma.AgentTaskCreateNestedOneWithoutFileOperationsInput
   revertsOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutRollbackEntriesInput
   rollbackEntries?: Prisma.FileOperationRecordCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordUncheckedCreateWithoutPlanInput = {
@@ -1364,6 +1392,7 @@ export type FileOperationRecordUncheckedCreateWithoutPlanInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordCreateOrConnectWithoutPlanInput = {
@@ -1420,6 +1449,7 @@ export type FileOperationRecordCreateWithoutTaskInput = {
   plan?: Prisma.AgentTaskPlanCreateNestedOneWithoutFileOperationsInput
   revertsOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutRollbackEntriesInput
   rollbackEntries?: Prisma.FileOperationRecordCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordUncheckedCreateWithoutTaskInput = {
@@ -1450,6 +1480,7 @@ export type FileOperationRecordUncheckedCreateWithoutTaskInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordCreateOrConnectWithoutTaskInput = {
@@ -1506,6 +1537,7 @@ export type FileOperationRecordCreateWithoutRollbackEntriesInput = {
   plan?: Prisma.AgentTaskPlanCreateNestedOneWithoutFileOperationsInput
   task?: Prisma.AgentTaskCreateNestedOneWithoutFileOperationsInput
   revertsOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutRollbackEntriesInput
+  changeSetItems?: Prisma.ChangeSetItemCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordUncheckedCreateWithoutRollbackEntriesInput = {
@@ -1536,6 +1568,7 @@ export type FileOperationRecordUncheckedCreateWithoutRollbackEntriesInput = {
   errorMessage?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
+  changeSetItems?: Prisma.ChangeSetItemUncheckedCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordCreateOrConnectWithoutRollbackEntriesInput = {
@@ -1571,6 +1604,7 @@ export type FileOperationRecordCreateWithoutRevertsOperationInput = {
   plan?: Prisma.AgentTaskPlanCreateNestedOneWithoutFileOperationsInput
   task?: Prisma.AgentTaskCreateNestedOneWithoutFileOperationsInput
   rollbackEntries?: Prisma.FileOperationRecordCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordUncheckedCreateWithoutRevertsOperationInput = {
@@ -1601,6 +1635,7 @@ export type FileOperationRecordUncheckedCreateWithoutRevertsOperationInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutRevertsOperationInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedCreateNestedManyWithoutFileOperationInput
 }
 
 export type FileOperationRecordCreateOrConnectWithoutRevertsOperationInput = {
@@ -1652,6 +1687,7 @@ export type FileOperationRecordUpdateWithoutRollbackEntriesInput = {
   plan?: Prisma.AgentTaskPlanUpdateOneWithoutFileOperationsNestedInput
   task?: Prisma.AgentTaskUpdateOneWithoutFileOperationsNestedInput
   revertsOperation?: Prisma.FileOperationRecordUpdateOneWithoutRollbackEntriesNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateWithoutRollbackEntriesInput = {
@@ -1682,6 +1718,7 @@ export type FileOperationRecordUncheckedUpdateWithoutRollbackEntriesInput = {
   errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  changeSetItems?: Prisma.ChangeSetItemUncheckedUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUpsertWithWhereUniqueWithoutRevertsOperationInput = {
@@ -1698,6 +1735,146 @@ export type FileOperationRecordUpdateWithWhereUniqueWithoutRevertsOperationInput
 export type FileOperationRecordUpdateManyWithWhereWithoutRevertsOperationInput = {
   where: Prisma.FileOperationRecordScalarWhereInput
   data: Prisma.XOR<Prisma.FileOperationRecordUpdateManyMutationInput, Prisma.FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationInput>
+}
+
+export type FileOperationRecordCreateWithoutChangeSetItemsInput = {
+  id?: string
+  source: $Enums.ProjectSource
+  operation: $Enums.FileOperationType
+  status?: $Enums.FileOperationStatus
+  path: string
+  newPath?: string | null
+  summary?: string | null
+  previousFingerprint?: string | null
+  newFingerprint?: string | null
+  previousSize?: number | null
+  newSize?: number | null
+  previousContent?: string | null
+  newContent?: string | null
+  backupTruncated?: boolean
+  canRollback?: boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  rolledBackAt?: Date | string | null
+  rolledBackById?: string | null
+  errorCode?: string | null
+  errorMessage?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  project: Prisma.ProjectCreateNestedOneWithoutFileOperationsInput
+  user: Prisma.UserCreateNestedOneWithoutFileOperationsInput
+  plan?: Prisma.AgentTaskPlanCreateNestedOneWithoutFileOperationsInput
+  task?: Prisma.AgentTaskCreateNestedOneWithoutFileOperationsInput
+  revertsOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutRollbackEntriesInput
+  rollbackEntries?: Prisma.FileOperationRecordCreateNestedManyWithoutRevertsOperationInput
+}
+
+export type FileOperationRecordUncheckedCreateWithoutChangeSetItemsInput = {
+  id?: string
+  projectId: string
+  userId: string
+  source: $Enums.ProjectSource
+  planId?: string | null
+  taskId?: string | null
+  operation: $Enums.FileOperationType
+  status?: $Enums.FileOperationStatus
+  path: string
+  newPath?: string | null
+  summary?: string | null
+  previousFingerprint?: string | null
+  newFingerprint?: string | null
+  previousSize?: number | null
+  newSize?: number | null
+  previousContent?: string | null
+  newContent?: string | null
+  backupTruncated?: boolean
+  canRollback?: boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  revertsOperationId?: string | null
+  rolledBackAt?: Date | string | null
+  rolledBackById?: string | null
+  errorCode?: string | null
+  errorMessage?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  rollbackEntries?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutRevertsOperationInput
+}
+
+export type FileOperationRecordCreateOrConnectWithoutChangeSetItemsInput = {
+  where: Prisma.FileOperationRecordWhereUniqueInput
+  create: Prisma.XOR<Prisma.FileOperationRecordCreateWithoutChangeSetItemsInput, Prisma.FileOperationRecordUncheckedCreateWithoutChangeSetItemsInput>
+}
+
+export type FileOperationRecordUpsertWithoutChangeSetItemsInput = {
+  update: Prisma.XOR<Prisma.FileOperationRecordUpdateWithoutChangeSetItemsInput, Prisma.FileOperationRecordUncheckedUpdateWithoutChangeSetItemsInput>
+  create: Prisma.XOR<Prisma.FileOperationRecordCreateWithoutChangeSetItemsInput, Prisma.FileOperationRecordUncheckedCreateWithoutChangeSetItemsInput>
+  where?: Prisma.FileOperationRecordWhereInput
+}
+
+export type FileOperationRecordUpdateToOneWithWhereWithoutChangeSetItemsInput = {
+  where?: Prisma.FileOperationRecordWhereInput
+  data: Prisma.XOR<Prisma.FileOperationRecordUpdateWithoutChangeSetItemsInput, Prisma.FileOperationRecordUncheckedUpdateWithoutChangeSetItemsInput>
+}
+
+export type FileOperationRecordUpdateWithoutChangeSetItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumProjectSourceFieldUpdateOperationsInput | $Enums.ProjectSource
+  operation?: Prisma.EnumFileOperationTypeFieldUpdateOperationsInput | $Enums.FileOperationType
+  status?: Prisma.EnumFileOperationStatusFieldUpdateOperationsInput | $Enums.FileOperationStatus
+  path?: Prisma.StringFieldUpdateOperationsInput | string
+  newPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  newFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  newSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  newContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backupTruncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  canRollback?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rolledBackById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  project?: Prisma.ProjectUpdateOneRequiredWithoutFileOperationsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutFileOperationsNestedInput
+  plan?: Prisma.AgentTaskPlanUpdateOneWithoutFileOperationsNestedInput
+  task?: Prisma.AgentTaskUpdateOneWithoutFileOperationsNestedInput
+  revertsOperation?: Prisma.FileOperationRecordUpdateOneWithoutRollbackEntriesNestedInput
+  rollbackEntries?: Prisma.FileOperationRecordUpdateManyWithoutRevertsOperationNestedInput
+}
+
+export type FileOperationRecordUncheckedUpdateWithoutChangeSetItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumProjectSourceFieldUpdateOperationsInput | $Enums.ProjectSource
+  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taskId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  operation?: Prisma.EnumFileOperationTypeFieldUpdateOperationsInput | $Enums.FileOperationType
+  status?: Prisma.EnumFileOperationStatusFieldUpdateOperationsInput | $Enums.FileOperationStatus
+  path?: Prisma.StringFieldUpdateOperationsInput | string
+  newPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  summary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  newFingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previousSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  newSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  previousContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  newContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  backupTruncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  canRollback?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  revertsOperationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rolledBackById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rollbackEntries?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationNestedInput
 }
 
 export type FileOperationRecordCreateManyUserInput = {
@@ -1757,6 +1934,7 @@ export type FileOperationRecordUpdateWithoutUserInput = {
   task?: Prisma.AgentTaskUpdateOneWithoutFileOperationsNestedInput
   revertsOperation?: Prisma.FileOperationRecordUpdateOneWithoutRollbackEntriesNestedInput
   rollbackEntries?: Prisma.FileOperationRecordUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateWithoutUserInput = {
@@ -1787,6 +1965,7 @@ export type FileOperationRecordUncheckedUpdateWithoutUserInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateManyWithoutUserInput = {
@@ -1875,6 +2054,7 @@ export type FileOperationRecordUpdateWithoutProjectInput = {
   task?: Prisma.AgentTaskUpdateOneWithoutFileOperationsNestedInput
   revertsOperation?: Prisma.FileOperationRecordUpdateOneWithoutRollbackEntriesNestedInput
   rollbackEntries?: Prisma.FileOperationRecordUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateWithoutProjectInput = {
@@ -1905,6 +2085,7 @@ export type FileOperationRecordUncheckedUpdateWithoutProjectInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateManyWithoutProjectInput = {
@@ -1993,6 +2174,7 @@ export type FileOperationRecordUpdateWithoutPlanInput = {
   task?: Prisma.AgentTaskUpdateOneWithoutFileOperationsNestedInput
   revertsOperation?: Prisma.FileOperationRecordUpdateOneWithoutRollbackEntriesNestedInput
   rollbackEntries?: Prisma.FileOperationRecordUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateWithoutPlanInput = {
@@ -2023,6 +2205,7 @@ export type FileOperationRecordUncheckedUpdateWithoutPlanInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateManyWithoutPlanInput = {
@@ -2111,6 +2294,7 @@ export type FileOperationRecordUpdateWithoutTaskInput = {
   plan?: Prisma.AgentTaskPlanUpdateOneWithoutFileOperationsNestedInput
   revertsOperation?: Prisma.FileOperationRecordUpdateOneWithoutRollbackEntriesNestedInput
   rollbackEntries?: Prisma.FileOperationRecordUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateWithoutTaskInput = {
@@ -2141,6 +2325,7 @@ export type FileOperationRecordUncheckedUpdateWithoutTaskInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateManyWithoutTaskInput = {
@@ -2229,6 +2414,7 @@ export type FileOperationRecordUpdateWithoutRevertsOperationInput = {
   plan?: Prisma.AgentTaskPlanUpdateOneWithoutFileOperationsNestedInput
   task?: Prisma.AgentTaskUpdateOneWithoutFileOperationsNestedInput
   rollbackEntries?: Prisma.FileOperationRecordUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateWithoutRevertsOperationInput = {
@@ -2259,6 +2445,7 @@ export type FileOperationRecordUncheckedUpdateWithoutRevertsOperationInput = {
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rollbackEntries?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationNestedInput
+  changeSetItems?: Prisma.ChangeSetItemUncheckedUpdateManyWithoutFileOperationNestedInput
 }
 
 export type FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationInput = {
@@ -2297,10 +2484,12 @@ export type FileOperationRecordUncheckedUpdateManyWithoutRevertsOperationInput =
 
 export type FileOperationRecordCountOutputType = {
   rollbackEntries: number
+  changeSetItems: number
 }
 
 export type FileOperationRecordCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rollbackEntries?: boolean | FileOperationRecordCountOutputTypeCountRollbackEntriesArgs
+  changeSetItems?: boolean | FileOperationRecordCountOutputTypeCountChangeSetItemsArgs
 }
 
 /**
@@ -2318,6 +2507,13 @@ export type FileOperationRecordCountOutputTypeDefaultArgs<ExtArgs extends runtim
  */
 export type FileOperationRecordCountOutputTypeCountRollbackEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.FileOperationRecordWhereInput
+}
+
+/**
+ * FileOperationRecordCountOutputType without action
+ */
+export type FileOperationRecordCountOutputTypeCountChangeSetItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ChangeSetItemWhereInput
 }
 
 
@@ -2355,6 +2551,7 @@ export type FileOperationRecordSelect<ExtArgs extends runtime.Types.Extensions.I
   task?: boolean | Prisma.FileOperationRecord$taskArgs<ExtArgs>
   revertsOperation?: boolean | Prisma.FileOperationRecord$revertsOperationArgs<ExtArgs>
   rollbackEntries?: boolean | Prisma.FileOperationRecord$rollbackEntriesArgs<ExtArgs>
+  changeSetItems?: boolean | Prisma.FileOperationRecord$changeSetItemsArgs<ExtArgs>
   _count?: boolean | Prisma.FileOperationRecordCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["fileOperationRecord"]>
 
@@ -2466,6 +2663,7 @@ export type FileOperationRecordInclude<ExtArgs extends runtime.Types.Extensions.
   task?: boolean | Prisma.FileOperationRecord$taskArgs<ExtArgs>
   revertsOperation?: boolean | Prisma.FileOperationRecord$revertsOperationArgs<ExtArgs>
   rollbackEntries?: boolean | Prisma.FileOperationRecord$rollbackEntriesArgs<ExtArgs>
+  changeSetItems?: boolean | Prisma.FileOperationRecord$changeSetItemsArgs<ExtArgs>
   _count?: boolean | Prisma.FileOperationRecordCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type FileOperationRecordIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2492,6 +2690,7 @@ export type $FileOperationRecordPayload<ExtArgs extends runtime.Types.Extensions
     task: Prisma.$AgentTaskPayload<ExtArgs> | null
     revertsOperation: Prisma.$FileOperationRecordPayload<ExtArgs> | null
     rollbackEntries: Prisma.$FileOperationRecordPayload<ExtArgs>[]
+    changeSetItems: Prisma.$ChangeSetItemPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2927,6 +3126,7 @@ export interface Prisma__FileOperationRecordClient<T, Null = never, ExtArgs exte
   task<T extends Prisma.FileOperationRecord$taskArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FileOperationRecord$taskArgs<ExtArgs>>): Prisma.Prisma__AgentTaskClient<runtime.Types.Result.GetResult<Prisma.$AgentTaskPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   revertsOperation<T extends Prisma.FileOperationRecord$revertsOperationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FileOperationRecord$revertsOperationArgs<ExtArgs>>): Prisma.Prisma__FileOperationRecordClient<runtime.Types.Result.GetResult<Prisma.$FileOperationRecordPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   rollbackEntries<T extends Prisma.FileOperationRecord$rollbackEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FileOperationRecord$rollbackEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FileOperationRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  changeSetItems<T extends Prisma.FileOperationRecord$changeSetItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FileOperationRecord$changeSetItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChangeSetItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3462,6 +3662,30 @@ export type FileOperationRecord$rollbackEntriesArgs<ExtArgs extends runtime.Type
   take?: number
   skip?: number
   distinct?: Prisma.FileOperationRecordScalarFieldEnum | Prisma.FileOperationRecordScalarFieldEnum[]
+}
+
+/**
+ * FileOperationRecord.changeSetItems
+ */
+export type FileOperationRecord$changeSetItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ChangeSetItem
+   */
+  select?: Prisma.ChangeSetItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ChangeSetItem
+   */
+  omit?: Prisma.ChangeSetItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ChangeSetItemInclude<ExtArgs> | null
+  where?: Prisma.ChangeSetItemWhereInput
+  orderBy?: Prisma.ChangeSetItemOrderByWithRelationInput | Prisma.ChangeSetItemOrderByWithRelationInput[]
+  cursor?: Prisma.ChangeSetItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ChangeSetItemScalarFieldEnum | Prisma.ChangeSetItemScalarFieldEnum[]
 }
 
 /**

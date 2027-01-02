@@ -820,6 +820,57 @@ export type EnumAgentDecisionStatusWithAggregatesFilter<$PrismaModel = never> = 
   _max?: Prisma.NestedEnumAgentDecisionStatusFilter<$PrismaModel>
 }
 
+export type EnumChangeSetStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetStatus | Prisma.EnumChangeSetStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetStatus[] | Prisma.ListEnumChangeSetStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetStatus[] | Prisma.ListEnumChangeSetStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetStatusFilter<$PrismaModel> | $Enums.ChangeSetStatus
+}
+
+export type EnumChangeSetStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetStatus | Prisma.EnumChangeSetStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetStatus[] | Prisma.ListEnumChangeSetStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetStatus[] | Prisma.ListEnumChangeSetStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetStatusWithAggregatesFilter<$PrismaModel> | $Enums.ChangeSetStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumChangeSetStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumChangeSetStatusFilter<$PrismaModel>
+}
+
+export type EnumChangeSetItemOperationFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetItemOperation | Prisma.EnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetItemOperation[] | Prisma.ListEnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetItemOperation[] | Prisma.ListEnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetItemOperationFilter<$PrismaModel> | $Enums.ChangeSetItemOperation
+}
+
+export type EnumChangeSetItemStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetItemStatus | Prisma.EnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetItemStatus[] | Prisma.ListEnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetItemStatus[] | Prisma.ListEnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetItemStatusFilter<$PrismaModel> | $Enums.ChangeSetItemStatus
+}
+
+export type EnumChangeSetItemOperationWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetItemOperation | Prisma.EnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetItemOperation[] | Prisma.ListEnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetItemOperation[] | Prisma.ListEnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetItemOperationWithAggregatesFilter<$PrismaModel> | $Enums.ChangeSetItemOperation
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumChangeSetItemOperationFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumChangeSetItemOperationFilter<$PrismaModel>
+}
+
+export type EnumChangeSetItemStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetItemStatus | Prisma.EnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetItemStatus[] | Prisma.ListEnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetItemStatus[] | Prisma.ListEnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetItemStatusWithAggregatesFilter<$PrismaModel> | $Enums.ChangeSetItemStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumChangeSetItemStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumChangeSetItemStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1579,6 +1630,57 @@ export type NestedEnumAgentDecisionStatusWithAggregatesFilter<$PrismaModel = nev
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumAgentDecisionStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumAgentDecisionStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumChangeSetStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetStatus | Prisma.EnumChangeSetStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetStatus[] | Prisma.ListEnumChangeSetStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetStatus[] | Prisma.ListEnumChangeSetStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetStatusFilter<$PrismaModel> | $Enums.ChangeSetStatus
+}
+
+export type NestedEnumChangeSetStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetStatus | Prisma.EnumChangeSetStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetStatus[] | Prisma.ListEnumChangeSetStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetStatus[] | Prisma.ListEnumChangeSetStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetStatusWithAggregatesFilter<$PrismaModel> | $Enums.ChangeSetStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumChangeSetStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumChangeSetStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumChangeSetItemOperationFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetItemOperation | Prisma.EnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetItemOperation[] | Prisma.ListEnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetItemOperation[] | Prisma.ListEnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetItemOperationFilter<$PrismaModel> | $Enums.ChangeSetItemOperation
+}
+
+export type NestedEnumChangeSetItemStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetItemStatus | Prisma.EnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetItemStatus[] | Prisma.ListEnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetItemStatus[] | Prisma.ListEnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetItemStatusFilter<$PrismaModel> | $Enums.ChangeSetItemStatus
+}
+
+export type NestedEnumChangeSetItemOperationWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetItemOperation | Prisma.EnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetItemOperation[] | Prisma.ListEnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetItemOperation[] | Prisma.ListEnumChangeSetItemOperationFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetItemOperationWithAggregatesFilter<$PrismaModel> | $Enums.ChangeSetItemOperation
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumChangeSetItemOperationFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumChangeSetItemOperationFilter<$PrismaModel>
+}
+
+export type NestedEnumChangeSetItemStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetItemStatus | Prisma.EnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetItemStatus[] | Prisma.ListEnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetItemStatus[] | Prisma.ListEnumChangeSetItemStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetItemStatusWithAggregatesFilter<$PrismaModel> | $Enums.ChangeSetItemStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumChangeSetItemStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumChangeSetItemStatusFilter<$PrismaModel>
 }
 
 

@@ -161,3 +161,18 @@ export type AgentExecutionApproval = Prisma.AgentExecutionApprovalModel
  * 
  */
 export type AgentDecision = Prisma.AgentDecisionModel
+/**
+ * Model ChangeSet
+ * 
+ */
+export type ChangeSet = Prisma.ChangeSetModel
+/**
+ * Model ChangeSetItem
+ * 
+ */
+export type ChangeSetItem = Prisma.ChangeSetItemModel
+/**
+ * Model ChangeSetRevision
+ * 
+ */
+export type ChangeSetRevision = Prisma.ChangeSetRevisionModel

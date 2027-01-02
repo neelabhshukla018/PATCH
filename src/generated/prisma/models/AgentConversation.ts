@@ -197,6 +197,7 @@ export type AgentConversationWhereInput = {
   commandExecutions?: Prisma.CommandExecutionListRelationFilter
   agentExecutions?: Prisma.AgentExecutionListRelationFilter
   decisions?: Prisma.AgentDecisionListRelationFilter
+  changeSets?: Prisma.ChangeSetListRelationFilter
 }
 
 export type AgentConversationOrderByWithRelationInput = {
@@ -213,6 +214,7 @@ export type AgentConversationOrderByWithRelationInput = {
   commandExecutions?: Prisma.CommandExecutionOrderByRelationAggregateInput
   agentExecutions?: Prisma.AgentExecutionOrderByRelationAggregateInput
   decisions?: Prisma.AgentDecisionOrderByRelationAggregateInput
+  changeSets?: Prisma.ChangeSetOrderByRelationAggregateInput
 }
 
 export type AgentConversationWhereUniqueInput = Prisma.AtLeast<{
@@ -232,6 +234,7 @@ export type AgentConversationWhereUniqueInput = Prisma.AtLeast<{
   commandExecutions?: Prisma.CommandExecutionListRelationFilter
   agentExecutions?: Prisma.AgentExecutionListRelationFilter
   decisions?: Prisma.AgentDecisionListRelationFilter
+  changeSets?: Prisma.ChangeSetListRelationFilter
 }, "id">
 
 export type AgentConversationOrderByWithAggregationInput = {
@@ -270,6 +273,7 @@ export type AgentConversationCreateInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationUncheckedCreateInput = {
@@ -284,6 +288,7 @@ export type AgentConversationUncheckedCreateInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationUpdateInput = {
@@ -298,6 +303,7 @@ export type AgentConversationUpdateInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationUncheckedUpdateInput = {
@@ -312,6 +318,7 @@ export type AgentConversationUncheckedUpdateInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationCreateManyInput = {
@@ -546,6 +553,22 @@ export type AgentConversationUpdateOneRequiredWithoutDecisionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.AgentConversationUpdateToOneWithWhereWithoutDecisionsInput, Prisma.AgentConversationUpdateWithoutDecisionsInput>, Prisma.AgentConversationUncheckedUpdateWithoutDecisionsInput>
 }
 
+export type AgentConversationCreateNestedOneWithoutChangeSetsInput = {
+  create?: Prisma.XOR<Prisma.AgentConversationCreateWithoutChangeSetsInput, Prisma.AgentConversationUncheckedCreateWithoutChangeSetsInput>
+  connectOrCreate?: Prisma.AgentConversationCreateOrConnectWithoutChangeSetsInput
+  connect?: Prisma.AgentConversationWhereUniqueInput
+}
+
+export type AgentConversationUpdateOneWithoutChangeSetsNestedInput = {
+  create?: Prisma.XOR<Prisma.AgentConversationCreateWithoutChangeSetsInput, Prisma.AgentConversationUncheckedCreateWithoutChangeSetsInput>
+  connectOrCreate?: Prisma.AgentConversationCreateOrConnectWithoutChangeSetsInput
+  upsert?: Prisma.AgentConversationUpsertWithoutChangeSetsInput
+  disconnect?: Prisma.AgentConversationWhereInput | boolean
+  delete?: Prisma.AgentConversationWhereInput | boolean
+  connect?: Prisma.AgentConversationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AgentConversationUpdateToOneWithWhereWithoutChangeSetsInput, Prisma.AgentConversationUpdateWithoutChangeSetsInput>, Prisma.AgentConversationUncheckedUpdateWithoutChangeSetsInput>
+}
+
 export type AgentConversationCreateWithoutUserInput = {
   id?: string
   title?: string
@@ -557,6 +580,7 @@ export type AgentConversationCreateWithoutUserInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationUncheckedCreateWithoutUserInput = {
@@ -570,6 +594,7 @@ export type AgentConversationUncheckedCreateWithoutUserInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationCreateOrConnectWithoutUserInput = {
@@ -621,6 +646,7 @@ export type AgentConversationCreateWithoutProjectInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationUncheckedCreateWithoutProjectInput = {
@@ -634,6 +660,7 @@ export type AgentConversationUncheckedCreateWithoutProjectInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationCreateOrConnectWithoutProjectInput = {
@@ -673,6 +700,7 @@ export type AgentConversationCreateWithoutMessagesInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationUncheckedCreateWithoutMessagesInput = {
@@ -686,6 +714,7 @@ export type AgentConversationUncheckedCreateWithoutMessagesInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationCreateOrConnectWithoutMessagesInput = {
@@ -715,6 +744,7 @@ export type AgentConversationUpdateWithoutMessagesInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationUncheckedUpdateWithoutMessagesInput = {
@@ -728,6 +758,7 @@ export type AgentConversationUncheckedUpdateWithoutMessagesInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationCreateWithoutTaskPlansInput = {
@@ -741,6 +772,7 @@ export type AgentConversationCreateWithoutTaskPlansInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationUncheckedCreateWithoutTaskPlansInput = {
@@ -754,6 +786,7 @@ export type AgentConversationUncheckedCreateWithoutTaskPlansInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationCreateOrConnectWithoutTaskPlansInput = {
@@ -783,6 +816,7 @@ export type AgentConversationUpdateWithoutTaskPlansInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationUncheckedUpdateWithoutTaskPlansInput = {
@@ -796,6 +830,7 @@ export type AgentConversationUncheckedUpdateWithoutTaskPlansInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationCreateWithoutCommandExecutionsInput = {
@@ -809,6 +844,7 @@ export type AgentConversationCreateWithoutCommandExecutionsInput = {
   taskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationUncheckedCreateWithoutCommandExecutionsInput = {
@@ -822,6 +858,7 @@ export type AgentConversationUncheckedCreateWithoutCommandExecutionsInput = {
   taskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationCreateOrConnectWithoutCommandExecutionsInput = {
@@ -851,6 +888,7 @@ export type AgentConversationUpdateWithoutCommandExecutionsInput = {
   taskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationUncheckedUpdateWithoutCommandExecutionsInput = {
@@ -864,6 +902,7 @@ export type AgentConversationUncheckedUpdateWithoutCommandExecutionsInput = {
   taskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationCreateWithoutAgentExecutionsInput = {
@@ -877,6 +916,7 @@ export type AgentConversationCreateWithoutAgentExecutionsInput = {
   taskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutConversationInput
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationUncheckedCreateWithoutAgentExecutionsInput = {
@@ -890,6 +930,7 @@ export type AgentConversationUncheckedCreateWithoutAgentExecutionsInput = {
   taskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutConversationInput
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutConversationInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationCreateOrConnectWithoutAgentExecutionsInput = {
@@ -919,6 +960,7 @@ export type AgentConversationUpdateWithoutAgentExecutionsInput = {
   taskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutConversationNestedInput
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationUncheckedUpdateWithoutAgentExecutionsInput = {
@@ -932,6 +974,7 @@ export type AgentConversationUncheckedUpdateWithoutAgentExecutionsInput = {
   taskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutConversationNestedInput
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationCreateWithoutDecisionsInput = {
@@ -945,6 +988,7 @@ export type AgentConversationCreateWithoutDecisionsInput = {
   taskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutConversationInput
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationUncheckedCreateWithoutDecisionsInput = {
@@ -958,6 +1002,7 @@ export type AgentConversationUncheckedCreateWithoutDecisionsInput = {
   taskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutConversationInput
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutConversationInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutConversationInput
+  changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutConversationInput
 }
 
 export type AgentConversationCreateOrConnectWithoutDecisionsInput = {
@@ -987,6 +1032,7 @@ export type AgentConversationUpdateWithoutDecisionsInput = {
   taskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutConversationNestedInput
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationUncheckedUpdateWithoutDecisionsInput = {
@@ -1000,6 +1046,79 @@ export type AgentConversationUncheckedUpdateWithoutDecisionsInput = {
   taskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutConversationNestedInput
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutConversationNestedInput
+}
+
+export type AgentConversationCreateWithoutChangeSetsInput = {
+  id?: string
+  title?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutAgentConversationsInput
+  project: Prisma.ProjectCreateNestedOneWithoutAgentConversationsInput
+  messages?: Prisma.AgentMessageCreateNestedManyWithoutConversationInput
+  taskPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutConversationInput
+  commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutConversationInput
+  agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutConversationInput
+  decisions?: Prisma.AgentDecisionCreateNestedManyWithoutConversationInput
+}
+
+export type AgentConversationUncheckedCreateWithoutChangeSetsInput = {
+  id?: string
+  userId: string
+  projectId: string
+  title?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  messages?: Prisma.AgentMessageUncheckedCreateNestedManyWithoutConversationInput
+  taskPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutConversationInput
+  commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutConversationInput
+  agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutConversationInput
+  decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutConversationInput
+}
+
+export type AgentConversationCreateOrConnectWithoutChangeSetsInput = {
+  where: Prisma.AgentConversationWhereUniqueInput
+  create: Prisma.XOR<Prisma.AgentConversationCreateWithoutChangeSetsInput, Prisma.AgentConversationUncheckedCreateWithoutChangeSetsInput>
+}
+
+export type AgentConversationUpsertWithoutChangeSetsInput = {
+  update: Prisma.XOR<Prisma.AgentConversationUpdateWithoutChangeSetsInput, Prisma.AgentConversationUncheckedUpdateWithoutChangeSetsInput>
+  create: Prisma.XOR<Prisma.AgentConversationCreateWithoutChangeSetsInput, Prisma.AgentConversationUncheckedCreateWithoutChangeSetsInput>
+  where?: Prisma.AgentConversationWhereInput
+}
+
+export type AgentConversationUpdateToOneWithWhereWithoutChangeSetsInput = {
+  where?: Prisma.AgentConversationWhereInput
+  data: Prisma.XOR<Prisma.AgentConversationUpdateWithoutChangeSetsInput, Prisma.AgentConversationUncheckedUpdateWithoutChangeSetsInput>
+}
+
+export type AgentConversationUpdateWithoutChangeSetsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutAgentConversationsNestedInput
+  project?: Prisma.ProjectUpdateOneRequiredWithoutAgentConversationsNestedInput
+  messages?: Prisma.AgentMessageUpdateManyWithoutConversationNestedInput
+  taskPlans?: Prisma.AgentTaskPlanUpdateManyWithoutConversationNestedInput
+  commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutConversationNestedInput
+  agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutConversationNestedInput
+  decisions?: Prisma.AgentDecisionUpdateManyWithoutConversationNestedInput
+}
+
+export type AgentConversationUncheckedUpdateWithoutChangeSetsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  messages?: Prisma.AgentMessageUncheckedUpdateManyWithoutConversationNestedInput
+  taskPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutConversationNestedInput
+  commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutConversationNestedInput
+  agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutConversationNestedInput
+  decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationCreateManyUserInput = {
@@ -1021,6 +1140,7 @@ export type AgentConversationUpdateWithoutUserInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationUncheckedUpdateWithoutUserInput = {
@@ -1034,6 +1154,7 @@ export type AgentConversationUncheckedUpdateWithoutUserInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationUncheckedUpdateManyWithoutUserInput = {
@@ -1063,6 +1184,7 @@ export type AgentConversationUpdateWithoutProjectInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationUncheckedUpdateWithoutProjectInput = {
@@ -1076,6 +1198,7 @@ export type AgentConversationUncheckedUpdateWithoutProjectInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutConversationNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutConversationNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutConversationNestedInput
+  changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutConversationNestedInput
 }
 
 export type AgentConversationUncheckedUpdateManyWithoutProjectInput = {
@@ -1097,6 +1220,7 @@ export type AgentConversationCountOutputType = {
   commandExecutions: number
   agentExecutions: number
   decisions: number
+  changeSets: number
 }
 
 export type AgentConversationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1105,6 +1229,7 @@ export type AgentConversationCountOutputTypeSelect<ExtArgs extends runtime.Types
   commandExecutions?: boolean | AgentConversationCountOutputTypeCountCommandExecutionsArgs
   agentExecutions?: boolean | AgentConversationCountOutputTypeCountAgentExecutionsArgs
   decisions?: boolean | AgentConversationCountOutputTypeCountDecisionsArgs
+  changeSets?: boolean | AgentConversationCountOutputTypeCountChangeSetsArgs
 }
 
 /**
@@ -1152,6 +1277,13 @@ export type AgentConversationCountOutputTypeCountDecisionsArgs<ExtArgs extends r
   where?: Prisma.AgentDecisionWhereInput
 }
 
+/**
+ * AgentConversationCountOutputType without action
+ */
+export type AgentConversationCountOutputTypeCountChangeSetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ChangeSetWhereInput
+}
+
 
 export type AgentConversationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1167,6 +1299,7 @@ export type AgentConversationSelect<ExtArgs extends runtime.Types.Extensions.Int
   commandExecutions?: boolean | Prisma.AgentConversation$commandExecutionsArgs<ExtArgs>
   agentExecutions?: boolean | Prisma.AgentConversation$agentExecutionsArgs<ExtArgs>
   decisions?: boolean | Prisma.AgentConversation$decisionsArgs<ExtArgs>
+  changeSets?: boolean | Prisma.AgentConversation$changeSetsArgs<ExtArgs>
   _count?: boolean | Prisma.AgentConversationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["agentConversation"]>
 
@@ -1210,6 +1343,7 @@ export type AgentConversationInclude<ExtArgs extends runtime.Types.Extensions.In
   commandExecutions?: boolean | Prisma.AgentConversation$commandExecutionsArgs<ExtArgs>
   agentExecutions?: boolean | Prisma.AgentConversation$agentExecutionsArgs<ExtArgs>
   decisions?: boolean | Prisma.AgentConversation$decisionsArgs<ExtArgs>
+  changeSets?: boolean | Prisma.AgentConversation$changeSetsArgs<ExtArgs>
   _count?: boolean | Prisma.AgentConversationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AgentConversationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1231,6 +1365,7 @@ export type $AgentConversationPayload<ExtArgs extends runtime.Types.Extensions.I
     commandExecutions: Prisma.$CommandExecutionPayload<ExtArgs>[]
     agentExecutions: Prisma.$AgentExecutionPayload<ExtArgs>[]
     decisions: Prisma.$AgentDecisionPayload<ExtArgs>[]
+    changeSets: Prisma.$ChangeSetPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1640,6 +1775,7 @@ export interface Prisma__AgentConversationClient<T, Null = never, ExtArgs extend
   commandExecutions<T extends Prisma.AgentConversation$commandExecutionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentConversation$commandExecutionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CommandExecutionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   agentExecutions<T extends Prisma.AgentConversation$agentExecutionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentConversation$agentExecutionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentExecutionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   decisions<T extends Prisma.AgentConversation$decisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentConversation$decisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentDecisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  changeSets<T extends Prisma.AgentConversation$changeSetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentConversation$changeSetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChangeSetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2193,6 +2329,30 @@ export type AgentConversation$decisionsArgs<ExtArgs extends runtime.Types.Extens
   take?: number
   skip?: number
   distinct?: Prisma.AgentDecisionScalarFieldEnum | Prisma.AgentDecisionScalarFieldEnum[]
+}
+
+/**
+ * AgentConversation.changeSets
+ */
+export type AgentConversation$changeSetsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ChangeSet
+   */
+  select?: Prisma.ChangeSetSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ChangeSet
+   */
+  omit?: Prisma.ChangeSetOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ChangeSetInclude<ExtArgs> | null
+  where?: Prisma.ChangeSetWhereInput
+  orderBy?: Prisma.ChangeSetOrderByWithRelationInput | Prisma.ChangeSetOrderByWithRelationInput[]
+  cursor?: Prisma.ChangeSetWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ChangeSetScalarFieldEnum | Prisma.ChangeSetScalarFieldEnum[]
 }
 
 /**

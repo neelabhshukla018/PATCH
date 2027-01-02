@@ -74,7 +74,10 @@ export const ModelName = {
   AgentVerification: 'AgentVerification',
   AgentExecutionEvent: 'AgentExecutionEvent',
   AgentExecutionApproval: 'AgentExecutionApproval',
-  AgentDecision: 'AgentDecision'
+  AgentDecision: 'AgentDecision',
+  ChangeSet: 'ChangeSet',
+  ChangeSetItem: 'ChangeSetItem',
+  ChangeSetRevision: 'ChangeSetRevision'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -618,6 +621,88 @@ export const AgentDecisionScalarFieldEnum = {
 } as const
 
 export type AgentDecisionScalarFieldEnum = (typeof AgentDecisionScalarFieldEnum)[keyof typeof AgentDecisionScalarFieldEnum]
+
+
+export const ChangeSetScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  planId: 'planId',
+  conversationId: 'conversationId',
+  executionId: 'executionId',
+  source: 'source',
+  title: 'title',
+  description: 'description',
+  status: 'status',
+  version: 'version',
+  idempotencyKey: 'idempotencyKey',
+  baseSnapshotHash: 'baseSnapshotHash',
+  impactSummary: 'impactSummary',
+  conflicts: 'conflicts',
+  metadata: 'metadata',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
+  rejectedAt: 'rejectedAt',
+  rejectionReason: 'rejectionReason',
+  cancelledAt: 'cancelledAt',
+  cancellationReason: 'cancellationReason',
+  appliedAt: 'appliedAt',
+  rolledBackAt: 'rolledBackAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ChangeSetScalarFieldEnum = (typeof ChangeSetScalarFieldEnum)[keyof typeof ChangeSetScalarFieldEnum]
+
+
+export const ChangeSetItemScalarFieldEnum = {
+  id: 'id',
+  changeSetId: 'changeSetId',
+  itemKey: 'itemKey',
+  operation: 'operation',
+  status: 'status',
+  path: 'path',
+  newPath: 'newPath',
+  summary: 'summary',
+  taskKey: 'taskKey',
+  dependsOn: 'dependsOn',
+  executionOrder: 'executionOrder',
+  originalExists: 'originalExists',
+  originalContent: 'originalContent',
+  originalHash: 'originalHash',
+  originalSize: 'originalSize',
+  proposedContent: 'proposedContent',
+  proposedHash: 'proposedHash',
+  proposedSize: 'proposedSize',
+  appliedHash: 'appliedHash',
+  snapshotTruncated: 'snapshotTruncated',
+  diffStats: 'diffStats',
+  conflictDetails: 'conflictDetails',
+  fileOperationId: 'fileOperationId',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  appliedAt: 'appliedAt',
+  rolledBackAt: 'rolledBackAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ChangeSetItemScalarFieldEnum = (typeof ChangeSetItemScalarFieldEnum)[keyof typeof ChangeSetItemScalarFieldEnum]
+
+
+export const ChangeSetRevisionScalarFieldEnum = {
+  id: 'id',
+  changeSetId: 'changeSetId',
+  version: 'version',
+  actorType: 'actorType',
+  actorUserId: 'actorUserId',
+  action: 'action',
+  summary: 'summary',
+  metadata: 'metadata',
+  createdAt: 'createdAt'
+} as const
+
+export type ChangeSetRevisionScalarFieldEnum = (typeof ChangeSetRevisionScalarFieldEnum)[keyof typeof ChangeSetRevisionScalarFieldEnum]
 
 
 export const SortOrder = {
