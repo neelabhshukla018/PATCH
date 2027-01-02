@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Ban,
   CheckCircle2,
+  FileDiff,
   FilePlus2,
   FilePenLine,
   FileX2,
@@ -31,6 +32,7 @@ import {
   type ChangeSetSummaryDTO,
 } from "@/lib/agent/changes/change-set-types";
 import { applyLocalChangeSetInBrowser } from "@/lib/agent/changes/change-set-client";
+import { ChangeSetDiffViewer } from "@/components/workspace/change-set-diff-viewer";
 import type { AgentTaskPlanSummaryDTO } from "@/lib/agent/planning/task-types";
 
 interface ChangeSetsPanelProps {
@@ -120,6 +122,7 @@ export function ChangeSetsPanel({
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [reviewingItemKey, setReviewingItemKey] = useState<string | null | undefined>(undefined);
 
   // Create form state
   const [showCreate, setShowCreate] = useState(false);
@@ -401,6 +404,20 @@ export function ChangeSetsPanel({
 
   const statusMeta = detail ? CHANGE_SET_STATUS_META[detail.status] : null;
   const hasDeleteItems = detail?.items.some((i) => i.operation === "delete") ?? false;
+
+  if (detail && reviewingItemKey !== undefined) {
+    return (
+      <ChangeSetDiffViewer
+        projectId={projectId}
+        changeSetId={detail.id}
+        initialItemKey={reviewingItemKey ?? undefined}
+        onBack={() => setReviewingItemKey(undefined)}
+        onReviewChanged={() => {
+          void loadList();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#faf9f5] text-[#111110]">
@@ -769,6 +786,14 @@ export function ChangeSetsPanel({
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
+                      onClick={() => setReviewingItemKey(null)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#111110] bg-[#111110] px-2.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#2a2a27]"
+                    >
+                      <FileDiff className="h-3.5 w-3.5" />
+                      Review Diff
+                    </button>
+                    <button
+                      type="button"
                       disabled={actionBusy !== null}
                       onClick={() =>
                         void runAction(
@@ -986,6 +1011,14 @@ export function ChangeSetsPanel({
                             )}
                           </div>
                           <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setReviewingItemKey(item.itemKey)}
+                              className="inline-flex items-center gap-1 rounded-md border border-[#e3e1da] bg-white px-2 py-0.5 text-[10px] font-medium text-[#5c5b55] hover:bg-[#f3f2ed] hover:text-[#111110]"
+                            >
+                              <FileDiff className="h-3 w-3" />
+                              Diff
+                            </button>
                             {item.taskKey && (
                               <span className="rounded bg-[#f3f2ed] px-1.5 py-0.5 font-mono text-[10px] text-[#5c5b55]">
                                 {item.taskKey}

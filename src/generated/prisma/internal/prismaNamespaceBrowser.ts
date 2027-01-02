@@ -77,7 +77,10 @@ export const ModelName = {
   AgentDecision: 'AgentDecision',
   ChangeSet: 'ChangeSet',
   ChangeSetItem: 'ChangeSetItem',
-  ChangeSetRevision: 'ChangeSetRevision'
+  ChangeSetRevision: 'ChangeSetRevision',
+  ChangeSetReview: 'ChangeSetReview',
+  ChangeSetReviewComment: 'ChangeSetReviewComment',
+  ChangeSetReviewItemState: 'ChangeSetReviewItemState'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -703,6 +706,66 @@ export const ChangeSetRevisionScalarFieldEnum = {
 } as const
 
 export type ChangeSetRevisionScalarFieldEnum = (typeof ChangeSetRevisionScalarFieldEnum)[keyof typeof ChangeSetRevisionScalarFieldEnum]
+
+
+export const ChangeSetReviewScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  changeSetId: 'changeSetId',
+  reviewerUserId: 'reviewerUserId',
+  decision: 'decision',
+  summary: 'summary',
+  changeSetVersion: 'changeSetVersion',
+  snapshotHash: 'snapshotHash',
+  isStale: 'isStale',
+  staleReason: 'staleReason',
+  metadata: 'metadata',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ChangeSetReviewScalarFieldEnum = (typeof ChangeSetReviewScalarFieldEnum)[keyof typeof ChangeSetReviewScalarFieldEnum]
+
+
+export const ChangeSetReviewCommentScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  changeSetId: 'changeSetId',
+  itemId: 'itemId',
+  authorUserId: 'authorUserId',
+  parentCommentId: 'parentCommentId',
+  filePath: 'filePath',
+  diffSide: 'diffSide',
+  lineNumber: 'lineNumber',
+  lineContentHash: 'lineContentHash',
+  changeSetVersion: 'changeSetVersion',
+  body: 'body',
+  isResolved: 'isResolved',
+  resolvedByUserId: 'resolvedByUserId',
+  resolvedAt: 'resolvedAt',
+  isOutdated: 'isOutdated',
+  outdatedReason: 'outdatedReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ChangeSetReviewCommentScalarFieldEnum = (typeof ChangeSetReviewCommentScalarFieldEnum)[keyof typeof ChangeSetReviewCommentScalarFieldEnum]
+
+
+export const ChangeSetReviewItemStateScalarFieldEnum = {
+  id: 'id',
+  changeSetId: 'changeSetId',
+  itemId: 'itemId',
+  reviewerUserId: 'reviewerUserId',
+  reviewed: 'reviewed',
+  approved: 'approved',
+  changeSetVersion: 'changeSetVersion',
+  snapshotHash: 'snapshotHash',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ChangeSetReviewItemStateScalarFieldEnum = (typeof ChangeSetReviewItemStateScalarFieldEnum)[keyof typeof ChangeSetReviewItemStateScalarFieldEnum]
 
 
 export const SortOrder = {

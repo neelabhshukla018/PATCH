@@ -871,6 +871,40 @@ export type EnumChangeSetItemStatusWithAggregatesFilter<$PrismaModel = never> = 
   _max?: Prisma.NestedEnumChangeSetItemStatusFilter<$PrismaModel>
 }
 
+export type EnumChangeSetReviewDecisionTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetReviewDecisionType | Prisma.EnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetReviewDecisionType[] | Prisma.ListEnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetReviewDecisionType[] | Prisma.ListEnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetReviewDecisionTypeFilter<$PrismaModel> | $Enums.ChangeSetReviewDecisionType
+}
+
+export type EnumChangeSetReviewDecisionTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetReviewDecisionType | Prisma.EnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetReviewDecisionType[] | Prisma.ListEnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetReviewDecisionType[] | Prisma.ListEnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetReviewDecisionTypeWithAggregatesFilter<$PrismaModel> | $Enums.ChangeSetReviewDecisionType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumChangeSetReviewDecisionTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumChangeSetReviewDecisionTypeFilter<$PrismaModel>
+}
+
+export type EnumChangeSetDiffSideFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetDiffSide | Prisma.EnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetDiffSide[] | Prisma.ListEnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetDiffSide[] | Prisma.ListEnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetDiffSideFilter<$PrismaModel> | $Enums.ChangeSetDiffSide
+}
+
+export type EnumChangeSetDiffSideWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetDiffSide | Prisma.EnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetDiffSide[] | Prisma.ListEnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetDiffSide[] | Prisma.ListEnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetDiffSideWithAggregatesFilter<$PrismaModel> | $Enums.ChangeSetDiffSide
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumChangeSetDiffSideFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumChangeSetDiffSideFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1681,6 +1715,40 @@ export type NestedEnumChangeSetItemStatusWithAggregatesFilter<$PrismaModel = nev
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumChangeSetItemStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumChangeSetItemStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumChangeSetReviewDecisionTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetReviewDecisionType | Prisma.EnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetReviewDecisionType[] | Prisma.ListEnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetReviewDecisionType[] | Prisma.ListEnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetReviewDecisionTypeFilter<$PrismaModel> | $Enums.ChangeSetReviewDecisionType
+}
+
+export type NestedEnumChangeSetReviewDecisionTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetReviewDecisionType | Prisma.EnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetReviewDecisionType[] | Prisma.ListEnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetReviewDecisionType[] | Prisma.ListEnumChangeSetReviewDecisionTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetReviewDecisionTypeWithAggregatesFilter<$PrismaModel> | $Enums.ChangeSetReviewDecisionType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumChangeSetReviewDecisionTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumChangeSetReviewDecisionTypeFilter<$PrismaModel>
+}
+
+export type NestedEnumChangeSetDiffSideFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetDiffSide | Prisma.EnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetDiffSide[] | Prisma.ListEnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetDiffSide[] | Prisma.ListEnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetDiffSideFilter<$PrismaModel> | $Enums.ChangeSetDiffSide
+}
+
+export type NestedEnumChangeSetDiffSideWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ChangeSetDiffSide | Prisma.EnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  in?: $Enums.ChangeSetDiffSide[] | Prisma.ListEnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ChangeSetDiffSide[] | Prisma.ListEnumChangeSetDiffSideFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumChangeSetDiffSideWithAggregatesFilter<$PrismaModel> | $Enums.ChangeSetDiffSide
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumChangeSetDiffSideFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumChangeSetDiffSideFilter<$PrismaModel>
 }
 
 

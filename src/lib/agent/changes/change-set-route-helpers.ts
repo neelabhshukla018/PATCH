@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { ProjectSessionError } from "@/lib/projects/types";
 import { FileOperationError } from "@/lib/agent/tools/types/file-operation-types";
 import { ChangeSetError } from "@/lib/agent/changes/change-set-types";
+import { ReviewError } from "@/lib/agent/changes/review-types";
 import { uuidSchema } from "@/lib/agent/changes/change-set-schema";
 import { requireAuthorizedProjectRequest } from "@/lib/agent/tools/services/route-helpers";
 
@@ -39,6 +40,16 @@ export function handleChangeSetRouteError(
   label: string,
   error: unknown
 ): NextResponse {
+  if (error instanceof ReviewError) {
+    return NextResponse.json(
+      {
+        error: error.message,
+        code: error.code,
+        ...(error.details ? { details: error.details } : {}),
+      },
+      { status: error.status }
+    );
+  }
   if (error instanceof ChangeSetError) {
     return NextResponse.json(
       {

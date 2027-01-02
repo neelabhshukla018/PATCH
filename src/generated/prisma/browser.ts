@@ -152,3 +152,18 @@ export type ChangeSetItem = Prisma.ChangeSetItemModel
  * 
  */
 export type ChangeSetRevision = Prisma.ChangeSetRevisionModel
+/**
+ * Model ChangeSetReview
+ * 
+ */
+export type ChangeSetReview = Prisma.ChangeSetReviewModel
+/**
+ * Model ChangeSetReviewComment
+ * 
+ */
+export type ChangeSetReviewComment = Prisma.ChangeSetReviewCommentModel
+/**
+ * Model ChangeSetReviewItemState
+ * 
+ */
+export type ChangeSetReviewItemState = Prisma.ChangeSetReviewItemStateModel

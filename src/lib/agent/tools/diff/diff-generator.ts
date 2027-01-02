@@ -2,11 +2,39 @@ import type {
   DiffHunk,
   DiffLine,
   FileDiffResult,
+  SideBySideHunk,
+  SideBySideRow,
 } from "@/lib/agent/tools/diff/diff-types";
+
+export const DEFAULT_MAX_DIFF_BYTES = 512 * 1024; // 512 KB per side
+export const DEFAULT_MAX_DIFF_LINES = 4000; // per side
+export const DEFAULT_CONTEXT_LINES = 3;
+
+function getUtf8Bytes(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
+/**
+ * Lightweight, deterministic binary content check that avoids false positives
+ * on valid UTF-8/Unicode source files.
+ */
+function hasBinaryBytes(content: string): boolean {
+  if (!content) return false;
+  const sampleLen = Math.min(content.length, 8192);
+  let suspicious = 0;
+  for (let i = 0; i < sampleLen; i++) {
+    const code = content.charCodeAt(i);
+    if (code === 0) return true; // NUL byte
+    if (code < 9 || (code > 13 && code < 32)) {
+      suspicious += 1;
+    }
+  }
+  return sampleLen > 0 && suspicious / sampleLen > 0.1;
+}
 
 function splitLines(content: string): string[] {
   if (content === "") return [];
-  return content.replace(/\r\n/g, "\n").split("\n");
+  return content.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
 }
 
 /**
@@ -105,7 +133,7 @@ function computeLineOps(
 
 function buildHunks(
   ops: Array<{ type: "context" | "add" | "remove"; line: string }>,
-  contextRadius = 3
+  contextRadius = DEFAULT_CONTEXT_LINES
 ): DiffHunk[] {
   const linesWithNums: DiffLine[] = [];
   let oldNum = 1;
@@ -221,6 +249,83 @@ function formatUnifiedDiff(input: {
   return lines.join("\n");
 }
 
+/**
+ * Converts unified diff hunks into paired side-by-side rows where adjacent
+ * remove/add runs are paired together as `modify` rows for clear visual scanning.
+ */
+export function buildSideBySideHunks(hunks: DiffHunk[]): SideBySideHunk[] {
+  return hunks.map((hunk) => {
+    const rows: SideBySideRow[] = [];
+    const lines = hunk.lines;
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+      if (line.type === "context") {
+        rows.push({
+          kind: "context",
+          oldLineNumber: line.oldLineNumber,
+          oldContent: line.content,
+          newLineNumber: line.newLineNumber,
+          newContent: line.content,
+        });
+        i += 1;
+        continue;
+      }
+
+      const removes: DiffLine[] = [];
+      const adds: DiffLine[] = [];
+      while (i < lines.length && lines[i].type === "remove") {
+        removes.push(lines[i]);
+        i += 1;
+      }
+      while (i < lines.length && lines[i].type === "add") {
+        adds.push(lines[i]);
+        i += 1;
+      }
+
+      const maxRun = Math.max(removes.length, adds.length);
+      for (let k = 0; k < maxRun; k++) {
+        const rem = removes[k] ?? null;
+        const add = adds[k] ?? null;
+        if (rem && add) {
+          rows.push({
+            kind: "modify",
+            oldLineNumber: rem.oldLineNumber,
+            oldContent: rem.content,
+            newLineNumber: add.newLineNumber,
+            newContent: add.content,
+          });
+        } else if (rem) {
+          rows.push({
+            kind: "remove",
+            oldLineNumber: rem.oldLineNumber,
+            oldContent: rem.content,
+            newLineNumber: null,
+            newContent: null,
+          });
+        } else if (add) {
+          rows.push({
+            kind: "add",
+            oldLineNumber: null,
+            oldContent: null,
+            newLineNumber: add.newLineNumber,
+            newContent: add.content,
+          });
+        }
+      }
+    }
+
+    return {
+      oldStart: hunk.oldStart,
+      oldLines: hunk.oldLines,
+      newStart: hunk.newStart,
+      newLines: hunk.newLines,
+      rows,
+    };
+  });
+}
+
 export function generateFileDiff(input: {
   path: string;
   newPath?: string;
@@ -228,17 +333,88 @@ export function generateFileDiff(input: {
   originalContent?: string;
   proposedContent?: string;
   contextLines?: number;
+  maxDiffBytes?: number;
+  maxDiffLines?: number;
+  isBinary?: boolean;
 }): FileDiffResult {
   const operation = input.operation ?? "edit_file";
-  const originalContent =
+  const rawOriginal =
     operation === "create_file" ? "" : (input.originalContent ?? "");
-  const proposedContent =
+  const rawProposed =
     operation === "delete_file" ? "" : (input.proposedContent ?? "");
+  const originalSize = getUtf8Bytes(rawOriginal);
+  const proposedSize = getUtf8Bytes(rawProposed);
+  const isRename =
+    operation === "rename_file" &&
+    Boolean(input.newPath) &&
+    input.newPath !== input.path;
 
-  const oldLines = splitLines(originalContent);
-  const newLines = splitLines(proposedContent);
+  // Binary safety check — never emit binary bytes into diff hunks or UI
+  const detectedBinary =
+    Boolean(input.isBinary) ||
+    hasBinaryBytes(rawOriginal) ||
+    hasBinaryBytes(rawProposed);
+
+  if (detectedBinary) {
+    return {
+      operation,
+      path: input.path,
+      ...(input.newPath ? { newPath: input.newPath } : {}),
+      originalContent: "",
+      proposedContent: "",
+      hasChanges: isRename || rawOriginal !== rawProposed,
+      unifiedDiff: isRename
+        ? `rename from ${input.path}\nrename to ${input.newPath}\nBinary files differ`
+        : `Binary files ${operation === "create_file" ? "/dev/null" : `a/${input.path}`} and ${operation === "delete_file" ? "/dev/null" : `b/${input.newPath || input.path}`} differ`,
+      hunks: [],
+      isBinary: true,
+      originalSize,
+      proposedSize,
+      stats: {
+        addedLines: 0,
+        removedLines: 0,
+        modifiedLines: 0,
+        hunkCount: 0,
+        ...(operation === "create_file" ? { isNewFile: true } : {}),
+        ...(operation === "delete_file" ? { isDeletedFile: true } : {}),
+        ...(isRename ? { isRename: true } : {}),
+      },
+    };
+  }
+
+  const maxBytes = input.maxDiffBytes ?? DEFAULT_MAX_DIFF_BYTES;
+  const maxLines = input.maxDiffLines ?? DEFAULT_MAX_DIFF_LINES;
+
+  let originalContent = rawOriginal;
+  let proposedContent = rawProposed;
+  let truncated = false;
+  let truncationReason: string | undefined;
+
+  if (originalSize > maxBytes || proposedSize > maxBytes) {
+    truncated = true;
+    truncationReason = `File exceeds the ${Math.round(maxBytes / 1024)} KB inline diff limit (original: ${originalSize} bytes, proposed: ${proposedSize} bytes). Showing a truncated preview.`;
+    if (originalSize > maxBytes) {
+      originalContent = rawOriginal.slice(0, maxBytes);
+    }
+    if (proposedSize > maxBytes) {
+      proposedContent = rawProposed.slice(0, maxBytes);
+    }
+  }
+
+  let oldLines = splitLines(originalContent);
+  let newLines = splitLines(proposedContent);
+
+  if (oldLines.length > maxLines || newLines.length > maxLines) {
+    truncated = true;
+    truncationReason =
+      truncationReason ??
+      `File exceeds the ${maxLines}-line inline diff limit (original: ${oldLines.length} lines, proposed: ${newLines.length} lines). Showing the first ${maxLines} lines.`;
+    oldLines = oldLines.slice(0, maxLines);
+    newLines = newLines.slice(0, maxLines);
+  }
+
   const ops = computeLineOps(oldLines, newLines);
-  const hunks = buildHunks(ops, input.contextLines ?? 3);
+  const hunks = buildHunks(ops, input.contextLines ?? DEFAULT_CONTEXT_LINES);
 
   let addedLines = 0;
   let removedLines = 0;
@@ -249,15 +425,12 @@ export function generateFileDiff(input: {
 
   // Approximate modified lines as paired remove/add lines inside hunks
   const modifiedLines = Math.min(addedLines, removedLines);
-  const isRename =
-    operation === "rename_file" &&
-    Boolean(input.newPath) &&
-    input.newPath !== input.path;
   const hasChanges =
     addedLines > 0 ||
     removedLines > 0 ||
     isRename ||
-    (operation === "create_file" && originalContent !== proposedContent) ||
+    rawOriginal !== rawProposed ||
+    (operation === "create_file" && rawProposed.length > 0) ||
     operation === "delete_file";
 
   const unifiedDiff = hasChanges
@@ -278,6 +451,9 @@ export function generateFileDiff(input: {
     hasChanges,
     unifiedDiff,
     hunks,
+    originalSize,
+    proposedSize,
+    ...(truncated ? { truncated: true, truncationReason } : {}),
     stats: {
       addedLines,
       removedLines,

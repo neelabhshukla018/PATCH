@@ -323,3 +323,21 @@ export const ChangeSetItemStatus = {
 } as const
 
 export type ChangeSetItemStatus = (typeof ChangeSetItemStatus)[keyof typeof ChangeSetItemStatus]
+
+
+export const ChangeSetReviewDecisionType = {
+  APPROVED: 'APPROVED',
+  CHANGES_REQUESTED: 'CHANGES_REQUESTED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type ChangeSetReviewDecisionType = (typeof ChangeSetReviewDecisionType)[keyof typeof ChangeSetReviewDecisionType]
+
+
+export const ChangeSetDiffSide = {
+  ORIGINAL: 'ORIGINAL',
+  PROPOSED: 'PROPOSED',
+  FILE: 'FILE'
+} as const
+
+export type ChangeSetDiffSide = (typeof ChangeSetDiffSide)[keyof typeof ChangeSetDiffSide]

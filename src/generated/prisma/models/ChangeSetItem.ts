@@ -406,6 +406,8 @@ export type ChangeSetItemWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"ChangeSetItem"> | Date | string
   changeSet?: Prisma.XOR<Prisma.ChangeSetScalarRelationFilter, Prisma.ChangeSetWhereInput>
   fileOperation?: Prisma.XOR<Prisma.FileOperationRecordNullableScalarRelationFilter, Prisma.FileOperationRecordWhereInput> | null
+  reviewComments?: Prisma.ChangeSetReviewCommentListRelationFilter
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateListRelationFilter
 }
 
 export type ChangeSetItemOrderByWithRelationInput = {
@@ -440,6 +442,8 @@ export type ChangeSetItemOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   changeSet?: Prisma.ChangeSetOrderByWithRelationInput
   fileOperation?: Prisma.FileOperationRecordOrderByWithRelationInput
+  reviewComments?: Prisma.ChangeSetReviewCommentOrderByRelationAggregateInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateOrderByRelationAggregateInput
 }
 
 export type ChangeSetItemWhereUniqueInput = Prisma.AtLeast<{
@@ -478,6 +482,8 @@ export type ChangeSetItemWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"ChangeSetItem"> | Date | string
   changeSet?: Prisma.XOR<Prisma.ChangeSetScalarRelationFilter, Prisma.ChangeSetWhereInput>
   fileOperation?: Prisma.XOR<Prisma.FileOperationRecordNullableScalarRelationFilter, Prisma.FileOperationRecordWhereInput> | null
+  reviewComments?: Prisma.ChangeSetReviewCommentListRelationFilter
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateListRelationFilter
 }, "id" | "changeSetId_itemKey">
 
 export type ChangeSetItemOrderByWithAggregationInput = {
@@ -582,6 +588,8 @@ export type ChangeSetItemCreateInput = {
   updatedAt?: Date | string
   changeSet: Prisma.ChangeSetCreateNestedOneWithoutItemsInput
   fileOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutChangeSetItemsInput
+  reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutItemInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutItemInput
 }
 
 export type ChangeSetItemUncheckedCreateInput = {
@@ -614,6 +622,8 @@ export type ChangeSetItemUncheckedCreateInput = {
   rolledBackAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutItemInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutItemInput
 }
 
 export type ChangeSetItemUpdateInput = {
@@ -646,6 +656,8 @@ export type ChangeSetItemUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   changeSet?: Prisma.ChangeSetUpdateOneRequiredWithoutItemsNestedInput
   fileOperation?: Prisma.FileOperationRecordUpdateOneWithoutChangeSetItemsNestedInput
+  reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutItemNestedInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutItemNestedInput
 }
 
 export type ChangeSetItemUncheckedUpdateInput = {
@@ -678,6 +690,8 @@ export type ChangeSetItemUncheckedUpdateInput = {
   rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutItemNestedInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutItemNestedInput
 }
 
 export type ChangeSetItemCreateManyInput = {
@@ -891,6 +905,11 @@ export type ChangeSetItemSumOrderByAggregateInput = {
   proposedSize?: Prisma.SortOrder
 }
 
+export type ChangeSetItemScalarRelationFilter = {
+  is?: Prisma.ChangeSetItemWhereInput
+  isNot?: Prisma.ChangeSetItemWhereInput
+}
+
 export type ChangeSetItemCreateNestedManyWithoutFileOperationInput = {
   create?: Prisma.XOR<Prisma.ChangeSetItemCreateWithoutFileOperationInput, Prisma.ChangeSetItemUncheckedCreateWithoutFileOperationInput> | Prisma.ChangeSetItemCreateWithoutFileOperationInput[] | Prisma.ChangeSetItemUncheckedCreateWithoutFileOperationInput[]
   connectOrCreate?: Prisma.ChangeSetItemCreateOrConnectWithoutFileOperationInput | Prisma.ChangeSetItemCreateOrConnectWithoutFileOperationInput[]
@@ -983,6 +1002,34 @@ export type EnumChangeSetItemStatusFieldUpdateOperationsInput = {
   set?: $Enums.ChangeSetItemStatus
 }
 
+export type ChangeSetItemCreateNestedOneWithoutReviewCommentsInput = {
+  create?: Prisma.XOR<Prisma.ChangeSetItemCreateWithoutReviewCommentsInput, Prisma.ChangeSetItemUncheckedCreateWithoutReviewCommentsInput>
+  connectOrCreate?: Prisma.ChangeSetItemCreateOrConnectWithoutReviewCommentsInput
+  connect?: Prisma.ChangeSetItemWhereUniqueInput
+}
+
+export type ChangeSetItemUpdateOneRequiredWithoutReviewCommentsNestedInput = {
+  create?: Prisma.XOR<Prisma.ChangeSetItemCreateWithoutReviewCommentsInput, Prisma.ChangeSetItemUncheckedCreateWithoutReviewCommentsInput>
+  connectOrCreate?: Prisma.ChangeSetItemCreateOrConnectWithoutReviewCommentsInput
+  upsert?: Prisma.ChangeSetItemUpsertWithoutReviewCommentsInput
+  connect?: Prisma.ChangeSetItemWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ChangeSetItemUpdateToOneWithWhereWithoutReviewCommentsInput, Prisma.ChangeSetItemUpdateWithoutReviewCommentsInput>, Prisma.ChangeSetItemUncheckedUpdateWithoutReviewCommentsInput>
+}
+
+export type ChangeSetItemCreateNestedOneWithoutReviewItemStatesInput = {
+  create?: Prisma.XOR<Prisma.ChangeSetItemCreateWithoutReviewItemStatesInput, Prisma.ChangeSetItemUncheckedCreateWithoutReviewItemStatesInput>
+  connectOrCreate?: Prisma.ChangeSetItemCreateOrConnectWithoutReviewItemStatesInput
+  connect?: Prisma.ChangeSetItemWhereUniqueInput
+}
+
+export type ChangeSetItemUpdateOneRequiredWithoutReviewItemStatesNestedInput = {
+  create?: Prisma.XOR<Prisma.ChangeSetItemCreateWithoutReviewItemStatesInput, Prisma.ChangeSetItemUncheckedCreateWithoutReviewItemStatesInput>
+  connectOrCreate?: Prisma.ChangeSetItemCreateOrConnectWithoutReviewItemStatesInput
+  upsert?: Prisma.ChangeSetItemUpsertWithoutReviewItemStatesInput
+  connect?: Prisma.ChangeSetItemWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ChangeSetItemUpdateToOneWithWhereWithoutReviewItemStatesInput, Prisma.ChangeSetItemUpdateWithoutReviewItemStatesInput>, Prisma.ChangeSetItemUncheckedUpdateWithoutReviewItemStatesInput>
+}
+
 export type ChangeSetItemCreateWithoutFileOperationInput = {
   id?: string
   itemKey: string
@@ -1012,6 +1059,8 @@ export type ChangeSetItemCreateWithoutFileOperationInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   changeSet: Prisma.ChangeSetCreateNestedOneWithoutItemsInput
+  reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutItemInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutItemInput
 }
 
 export type ChangeSetItemUncheckedCreateWithoutFileOperationInput = {
@@ -1043,6 +1092,8 @@ export type ChangeSetItemUncheckedCreateWithoutFileOperationInput = {
   rolledBackAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutItemInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutItemInput
 }
 
 export type ChangeSetItemCreateOrConnectWithoutFileOperationInput = {
@@ -1135,6 +1186,8 @@ export type ChangeSetItemCreateWithoutChangeSetInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   fileOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutChangeSetItemsInput
+  reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutItemInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutItemInput
 }
 
 export type ChangeSetItemUncheckedCreateWithoutChangeSetInput = {
@@ -1166,6 +1219,8 @@ export type ChangeSetItemUncheckedCreateWithoutChangeSetInput = {
   rolledBackAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutItemInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutItemInput
 }
 
 export type ChangeSetItemCreateOrConnectWithoutChangeSetInput = {
@@ -1192,6 +1247,302 @@ export type ChangeSetItemUpdateWithWhereUniqueWithoutChangeSetInput = {
 export type ChangeSetItemUpdateManyWithWhereWithoutChangeSetInput = {
   where: Prisma.ChangeSetItemScalarWhereInput
   data: Prisma.XOR<Prisma.ChangeSetItemUpdateManyMutationInput, Prisma.ChangeSetItemUncheckedUpdateManyWithoutChangeSetInput>
+}
+
+export type ChangeSetItemCreateWithoutReviewCommentsInput = {
+  id?: string
+  itemKey: string
+  operation: $Enums.ChangeSetItemOperation
+  status?: $Enums.ChangeSetItemStatus
+  path: string
+  newPath?: string | null
+  summary?: string
+  taskKey?: string | null
+  dependsOn?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  executionOrder?: number
+  originalExists?: boolean
+  originalContent?: string | null
+  originalHash?: string | null
+  originalSize?: number | null
+  proposedContent?: string | null
+  proposedHash?: string | null
+  proposedSize?: number | null
+  appliedHash?: string | null
+  snapshotTruncated?: boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflictDetails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  errorCode?: string | null
+  errorMessage?: string | null
+  appliedAt?: Date | string | null
+  rolledBackAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  changeSet: Prisma.ChangeSetCreateNestedOneWithoutItemsInput
+  fileOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutChangeSetItemsInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutItemInput
+}
+
+export type ChangeSetItemUncheckedCreateWithoutReviewCommentsInput = {
+  id?: string
+  changeSetId: string
+  itemKey: string
+  operation: $Enums.ChangeSetItemOperation
+  status?: $Enums.ChangeSetItemStatus
+  path: string
+  newPath?: string | null
+  summary?: string
+  taskKey?: string | null
+  dependsOn?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  executionOrder?: number
+  originalExists?: boolean
+  originalContent?: string | null
+  originalHash?: string | null
+  originalSize?: number | null
+  proposedContent?: string | null
+  proposedHash?: string | null
+  proposedSize?: number | null
+  appliedHash?: string | null
+  snapshotTruncated?: boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflictDetails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  fileOperationId?: string | null
+  errorCode?: string | null
+  errorMessage?: string | null
+  appliedAt?: Date | string | null
+  rolledBackAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutItemInput
+}
+
+export type ChangeSetItemCreateOrConnectWithoutReviewCommentsInput = {
+  where: Prisma.ChangeSetItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.ChangeSetItemCreateWithoutReviewCommentsInput, Prisma.ChangeSetItemUncheckedCreateWithoutReviewCommentsInput>
+}
+
+export type ChangeSetItemUpsertWithoutReviewCommentsInput = {
+  update: Prisma.XOR<Prisma.ChangeSetItemUpdateWithoutReviewCommentsInput, Prisma.ChangeSetItemUncheckedUpdateWithoutReviewCommentsInput>
+  create: Prisma.XOR<Prisma.ChangeSetItemCreateWithoutReviewCommentsInput, Prisma.ChangeSetItemUncheckedCreateWithoutReviewCommentsInput>
+  where?: Prisma.ChangeSetItemWhereInput
+}
+
+export type ChangeSetItemUpdateToOneWithWhereWithoutReviewCommentsInput = {
+  where?: Prisma.ChangeSetItemWhereInput
+  data: Prisma.XOR<Prisma.ChangeSetItemUpdateWithoutReviewCommentsInput, Prisma.ChangeSetItemUncheckedUpdateWithoutReviewCommentsInput>
+}
+
+export type ChangeSetItemUpdateWithoutReviewCommentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  itemKey?: Prisma.StringFieldUpdateOperationsInput | string
+  operation?: Prisma.EnumChangeSetItemOperationFieldUpdateOperationsInput | $Enums.ChangeSetItemOperation
+  status?: Prisma.EnumChangeSetItemStatusFieldUpdateOperationsInput | $Enums.ChangeSetItemStatus
+  path?: Prisma.StringFieldUpdateOperationsInput | string
+  newPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  summary?: Prisma.StringFieldUpdateOperationsInput | string
+  taskKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dependsOn?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  executionOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  originalExists?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  originalContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proposedContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proposedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proposedSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  appliedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snapshotTruncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflictDetails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  appliedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  changeSet?: Prisma.ChangeSetUpdateOneRequiredWithoutItemsNestedInput
+  fileOperation?: Prisma.FileOperationRecordUpdateOneWithoutChangeSetItemsNestedInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutItemNestedInput
+}
+
+export type ChangeSetItemUncheckedUpdateWithoutReviewCommentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  changeSetId?: Prisma.StringFieldUpdateOperationsInput | string
+  itemKey?: Prisma.StringFieldUpdateOperationsInput | string
+  operation?: Prisma.EnumChangeSetItemOperationFieldUpdateOperationsInput | $Enums.ChangeSetItemOperation
+  status?: Prisma.EnumChangeSetItemStatusFieldUpdateOperationsInput | $Enums.ChangeSetItemStatus
+  path?: Prisma.StringFieldUpdateOperationsInput | string
+  newPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  summary?: Prisma.StringFieldUpdateOperationsInput | string
+  taskKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dependsOn?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  executionOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  originalExists?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  originalContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proposedContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proposedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proposedSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  appliedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snapshotTruncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflictDetails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  fileOperationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  appliedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutItemNestedInput
+}
+
+export type ChangeSetItemCreateWithoutReviewItemStatesInput = {
+  id?: string
+  itemKey: string
+  operation: $Enums.ChangeSetItemOperation
+  status?: $Enums.ChangeSetItemStatus
+  path: string
+  newPath?: string | null
+  summary?: string
+  taskKey?: string | null
+  dependsOn?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  executionOrder?: number
+  originalExists?: boolean
+  originalContent?: string | null
+  originalHash?: string | null
+  originalSize?: number | null
+  proposedContent?: string | null
+  proposedHash?: string | null
+  proposedSize?: number | null
+  appliedHash?: string | null
+  snapshotTruncated?: boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflictDetails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  errorCode?: string | null
+  errorMessage?: string | null
+  appliedAt?: Date | string | null
+  rolledBackAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  changeSet: Prisma.ChangeSetCreateNestedOneWithoutItemsInput
+  fileOperation?: Prisma.FileOperationRecordCreateNestedOneWithoutChangeSetItemsInput
+  reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutItemInput
+}
+
+export type ChangeSetItemUncheckedCreateWithoutReviewItemStatesInput = {
+  id?: string
+  changeSetId: string
+  itemKey: string
+  operation: $Enums.ChangeSetItemOperation
+  status?: $Enums.ChangeSetItemStatus
+  path: string
+  newPath?: string | null
+  summary?: string
+  taskKey?: string | null
+  dependsOn?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  executionOrder?: number
+  originalExists?: boolean
+  originalContent?: string | null
+  originalHash?: string | null
+  originalSize?: number | null
+  proposedContent?: string | null
+  proposedHash?: string | null
+  proposedSize?: number | null
+  appliedHash?: string | null
+  snapshotTruncated?: boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflictDetails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  fileOperationId?: string | null
+  errorCode?: string | null
+  errorMessage?: string | null
+  appliedAt?: Date | string | null
+  rolledBackAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutItemInput
+}
+
+export type ChangeSetItemCreateOrConnectWithoutReviewItemStatesInput = {
+  where: Prisma.ChangeSetItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.ChangeSetItemCreateWithoutReviewItemStatesInput, Prisma.ChangeSetItemUncheckedCreateWithoutReviewItemStatesInput>
+}
+
+export type ChangeSetItemUpsertWithoutReviewItemStatesInput = {
+  update: Prisma.XOR<Prisma.ChangeSetItemUpdateWithoutReviewItemStatesInput, Prisma.ChangeSetItemUncheckedUpdateWithoutReviewItemStatesInput>
+  create: Prisma.XOR<Prisma.ChangeSetItemCreateWithoutReviewItemStatesInput, Prisma.ChangeSetItemUncheckedCreateWithoutReviewItemStatesInput>
+  where?: Prisma.ChangeSetItemWhereInput
+}
+
+export type ChangeSetItemUpdateToOneWithWhereWithoutReviewItemStatesInput = {
+  where?: Prisma.ChangeSetItemWhereInput
+  data: Prisma.XOR<Prisma.ChangeSetItemUpdateWithoutReviewItemStatesInput, Prisma.ChangeSetItemUncheckedUpdateWithoutReviewItemStatesInput>
+}
+
+export type ChangeSetItemUpdateWithoutReviewItemStatesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  itemKey?: Prisma.StringFieldUpdateOperationsInput | string
+  operation?: Prisma.EnumChangeSetItemOperationFieldUpdateOperationsInput | $Enums.ChangeSetItemOperation
+  status?: Prisma.EnumChangeSetItemStatusFieldUpdateOperationsInput | $Enums.ChangeSetItemStatus
+  path?: Prisma.StringFieldUpdateOperationsInput | string
+  newPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  summary?: Prisma.StringFieldUpdateOperationsInput | string
+  taskKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dependsOn?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  executionOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  originalExists?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  originalContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proposedContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proposedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proposedSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  appliedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snapshotTruncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflictDetails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  appliedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  changeSet?: Prisma.ChangeSetUpdateOneRequiredWithoutItemsNestedInput
+  fileOperation?: Prisma.FileOperationRecordUpdateOneWithoutChangeSetItemsNestedInput
+  reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutItemNestedInput
+}
+
+export type ChangeSetItemUncheckedUpdateWithoutReviewItemStatesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  changeSetId?: Prisma.StringFieldUpdateOperationsInput | string
+  itemKey?: Prisma.StringFieldUpdateOperationsInput | string
+  operation?: Prisma.EnumChangeSetItemOperationFieldUpdateOperationsInput | $Enums.ChangeSetItemOperation
+  status?: Prisma.EnumChangeSetItemStatusFieldUpdateOperationsInput | $Enums.ChangeSetItemStatus
+  path?: Prisma.StringFieldUpdateOperationsInput | string
+  newPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  summary?: Prisma.StringFieldUpdateOperationsInput | string
+  taskKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  dependsOn?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  executionOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  originalExists?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  originalContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proposedContent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proposedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  proposedSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  appliedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  snapshotTruncated?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  diffStats?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflictDetails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  fileOperationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  appliedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutItemNestedInput
 }
 
 export type ChangeSetItemCreateManyFileOperationInput = {
@@ -1254,6 +1605,8 @@ export type ChangeSetItemUpdateWithoutFileOperationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   changeSet?: Prisma.ChangeSetUpdateOneRequiredWithoutItemsNestedInput
+  reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutItemNestedInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutItemNestedInput
 }
 
 export type ChangeSetItemUncheckedUpdateWithoutFileOperationInput = {
@@ -1285,6 +1638,8 @@ export type ChangeSetItemUncheckedUpdateWithoutFileOperationInput = {
   rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutItemNestedInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutItemNestedInput
 }
 
 export type ChangeSetItemUncheckedUpdateManyWithoutFileOperationInput = {
@@ -1378,6 +1733,8 @@ export type ChangeSetItemUpdateWithoutChangeSetInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   fileOperation?: Prisma.FileOperationRecordUpdateOneWithoutChangeSetItemsNestedInput
+  reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutItemNestedInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutItemNestedInput
 }
 
 export type ChangeSetItemUncheckedUpdateWithoutChangeSetInput = {
@@ -1409,6 +1766,8 @@ export type ChangeSetItemUncheckedUpdateWithoutChangeSetInput = {
   rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutItemNestedInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutItemNestedInput
 }
 
 export type ChangeSetItemUncheckedUpdateManyWithoutChangeSetInput = {
@@ -1443,6 +1802,44 @@ export type ChangeSetItemUncheckedUpdateManyWithoutChangeSetInput = {
 }
 
 
+/**
+ * Count Type ChangeSetItemCountOutputType
+ */
+
+export type ChangeSetItemCountOutputType = {
+  reviewComments: number
+  reviewItemStates: number
+}
+
+export type ChangeSetItemCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  reviewComments?: boolean | ChangeSetItemCountOutputTypeCountReviewCommentsArgs
+  reviewItemStates?: boolean | ChangeSetItemCountOutputTypeCountReviewItemStatesArgs
+}
+
+/**
+ * ChangeSetItemCountOutputType without action
+ */
+export type ChangeSetItemCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ChangeSetItemCountOutputType
+   */
+  select?: Prisma.ChangeSetItemCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * ChangeSetItemCountOutputType without action
+ */
+export type ChangeSetItemCountOutputTypeCountReviewCommentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ChangeSetReviewCommentWhereInput
+}
+
+/**
+ * ChangeSetItemCountOutputType without action
+ */
+export type ChangeSetItemCountOutputTypeCountReviewItemStatesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ChangeSetReviewItemStateWhereInput
+}
+
 
 export type ChangeSetItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1476,6 +1873,9 @@ export type ChangeSetItemSelect<ExtArgs extends runtime.Types.Extensions.Interna
   updatedAt?: boolean
   changeSet?: boolean | Prisma.ChangeSetDefaultArgs<ExtArgs>
   fileOperation?: boolean | Prisma.ChangeSetItem$fileOperationArgs<ExtArgs>
+  reviewComments?: boolean | Prisma.ChangeSetItem$reviewCommentsArgs<ExtArgs>
+  reviewItemStates?: boolean | Prisma.ChangeSetItem$reviewItemStatesArgs<ExtArgs>
+  _count?: boolean | Prisma.ChangeSetItemCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["changeSetItem"]>
 
 export type ChangeSetItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1582,6 +1982,9 @@ export type ChangeSetItemOmit<ExtArgs extends runtime.Types.Extensions.InternalA
 export type ChangeSetItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   changeSet?: boolean | Prisma.ChangeSetDefaultArgs<ExtArgs>
   fileOperation?: boolean | Prisma.ChangeSetItem$fileOperationArgs<ExtArgs>
+  reviewComments?: boolean | Prisma.ChangeSetItem$reviewCommentsArgs<ExtArgs>
+  reviewItemStates?: boolean | Prisma.ChangeSetItem$reviewItemStatesArgs<ExtArgs>
+  _count?: boolean | Prisma.ChangeSetItemCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ChangeSetItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   changeSet?: boolean | Prisma.ChangeSetDefaultArgs<ExtArgs>
@@ -1597,6 +2000,8 @@ export type $ChangeSetItemPayload<ExtArgs extends runtime.Types.Extensions.Inter
   objects: {
     changeSet: Prisma.$ChangeSetPayload<ExtArgs>
     fileOperation: Prisma.$FileOperationRecordPayload<ExtArgs> | null
+    reviewComments: Prisma.$ChangeSetReviewCommentPayload<ExtArgs>[]
+    reviewItemStates: Prisma.$ChangeSetReviewItemStatePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2035,6 +2440,8 @@ export interface Prisma__ChangeSetItemClient<T, Null = never, ExtArgs extends ru
   readonly [Symbol.toStringTag]: "PrismaPromise"
   changeSet<T extends Prisma.ChangeSetDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChangeSetDefaultArgs<ExtArgs>>): Prisma.Prisma__ChangeSetClient<runtime.Types.Result.GetResult<Prisma.$ChangeSetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   fileOperation<T extends Prisma.ChangeSetItem$fileOperationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChangeSetItem$fileOperationArgs<ExtArgs>>): Prisma.Prisma__FileOperationRecordClient<runtime.Types.Result.GetResult<Prisma.$FileOperationRecordPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  reviewComments<T extends Prisma.ChangeSetItem$reviewCommentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChangeSetItem$reviewCommentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChangeSetReviewCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reviewItemStates<T extends Prisma.ChangeSetItem$reviewItemStatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChangeSetItem$reviewItemStatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChangeSetReviewItemStatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2510,6 +2917,54 @@ export type ChangeSetItem$fileOperationArgs<ExtArgs extends runtime.Types.Extens
    */
   include?: Prisma.FileOperationRecordInclude<ExtArgs> | null
   where?: Prisma.FileOperationRecordWhereInput
+}
+
+/**
+ * ChangeSetItem.reviewComments
+ */
+export type ChangeSetItem$reviewCommentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ChangeSetReviewComment
+   */
+  select?: Prisma.ChangeSetReviewCommentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ChangeSetReviewComment
+   */
+  omit?: Prisma.ChangeSetReviewCommentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ChangeSetReviewCommentInclude<ExtArgs> | null
+  where?: Prisma.ChangeSetReviewCommentWhereInput
+  orderBy?: Prisma.ChangeSetReviewCommentOrderByWithRelationInput | Prisma.ChangeSetReviewCommentOrderByWithRelationInput[]
+  cursor?: Prisma.ChangeSetReviewCommentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ChangeSetReviewCommentScalarFieldEnum | Prisma.ChangeSetReviewCommentScalarFieldEnum[]
+}
+
+/**
+ * ChangeSetItem.reviewItemStates
+ */
+export type ChangeSetItem$reviewItemStatesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ChangeSetReviewItemState
+   */
+  select?: Prisma.ChangeSetReviewItemStateSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ChangeSetReviewItemState
+   */
+  omit?: Prisma.ChangeSetReviewItemStateOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ChangeSetReviewItemStateInclude<ExtArgs> | null
+  where?: Prisma.ChangeSetReviewItemStateWhereInput
+  orderBy?: Prisma.ChangeSetReviewItemStateOrderByWithRelationInput | Prisma.ChangeSetReviewItemStateOrderByWithRelationInput[]
+  cursor?: Prisma.ChangeSetReviewItemStateWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ChangeSetReviewItemStateScalarFieldEnum | Prisma.ChangeSetReviewItemStateScalarFieldEnum[]
 }
 
 /**
