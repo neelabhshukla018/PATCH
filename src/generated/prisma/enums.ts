@@ -475,3 +475,14 @@ export const RecoveryReason = {
 } as const
 
 export type RecoveryReason = (typeof RecoveryReason)[keyof typeof RecoveryReason]
+
+
+export const EngineeringReadinessStatus = {
+  READY: 'READY',
+  READY_WITH_LIMITATIONS: 'READY_WITH_LIMITATIONS',
+  NEEDS_ATTENTION: 'NEEDS_ATTENTION',
+  BLOCKED: 'BLOCKED',
+  INCOMPLETE: 'INCOMPLETE'
+} as const
+
+export type EngineeringReadinessStatus = (typeof EngineeringReadinessStatus)[keyof typeof EngineeringReadinessStatus]

@@ -37,6 +37,7 @@ model User {
   changeSetReviewItemStates ChangeSetReviewItemState[]
   verificationRuns        VerificationRun[]
   recoveryRuns            RecoveryRun[]
+  engineeringReports      EngineeringReport[]
 
   @@map("users")
 }
@@ -171,6 +172,7 @@ model Project {
   changeSetReviewComments ChangeSetReviewComment[]
   verificationRuns   VerificationRun[]
   recoveryRuns       RecoveryRun[]
+  engineeringReports EngineeringReport[]
 
   @@unique([userId, githubRepoId])
   @@index([userId, lastOpenedAt])
@@ -379,6 +381,7 @@ model AgentTaskPlan {
   agentExecutions   AgentExecution[]
   decisions         AgentDecision[]
   changeSets        ChangeSet[]
+  engineeringReports EngineeringReport[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, status])
@@ -717,6 +720,7 @@ model AgentExecution {
   decisions     AgentDecision[]
   changeSets    ChangeSet[]
   recoveryRuns  RecoveryRun[]
+  engineeringReports EngineeringReport[]
 
   @@index([userId, projectId, createdAt])
   @@index([projectId, status])
@@ -995,6 +999,7 @@ model ChangeSet {
   reviewItemStates ChangeSetReviewItemState[]
   verificationRuns VerificationRun[]
   recoveryRuns     RecoveryRun[]
+  engineeringReports EngineeringReport[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, status])
@@ -1247,6 +1252,7 @@ model VerificationRun {
   changeSet ChangeSet?                @relation(fields: [changeSetId], references: [id], onDelete: SetNull)
   checks    VerificationCheckResult[]
   recoveryRuns RecoveryRun[]
+  engineeringReports EngineeringReport[]
 
   @@index([userId, projectId, createdAt])
   @@index([projectId, status])
@@ -1418,6 +1424,7 @@ model RecoveryRun {
   verificationRun VerificationRun? @relation(fields: [verificationRunId], references: [id], onDelete: SetNull)
   items           RecoveryItem[]
   events          RecoveryEvent[]
+  engineeringReports EngineeringReport[]
 
   @@index([userId, projectId, createdAt])
   @@index([projectId, status])
@@ -1486,4 +1493,68 @@ model RecoveryEvent {
   @@unique([recoveryRunId, seq])
   @@index([recoveryRunId, createdAt])
   @@map("recovery_events")
+}
+
+// ---------------------------------------------------------------------------
+// Stage 10.7: Engineering Review & Final Reporting
+// ---------------------------------------------------------------------------
+
+enum EngineeringReadinessStatus {
+  READY
+  READY_WITH_LIMITATIONS
+  NEEDS_ATTENTION
+  BLOCKED
+  INCOMPLETE
+}
+
+model EngineeringReport {
+  id                String                     @id @default(uuid()) @db.Uuid
+  userId            String                     @map("user_id") @db.Uuid
+  projectId         String                     @map("project_id") @db.Uuid
+  changeSetId       String?                    @map("change_set_id") @db.Uuid
+  executionId       String?                    @map("execution_id") @db.Uuid
+  planId            String?                    @map("plan_id") @db.Uuid
+  verificationRunId String?                    @map("verification_run_id") @db.Uuid
+  recoveryRunId     String?                    @map("recovery_run_id") @db.Uuid
+  operationType     String                     @default("project") @map("operation_type")
+  scopeKey          String                     @map("scope_key")
+  title             String                     @default("Engineering Review Report")
+  summaryText       String                     @default("") @map("summary_text")
+  readinessStatus   EngineeringReadinessStatus @default(INCOMPLETE) @map("readiness_status")
+  version           Int                        @default(1)
+  isStale           Boolean                    @default(false) @map("is_stale")
+  staleReason       String?                    @map("stale_reason")
+  sourceFingerprint String                     @map("source_fingerprint")
+  idempotencyKey    String?                    @unique @map("idempotency_key")
+  summary           Json                       @default("{}")
+  readiness         Json                       @default("{}")
+  changeSummary     Json                       @default("{}") @map("change_summary")
+  reviewAudit       Json                       @default("{}") @map("review_audit")
+  verificationAudit Json                       @default("{}") @map("verification_audit")
+  recoveryAudit     Json                       @default("{}") @map("recovery_audit")
+  securityFindings  Json                       @default("[]") @map("security_findings")
+  evidence          Json                       @default("[]")
+  limitations       Json                       @default("[]")
+  generatedAt       DateTime                   @default(now()) @map("generated_at") @db.Timestamptz
+  createdAt         DateTime                   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                   @updatedAt @map("updated_at") @db.Timestamptz
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  changeSet       ChangeSet?       @relation(fields: [changeSetId], references: [id], onDelete: SetNull)
+  execution       AgentExecution?  @relation(fields: [executionId], references: [id], onDelete: SetNull)
+  plan            AgentTaskPlan?   @relation(fields: [planId], references: [id], onDelete: SetNull)
+  verificationRun VerificationRun? @relation(fields: [verificationRunId], references: [id], onDelete: SetNull)
+  recoveryRun     RecoveryRun?     @relation(fields: [recoveryRunId], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, scopeKey, version])
+  @@index([userId, projectId, createdAt])
+  @@index([projectId, scopeKey, createdAt])
+  @@index([projectId, readinessStatus])
+  @@index([changeSetId])
+  @@index([executionId])
+  @@index([planId])
+  @@index([verificationRunId])
+  @@index([recoveryRunId])
+  @@map("engineering_reports")
 }

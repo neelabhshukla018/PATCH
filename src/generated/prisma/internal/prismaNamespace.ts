@@ -431,7 +431,8 @@ export const ModelName = {
   VerificationCheckResult: 'VerificationCheckResult',
   RecoveryRun: 'RecoveryRun',
   RecoveryItem: 'RecoveryItem',
-  RecoveryEvent: 'RecoveryEvent'
+  RecoveryEvent: 'RecoveryEvent',
+  EngineeringReport: 'EngineeringReport'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -447,7 +448,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer" | "agentExecution" | "agentExecutionTask" | "agentToolCall" | "agentVerification" | "agentExecutionEvent" | "agentExecutionApproval" | "agentDecision" | "changeSet" | "changeSetItem" | "changeSetRevision" | "changeSetReview" | "changeSetReviewComment" | "changeSetReviewItemState" | "verificationRun" | "verificationCheckResult" | "recoveryRun" | "recoveryItem" | "recoveryEvent"
+    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer" | "agentExecution" | "agentExecutionTask" | "agentToolCall" | "agentVerification" | "agentExecutionEvent" | "agentExecutionApproval" | "agentDecision" | "changeSet" | "changeSetItem" | "changeSetRevision" | "changeSetReview" | "changeSetReviewComment" | "changeSetReviewItemState" | "verificationRun" | "verificationCheckResult" | "recoveryRun" | "recoveryItem" | "recoveryEvent" | "engineeringReport"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3041,6 +3042,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    EngineeringReport: {
+      payload: Prisma.$EngineeringReportPayload<ExtArgs>
+      fields: Prisma.EngineeringReportFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.EngineeringReportFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.EngineeringReportFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload>
+        }
+        findFirst: {
+          args: Prisma.EngineeringReportFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.EngineeringReportFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload>
+        }
+        findMany: {
+          args: Prisma.EngineeringReportFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload>[]
+        }
+        create: {
+          args: Prisma.EngineeringReportCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload>
+        }
+        createMany: {
+          args: Prisma.EngineeringReportCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.EngineeringReportCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload>[]
+        }
+        delete: {
+          args: Prisma.EngineeringReportDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload>
+        }
+        update: {
+          args: Prisma.EngineeringReportUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload>
+        }
+        deleteMany: {
+          args: Prisma.EngineeringReportDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.EngineeringReportUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.EngineeringReportUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload>[]
+        }
+        upsert: {
+          args: Prisma.EngineeringReportUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EngineeringReportPayload>
+        }
+        aggregate: {
+          args: Prisma.EngineeringReportAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEngineeringReport>
+        }
+        groupBy: {
+          args: Prisma.EngineeringReportGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EngineeringReportGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.EngineeringReportCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EngineeringReportCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3921,6 +3996,42 @@ export const RecoveryEventScalarFieldEnum = {
 export type RecoveryEventScalarFieldEnum = (typeof RecoveryEventScalarFieldEnum)[keyof typeof RecoveryEventScalarFieldEnum]
 
 
+export const EngineeringReportScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  changeSetId: 'changeSetId',
+  executionId: 'executionId',
+  planId: 'planId',
+  verificationRunId: 'verificationRunId',
+  recoveryRunId: 'recoveryRunId',
+  operationType: 'operationType',
+  scopeKey: 'scopeKey',
+  title: 'title',
+  summaryText: 'summaryText',
+  readinessStatus: 'readinessStatus',
+  version: 'version',
+  isStale: 'isStale',
+  staleReason: 'staleReason',
+  sourceFingerprint: 'sourceFingerprint',
+  idempotencyKey: 'idempotencyKey',
+  summary: 'summary',
+  readiness: 'readiness',
+  changeSummary: 'changeSummary',
+  reviewAudit: 'reviewAudit',
+  verificationAudit: 'verificationAudit',
+  recoveryAudit: 'recoveryAudit',
+  securityFindings: 'securityFindings',
+  evidence: 'evidence',
+  limitations: 'limitations',
+  generatedAt: 'generatedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EngineeringReportScalarFieldEnum = (typeof EngineeringReportScalarFieldEnum)[keyof typeof EngineeringReportScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -4599,6 +4710,20 @@ export type ListEnumRecoveryItemStatusFieldRefInput<$PrismaModel> = FieldRefInpu
 
 
 /**
+ * Reference to a field of type 'EngineeringReadinessStatus'
+ */
+export type EnumEngineeringReadinessStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EngineeringReadinessStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'EngineeringReadinessStatus[]'
+ */
+export type ListEnumEngineeringReadinessStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EngineeringReadinessStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -4797,6 +4922,7 @@ export type GlobalOmitConfig = {
   recoveryRun?: Prisma.RecoveryRunOmit
   recoveryItem?: Prisma.RecoveryItemOmit
   recoveryEvent?: Prisma.RecoveryEventOmit
+  engineeringReport?: Prisma.EngineeringReportOmit
 }
 
 /* Types for Logging */

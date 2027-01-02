@@ -360,6 +360,7 @@ export type AgentTaskPlanWhereInput = {
   agentExecutions?: Prisma.AgentExecutionListRelationFilter
   decisions?: Prisma.AgentDecisionListRelationFilter
   changeSets?: Prisma.ChangeSetListRelationFilter
+  engineeringReports?: Prisma.EngineeringReportListRelationFilter
 }
 
 export type AgentTaskPlanOrderByWithRelationInput = {
@@ -399,6 +400,7 @@ export type AgentTaskPlanOrderByWithRelationInput = {
   agentExecutions?: Prisma.AgentExecutionOrderByRelationAggregateInput
   decisions?: Prisma.AgentDecisionOrderByRelationAggregateInput
   changeSets?: Prisma.ChangeSetOrderByRelationAggregateInput
+  engineeringReports?: Prisma.EngineeringReportOrderByRelationAggregateInput
 }
 
 export type AgentTaskPlanWhereUniqueInput = Prisma.AtLeast<{
@@ -441,6 +443,7 @@ export type AgentTaskPlanWhereUniqueInput = Prisma.AtLeast<{
   agentExecutions?: Prisma.AgentExecutionListRelationFilter
   decisions?: Prisma.AgentDecisionListRelationFilter
   changeSets?: Prisma.ChangeSetListRelationFilter
+  engineeringReports?: Prisma.EngineeringReportListRelationFilter
 }, "id">
 
 export type AgentTaskPlanOrderByWithAggregationInput = {
@@ -538,6 +541,7 @@ export type AgentTaskPlanCreateInput = {
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateInput = {
@@ -573,6 +577,7 @@ export type AgentTaskPlanUncheckedCreateInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUpdateInput = {
@@ -608,6 +613,7 @@ export type AgentTaskPlanUpdateInput = {
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateInput = {
@@ -643,6 +649,7 @@ export type AgentTaskPlanUncheckedUpdateInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanCreateManyInput = {
@@ -1121,6 +1128,22 @@ export type AgentTaskPlanUpdateOneWithoutChangeSetsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.AgentTaskPlanUpdateToOneWithWhereWithoutChangeSetsInput, Prisma.AgentTaskPlanUpdateWithoutChangeSetsInput>, Prisma.AgentTaskPlanUncheckedUpdateWithoutChangeSetsInput>
 }
 
+export type AgentTaskPlanCreateNestedOneWithoutEngineeringReportsInput = {
+  create?: Prisma.XOR<Prisma.AgentTaskPlanCreateWithoutEngineeringReportsInput, Prisma.AgentTaskPlanUncheckedCreateWithoutEngineeringReportsInput>
+  connectOrCreate?: Prisma.AgentTaskPlanCreateOrConnectWithoutEngineeringReportsInput
+  connect?: Prisma.AgentTaskPlanWhereUniqueInput
+}
+
+export type AgentTaskPlanUpdateOneWithoutEngineeringReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.AgentTaskPlanCreateWithoutEngineeringReportsInput, Prisma.AgentTaskPlanUncheckedCreateWithoutEngineeringReportsInput>
+  connectOrCreate?: Prisma.AgentTaskPlanCreateOrConnectWithoutEngineeringReportsInput
+  upsert?: Prisma.AgentTaskPlanUpsertWithoutEngineeringReportsInput
+  disconnect?: Prisma.AgentTaskPlanWhereInput | boolean
+  delete?: Prisma.AgentTaskPlanWhereInput | boolean
+  connect?: Prisma.AgentTaskPlanWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AgentTaskPlanUpdateToOneWithWhereWithoutEngineeringReportsInput, Prisma.AgentTaskPlanUpdateWithoutEngineeringReportsInput>, Prisma.AgentTaskPlanUncheckedUpdateWithoutEngineeringReportsInput>
+}
+
 export type AgentTaskPlanCreateWithoutUserInput = {
   id?: string
   sourceMessageId?: string | null
@@ -1153,6 +1176,7 @@ export type AgentTaskPlanCreateWithoutUserInput = {
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutUserInput = {
@@ -1187,6 +1211,7 @@ export type AgentTaskPlanUncheckedCreateWithoutUserInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutUserInput = {
@@ -1277,6 +1302,7 @@ export type AgentTaskPlanCreateWithoutProjectInput = {
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutProjectInput = {
@@ -1311,6 +1337,7 @@ export type AgentTaskPlanUncheckedCreateWithoutProjectInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutProjectInput = {
@@ -1371,6 +1398,7 @@ export type AgentTaskPlanCreateWithoutConversationInput = {
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutConversationInput = {
@@ -1405,6 +1433,7 @@ export type AgentTaskPlanUncheckedCreateWithoutConversationInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutConversationInput = {
@@ -1465,6 +1494,7 @@ export type AgentTaskPlanCreateWithoutDerivedPlansInput = {
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutDerivedPlansInput = {
@@ -1499,6 +1529,7 @@ export type AgentTaskPlanUncheckedCreateWithoutDerivedPlansInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutDerivedPlansInput = {
@@ -1538,6 +1569,7 @@ export type AgentTaskPlanCreateWithoutParentPlanInput = {
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutParentPlanInput = {
@@ -1572,6 +1604,7 @@ export type AgentTaskPlanUncheckedCreateWithoutParentPlanInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutParentPlanInput = {
@@ -1627,6 +1660,7 @@ export type AgentTaskPlanUpdateWithoutDerivedPlansInput = {
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutDerivedPlansInput = {
@@ -1661,6 +1695,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutDerivedPlansInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUpsertWithWhereUniqueWithoutParentPlanInput = {
@@ -1711,6 +1746,7 @@ export type AgentTaskPlanCreateWithoutTasksInput = {
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutTasksInput = {
@@ -1745,6 +1781,7 @@ export type AgentTaskPlanUncheckedCreateWithoutTasksInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutTasksInput = {
@@ -1795,6 +1832,7 @@ export type AgentTaskPlanUpdateWithoutTasksInput = {
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutTasksInput = {
@@ -1829,6 +1867,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutTasksInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanCreateWithoutRevisionsInput = {
@@ -1863,6 +1902,7 @@ export type AgentTaskPlanCreateWithoutRevisionsInput = {
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutRevisionsInput = {
@@ -1897,6 +1937,7 @@ export type AgentTaskPlanUncheckedCreateWithoutRevisionsInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutRevisionsInput = {
@@ -1947,6 +1988,7 @@ export type AgentTaskPlanUpdateWithoutRevisionsInput = {
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutRevisionsInput = {
@@ -1981,6 +2023,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutRevisionsInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanCreateWithoutFileOperationsInput = {
@@ -2015,6 +2058,7 @@ export type AgentTaskPlanCreateWithoutFileOperationsInput = {
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutFileOperationsInput = {
@@ -2049,6 +2093,7 @@ export type AgentTaskPlanUncheckedCreateWithoutFileOperationsInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutFileOperationsInput = {
@@ -2099,6 +2144,7 @@ export type AgentTaskPlanUpdateWithoutFileOperationsInput = {
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutFileOperationsInput = {
@@ -2133,6 +2179,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutFileOperationsInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanCreateWithoutCommandExecutionsInput = {
@@ -2167,6 +2214,7 @@ export type AgentTaskPlanCreateWithoutCommandExecutionsInput = {
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutCommandExecutionsInput = {
@@ -2201,6 +2249,7 @@ export type AgentTaskPlanUncheckedCreateWithoutCommandExecutionsInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutCommandExecutionsInput = {
@@ -2251,6 +2300,7 @@ export type AgentTaskPlanUpdateWithoutCommandExecutionsInput = {
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutCommandExecutionsInput = {
@@ -2285,6 +2335,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutCommandExecutionsInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanCreateWithoutAgentExecutionsInput = {
@@ -2319,6 +2370,7 @@ export type AgentTaskPlanCreateWithoutAgentExecutionsInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutAgentExecutionsInput = {
@@ -2353,6 +2405,7 @@ export type AgentTaskPlanUncheckedCreateWithoutAgentExecutionsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutAgentExecutionsInput = {
@@ -2403,6 +2456,7 @@ export type AgentTaskPlanUpdateWithoutAgentExecutionsInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutAgentExecutionsInput = {
@@ -2437,6 +2491,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutAgentExecutionsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanCreateWithoutDecisionsInput = {
@@ -2471,6 +2526,7 @@ export type AgentTaskPlanCreateWithoutDecisionsInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutPlanInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutDecisionsInput = {
@@ -2505,6 +2561,7 @@ export type AgentTaskPlanUncheckedCreateWithoutDecisionsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutPlanInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutDecisionsInput = {
@@ -2555,6 +2612,7 @@ export type AgentTaskPlanUpdateWithoutDecisionsInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutPlanNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutDecisionsInput = {
@@ -2589,6 +2647,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutDecisionsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutPlanNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanCreateWithoutChangeSetsInput = {
@@ -2623,6 +2682,7 @@ export type AgentTaskPlanCreateWithoutChangeSetsInput = {
   commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutPlanInput
   agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanUncheckedCreateWithoutChangeSetsInput = {
@@ -2657,6 +2717,7 @@ export type AgentTaskPlanUncheckedCreateWithoutChangeSetsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutPlanInput
   agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
   decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type AgentTaskPlanCreateOrConnectWithoutChangeSetsInput = {
@@ -2707,6 +2768,7 @@ export type AgentTaskPlanUpdateWithoutChangeSetsInput = {
   commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutPlanNestedInput
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutChangeSetsInput = {
@@ -2741,6 +2803,163 @@ export type AgentTaskPlanUncheckedUpdateWithoutChangeSetsInput = {
   commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutPlanNestedInput
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
+}
+
+export type AgentTaskPlanCreateWithoutEngineeringReportsInput = {
+  id?: string
+  sourceMessageId?: string | null
+  title: string
+  objective: string
+  expectedOutcome?: string
+  status?: $Enums.AgentTaskPlanStatus
+  version?: number
+  overallComplexity?: $Enums.AgentTaskComplexity
+  sourceImplementationPlan?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  risks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  missingInformation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  validationWarnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  sourceContext?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  approvedAt?: Date | string | null
+  approvedByUserId?: string | null
+  rejectedAt?: Date | string | null
+  rejectionReason?: string | null
+  cancelledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutAgentTaskPlansInput
+  project: Prisma.ProjectCreateNestedOneWithoutAgentTaskPlansInput
+  conversation?: Prisma.AgentConversationCreateNestedOneWithoutTaskPlansInput
+  parentPlan?: Prisma.AgentTaskPlanCreateNestedOneWithoutDerivedPlansInput
+  derivedPlans?: Prisma.AgentTaskPlanCreateNestedManyWithoutParentPlanInput
+  tasks?: Prisma.AgentTaskCreateNestedManyWithoutPlanInput
+  revisions?: Prisma.AgentTaskPlanRevisionCreateNestedManyWithoutPlanInput
+  fileOperations?: Prisma.FileOperationRecordCreateNestedManyWithoutPlanInput
+  commandExecutions?: Prisma.CommandExecutionCreateNestedManyWithoutPlanInput
+  agentExecutions?: Prisma.AgentExecutionCreateNestedManyWithoutPlanInput
+  decisions?: Prisma.AgentDecisionCreateNestedManyWithoutPlanInput
+  changeSets?: Prisma.ChangeSetCreateNestedManyWithoutPlanInput
+}
+
+export type AgentTaskPlanUncheckedCreateWithoutEngineeringReportsInput = {
+  id?: string
+  userId: string
+  projectId: string
+  conversationId?: string | null
+  sourceMessageId?: string | null
+  parentPlanId?: string | null
+  title: string
+  objective: string
+  expectedOutcome?: string
+  status?: $Enums.AgentTaskPlanStatus
+  version?: number
+  overallComplexity?: $Enums.AgentTaskComplexity
+  sourceImplementationPlan?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  risks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  missingInformation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  validationWarnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  sourceContext?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  approvedAt?: Date | string | null
+  approvedByUserId?: string | null
+  rejectedAt?: Date | string | null
+  rejectionReason?: string | null
+  cancelledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  derivedPlans?: Prisma.AgentTaskPlanUncheckedCreateNestedManyWithoutParentPlanInput
+  tasks?: Prisma.AgentTaskUncheckedCreateNestedManyWithoutPlanInput
+  revisions?: Prisma.AgentTaskPlanRevisionUncheckedCreateNestedManyWithoutPlanInput
+  fileOperations?: Prisma.FileOperationRecordUncheckedCreateNestedManyWithoutPlanInput
+  commandExecutions?: Prisma.CommandExecutionUncheckedCreateNestedManyWithoutPlanInput
+  agentExecutions?: Prisma.AgentExecutionUncheckedCreateNestedManyWithoutPlanInput
+  decisions?: Prisma.AgentDecisionUncheckedCreateNestedManyWithoutPlanInput
+  changeSets?: Prisma.ChangeSetUncheckedCreateNestedManyWithoutPlanInput
+}
+
+export type AgentTaskPlanCreateOrConnectWithoutEngineeringReportsInput = {
+  where: Prisma.AgentTaskPlanWhereUniqueInput
+  create: Prisma.XOR<Prisma.AgentTaskPlanCreateWithoutEngineeringReportsInput, Prisma.AgentTaskPlanUncheckedCreateWithoutEngineeringReportsInput>
+}
+
+export type AgentTaskPlanUpsertWithoutEngineeringReportsInput = {
+  update: Prisma.XOR<Prisma.AgentTaskPlanUpdateWithoutEngineeringReportsInput, Prisma.AgentTaskPlanUncheckedUpdateWithoutEngineeringReportsInput>
+  create: Prisma.XOR<Prisma.AgentTaskPlanCreateWithoutEngineeringReportsInput, Prisma.AgentTaskPlanUncheckedCreateWithoutEngineeringReportsInput>
+  where?: Prisma.AgentTaskPlanWhereInput
+}
+
+export type AgentTaskPlanUpdateToOneWithWhereWithoutEngineeringReportsInput = {
+  where?: Prisma.AgentTaskPlanWhereInput
+  data: Prisma.XOR<Prisma.AgentTaskPlanUpdateWithoutEngineeringReportsInput, Prisma.AgentTaskPlanUncheckedUpdateWithoutEngineeringReportsInput>
+}
+
+export type AgentTaskPlanUpdateWithoutEngineeringReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  objective?: Prisma.StringFieldUpdateOperationsInput | string
+  expectedOutcome?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumAgentTaskPlanStatusFieldUpdateOperationsInput | $Enums.AgentTaskPlanStatus
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  overallComplexity?: Prisma.EnumAgentTaskComplexityFieldUpdateOperationsInput | $Enums.AgentTaskComplexity
+  sourceImplementationPlan?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  risks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  missingInformation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  validationWarnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  sourceContext?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutAgentTaskPlansNestedInput
+  project?: Prisma.ProjectUpdateOneRequiredWithoutAgentTaskPlansNestedInput
+  conversation?: Prisma.AgentConversationUpdateOneWithoutTaskPlansNestedInput
+  parentPlan?: Prisma.AgentTaskPlanUpdateOneWithoutDerivedPlansNestedInput
+  derivedPlans?: Prisma.AgentTaskPlanUpdateManyWithoutParentPlanNestedInput
+  tasks?: Prisma.AgentTaskUpdateManyWithoutPlanNestedInput
+  revisions?: Prisma.AgentTaskPlanRevisionUpdateManyWithoutPlanNestedInput
+  fileOperations?: Prisma.FileOperationRecordUpdateManyWithoutPlanNestedInput
+  commandExecutions?: Prisma.CommandExecutionUpdateManyWithoutPlanNestedInput
+  agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
+  decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
+  changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+}
+
+export type AgentTaskPlanUncheckedUpdateWithoutEngineeringReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  parentPlanId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  objective?: Prisma.StringFieldUpdateOperationsInput | string
+  expectedOutcome?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumAgentTaskPlanStatusFieldUpdateOperationsInput | $Enums.AgentTaskPlanStatus
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  overallComplexity?: Prisma.EnumAgentTaskComplexityFieldUpdateOperationsInput | $Enums.AgentTaskComplexity
+  sourceImplementationPlan?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  risks?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  missingInformation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  validationWarnings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  sourceContext?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  derivedPlans?: Prisma.AgentTaskPlanUncheckedUpdateManyWithoutParentPlanNestedInput
+  tasks?: Prisma.AgentTaskUncheckedUpdateManyWithoutPlanNestedInput
+  revisions?: Prisma.AgentTaskPlanRevisionUncheckedUpdateManyWithoutPlanNestedInput
+  fileOperations?: Prisma.FileOperationRecordUncheckedUpdateManyWithoutPlanNestedInput
+  commandExecutions?: Prisma.CommandExecutionUncheckedUpdateManyWithoutPlanNestedInput
+  agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
+  decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
+  changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanCreateManyUserInput = {
@@ -2801,6 +3020,7 @@ export type AgentTaskPlanUpdateWithoutUserInput = {
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutUserInput = {
@@ -2835,6 +3055,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutUserInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateManyWithoutUserInput = {
@@ -2921,6 +3142,7 @@ export type AgentTaskPlanUpdateWithoutProjectInput = {
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutProjectInput = {
@@ -2955,6 +3177,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutProjectInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateManyWithoutProjectInput = {
@@ -3041,6 +3264,7 @@ export type AgentTaskPlanUpdateWithoutConversationInput = {
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutConversationInput = {
@@ -3075,6 +3299,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutConversationInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateManyWithoutConversationInput = {
@@ -3161,6 +3386,7 @@ export type AgentTaskPlanUpdateWithoutParentPlanInput = {
   agentExecutions?: Prisma.AgentExecutionUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateWithoutParentPlanInput = {
@@ -3195,6 +3421,7 @@ export type AgentTaskPlanUncheckedUpdateWithoutParentPlanInput = {
   agentExecutions?: Prisma.AgentExecutionUncheckedUpdateManyWithoutPlanNestedInput
   decisions?: Prisma.AgentDecisionUncheckedUpdateManyWithoutPlanNestedInput
   changeSets?: Prisma.ChangeSetUncheckedUpdateManyWithoutPlanNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type AgentTaskPlanUncheckedUpdateManyWithoutParentPlanInput = {
@@ -3237,6 +3464,7 @@ export type AgentTaskPlanCountOutputType = {
   agentExecutions: number
   decisions: number
   changeSets: number
+  engineeringReports: number
 }
 
 export type AgentTaskPlanCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3248,6 +3476,7 @@ export type AgentTaskPlanCountOutputTypeSelect<ExtArgs extends runtime.Types.Ext
   agentExecutions?: boolean | AgentTaskPlanCountOutputTypeCountAgentExecutionsArgs
   decisions?: boolean | AgentTaskPlanCountOutputTypeCountDecisionsArgs
   changeSets?: boolean | AgentTaskPlanCountOutputTypeCountChangeSetsArgs
+  engineeringReports?: boolean | AgentTaskPlanCountOutputTypeCountEngineeringReportsArgs
 }
 
 /**
@@ -3316,6 +3545,13 @@ export type AgentTaskPlanCountOutputTypeCountChangeSetsArgs<ExtArgs extends runt
   where?: Prisma.ChangeSetWhereInput
 }
 
+/**
+ * AgentTaskPlanCountOutputType without action
+ */
+export type AgentTaskPlanCountOutputTypeCountEngineeringReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.EngineeringReportWhereInput
+}
+
 
 export type AgentTaskPlanSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3354,6 +3590,7 @@ export type AgentTaskPlanSelect<ExtArgs extends runtime.Types.Extensions.Interna
   agentExecutions?: boolean | Prisma.AgentTaskPlan$agentExecutionsArgs<ExtArgs>
   decisions?: boolean | Prisma.AgentTaskPlan$decisionsArgs<ExtArgs>
   changeSets?: boolean | Prisma.AgentTaskPlan$changeSetsArgs<ExtArgs>
+  engineeringReports?: boolean | Prisma.AgentTaskPlan$engineeringReportsArgs<ExtArgs>
   _count?: boolean | Prisma.AgentTaskPlanCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["agentTaskPlan"]>
 
@@ -3460,6 +3697,7 @@ export type AgentTaskPlanInclude<ExtArgs extends runtime.Types.Extensions.Intern
   agentExecutions?: boolean | Prisma.AgentTaskPlan$agentExecutionsArgs<ExtArgs>
   decisions?: boolean | Prisma.AgentTaskPlan$decisionsArgs<ExtArgs>
   changeSets?: boolean | Prisma.AgentTaskPlan$changeSetsArgs<ExtArgs>
+  engineeringReports?: boolean | Prisma.AgentTaskPlan$engineeringReportsArgs<ExtArgs>
   _count?: boolean | Prisma.AgentTaskPlanCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AgentTaskPlanIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3490,6 +3728,7 @@ export type $AgentTaskPlanPayload<ExtArgs extends runtime.Types.Extensions.Inter
     agentExecutions: Prisma.$AgentExecutionPayload<ExtArgs>[]
     decisions: Prisma.$AgentDecisionPayload<ExtArgs>[]
     changeSets: Prisma.$ChangeSetPayload<ExtArgs>[]
+    engineeringReports: Prisma.$EngineeringReportPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3922,6 +4161,7 @@ export interface Prisma__AgentTaskPlanClient<T, Null = never, ExtArgs extends ru
   agentExecutions<T extends Prisma.AgentTaskPlan$agentExecutionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentTaskPlan$agentExecutionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentExecutionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   decisions<T extends Prisma.AgentTaskPlan$decisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentTaskPlan$decisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AgentDecisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   changeSets<T extends Prisma.AgentTaskPlan$changeSetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentTaskPlan$changeSetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChangeSetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  engineeringReports<T extends Prisma.AgentTaskPlan$engineeringReportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AgentTaskPlan$engineeringReportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EngineeringReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4603,6 +4843,30 @@ export type AgentTaskPlan$changeSetsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.ChangeSetScalarFieldEnum | Prisma.ChangeSetScalarFieldEnum[]
+}
+
+/**
+ * AgentTaskPlan.engineeringReports
+ */
+export type AgentTaskPlan$engineeringReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the EngineeringReport
+   */
+  select?: Prisma.EngineeringReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the EngineeringReport
+   */
+  omit?: Prisma.EngineeringReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EngineeringReportInclude<ExtArgs> | null
+  where?: Prisma.EngineeringReportWhereInput
+  orderBy?: Prisma.EngineeringReportOrderByWithRelationInput | Prisma.EngineeringReportOrderByWithRelationInput[]
+  cursor?: Prisma.EngineeringReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.EngineeringReportScalarFieldEnum | Prisma.EngineeringReportScalarFieldEnum[]
 }
 
 /**

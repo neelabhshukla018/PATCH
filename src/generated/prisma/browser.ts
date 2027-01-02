@@ -192,3 +192,8 @@ export type RecoveryItem = Prisma.RecoveryItemModel
  * 
  */
 export type RecoveryEvent = Prisma.RecoveryEventModel
+/**
+ * Model EngineeringReport
+ * 
+ */
+export type EngineeringReport = Prisma.EngineeringReportModel

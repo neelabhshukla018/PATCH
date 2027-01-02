@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
   Code2,
   Copy,
   ExternalLink,
@@ -48,6 +49,7 @@ import { FileHistoryPanel } from "@/components/workspace/file-history-panel";
 import { ChangeSetsPanel } from "@/components/workspace/change-sets-panel";
 import { VerificationPanel } from "@/components/workspace/verification-panel";
 import { RecoveryPanel } from "@/components/workspace/recovery-panel";
+import { EngineeringReviewPanel } from "@/components/workspace/engineering-review-panel";
 import { TerminalPanel } from "@/components/workspace/terminal-panel";
 import { PreviewPanel } from "@/components/workspace/preview-panel";
 import { generateFileDiff } from "@/lib/agent/tools/diff/diff-generator";
@@ -3388,6 +3390,22 @@ export function ProjectWorkspaceShell({
             <button
               type="button"
               onClick={() => {
+                setActiveTab("__review__");
+                setFileError(null);
+                setLocalReconnect(null);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__review__"
+                ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
+                : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
+                }`}
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              Review
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
                 setActiveTab("__terminal__");
                 setFileError(null);
                 setLocalReconnect(null);
@@ -3516,6 +3534,12 @@ export function ProjectWorkspaceShell({
                 setHistoryRefreshToken((n) => n + 1);
                 void handleRefreshExplorerFiles();
               }}
+            />
+          ) : activeTab === "__review__" ? (
+            <EngineeringReviewPanel
+              projectId={project.id}
+              refreshToken={historyRefreshToken}
+              onOpenFile={(filePath) => void handleOpenFile(filePath)}
             />
           ) : activeTab === "__history__" ? (
             <FileHistoryPanel

@@ -1075,6 +1075,23 @@ export type EnumRecoveryItemStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumRecoveryItemStatusFilter<$PrismaModel>
 }
 
+export type EnumEngineeringReadinessStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.EngineeringReadinessStatus | Prisma.EnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.EngineeringReadinessStatus[] | Prisma.ListEnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.EngineeringReadinessStatus[] | Prisma.ListEnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumEngineeringReadinessStatusFilter<$PrismaModel> | $Enums.EngineeringReadinessStatus
+}
+
+export type EnumEngineeringReadinessStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.EngineeringReadinessStatus | Prisma.EnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.EngineeringReadinessStatus[] | Prisma.ListEnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.EngineeringReadinessStatus[] | Prisma.ListEnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumEngineeringReadinessStatusWithAggregatesFilter<$PrismaModel> | $Enums.EngineeringReadinessStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumEngineeringReadinessStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumEngineeringReadinessStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -2089,6 +2106,23 @@ export type NestedEnumRecoveryItemStatusWithAggregatesFilter<$PrismaModel = neve
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumRecoveryItemStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumRecoveryItemStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumEngineeringReadinessStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.EngineeringReadinessStatus | Prisma.EnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.EngineeringReadinessStatus[] | Prisma.ListEnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.EngineeringReadinessStatus[] | Prisma.ListEnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumEngineeringReadinessStatusFilter<$PrismaModel> | $Enums.EngineeringReadinessStatus
+}
+
+export type NestedEnumEngineeringReadinessStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.EngineeringReadinessStatus | Prisma.EnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.EngineeringReadinessStatus[] | Prisma.ListEnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.EngineeringReadinessStatus[] | Prisma.ListEnumEngineeringReadinessStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumEngineeringReadinessStatusWithAggregatesFilter<$PrismaModel> | $Enums.EngineeringReadinessStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumEngineeringReadinessStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumEngineeringReadinessStatusFilter<$PrismaModel>
 }
 
 

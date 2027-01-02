@@ -445,6 +445,7 @@ export type RecoveryRunWhereInput = {
   verificationRun?: Prisma.XOR<Prisma.VerificationRunNullableScalarRelationFilter, Prisma.VerificationRunWhereInput> | null
   items?: Prisma.RecoveryItemListRelationFilter
   events?: Prisma.RecoveryEventListRelationFilter
+  engineeringReports?: Prisma.EngineeringReportListRelationFilter
 }
 
 export type RecoveryRunOrderByWithRelationInput = {
@@ -495,6 +496,7 @@ export type RecoveryRunOrderByWithRelationInput = {
   verificationRun?: Prisma.VerificationRunOrderByWithRelationInput
   items?: Prisma.RecoveryItemOrderByRelationAggregateInput
   events?: Prisma.RecoveryEventOrderByRelationAggregateInput
+  engineeringReports?: Prisma.EngineeringReportOrderByRelationAggregateInput
 }
 
 export type RecoveryRunWhereUniqueInput = Prisma.AtLeast<{
@@ -548,6 +550,7 @@ export type RecoveryRunWhereUniqueInput = Prisma.AtLeast<{
   verificationRun?: Prisma.XOR<Prisma.VerificationRunNullableScalarRelationFilter, Prisma.VerificationRunWhereInput> | null
   items?: Prisma.RecoveryItemListRelationFilter
   events?: Prisma.RecoveryEventListRelationFilter
+  engineeringReports?: Prisma.EngineeringReportListRelationFilter
 }, "id" | "idempotencyKey">
 
 export type RecoveryRunOrderByWithAggregationInput = {
@@ -685,6 +688,7 @@ export type RecoveryRunCreateInput = {
   verificationRun?: Prisma.VerificationRunCreateNestedOneWithoutRecoveryRunsInput
   items?: Prisma.RecoveryItemCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunUncheckedCreateInput = {
@@ -730,6 +734,7 @@ export type RecoveryRunUncheckedCreateInput = {
   updatedAt?: Date | string
   items?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventUncheckedCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunUpdateInput = {
@@ -775,6 +780,7 @@ export type RecoveryRunUpdateInput = {
   verificationRun?: Prisma.VerificationRunUpdateOneWithoutRecoveryRunsNestedInput
   items?: Prisma.RecoveryItemUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateInput = {
@@ -820,6 +826,7 @@ export type RecoveryRunUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.RecoveryItemUncheckedUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUncheckedUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunCreateManyInput = {
@@ -1076,6 +1083,11 @@ export type RecoveryRunMinOrderByAggregateInput = {
 export type RecoveryRunScalarRelationFilter = {
   is?: Prisma.RecoveryRunWhereInput
   isNot?: Prisma.RecoveryRunWhereInput
+}
+
+export type RecoveryRunNullableScalarRelationFilter = {
+  is?: Prisma.RecoveryRunWhereInput | null
+  isNot?: Prisma.RecoveryRunWhereInput | null
 }
 
 export type RecoveryRunCreateNestedManyWithoutUserInput = {
@@ -1336,6 +1348,22 @@ export type RecoveryRunUpdateOneRequiredWithoutEventsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RecoveryRunUpdateToOneWithWhereWithoutEventsInput, Prisma.RecoveryRunUpdateWithoutEventsInput>, Prisma.RecoveryRunUncheckedUpdateWithoutEventsInput>
 }
 
+export type RecoveryRunCreateNestedOneWithoutEngineeringReportsInput = {
+  create?: Prisma.XOR<Prisma.RecoveryRunCreateWithoutEngineeringReportsInput, Prisma.RecoveryRunUncheckedCreateWithoutEngineeringReportsInput>
+  connectOrCreate?: Prisma.RecoveryRunCreateOrConnectWithoutEngineeringReportsInput
+  connect?: Prisma.RecoveryRunWhereUniqueInput
+}
+
+export type RecoveryRunUpdateOneWithoutEngineeringReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.RecoveryRunCreateWithoutEngineeringReportsInput, Prisma.RecoveryRunUncheckedCreateWithoutEngineeringReportsInput>
+  connectOrCreate?: Prisma.RecoveryRunCreateOrConnectWithoutEngineeringReportsInput
+  upsert?: Prisma.RecoveryRunUpsertWithoutEngineeringReportsInput
+  disconnect?: Prisma.RecoveryRunWhereInput | boolean
+  delete?: Prisma.RecoveryRunWhereInput | boolean
+  connect?: Prisma.RecoveryRunWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RecoveryRunUpdateToOneWithWhereWithoutEngineeringReportsInput, Prisma.RecoveryRunUpdateWithoutEngineeringReportsInput>, Prisma.RecoveryRunUncheckedUpdateWithoutEngineeringReportsInput>
+}
+
 export type RecoveryRunCreateWithoutUserInput = {
   id?: string
   source: $Enums.ProjectSource
@@ -1378,6 +1406,7 @@ export type RecoveryRunCreateWithoutUserInput = {
   verificationRun?: Prisma.VerificationRunCreateNestedOneWithoutRecoveryRunsInput
   items?: Prisma.RecoveryItemCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunUncheckedCreateWithoutUserInput = {
@@ -1422,6 +1451,7 @@ export type RecoveryRunUncheckedCreateWithoutUserInput = {
   updatedAt?: Date | string
   items?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventUncheckedCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunCreateOrConnectWithoutUserInput = {
@@ -1538,6 +1568,7 @@ export type RecoveryRunCreateWithoutProjectInput = {
   verificationRun?: Prisma.VerificationRunCreateNestedOneWithoutRecoveryRunsInput
   items?: Prisma.RecoveryItemCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunUncheckedCreateWithoutProjectInput = {
@@ -1582,6 +1613,7 @@ export type RecoveryRunUncheckedCreateWithoutProjectInput = {
   updatedAt?: Date | string
   items?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventUncheckedCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunCreateOrConnectWithoutProjectInput = {
@@ -1652,6 +1684,7 @@ export type RecoveryRunCreateWithoutExecutionInput = {
   verificationRun?: Prisma.VerificationRunCreateNestedOneWithoutRecoveryRunsInput
   items?: Prisma.RecoveryItemCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunUncheckedCreateWithoutExecutionInput = {
@@ -1696,6 +1729,7 @@ export type RecoveryRunUncheckedCreateWithoutExecutionInput = {
   updatedAt?: Date | string
   items?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventUncheckedCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunCreateOrConnectWithoutExecutionInput = {
@@ -1766,6 +1800,7 @@ export type RecoveryRunCreateWithoutChangeSetInput = {
   verificationRun?: Prisma.VerificationRunCreateNestedOneWithoutRecoveryRunsInput
   items?: Prisma.RecoveryItemCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunUncheckedCreateWithoutChangeSetInput = {
@@ -1810,6 +1845,7 @@ export type RecoveryRunUncheckedCreateWithoutChangeSetInput = {
   updatedAt?: Date | string
   items?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventUncheckedCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunCreateOrConnectWithoutChangeSetInput = {
@@ -1880,6 +1916,7 @@ export type RecoveryRunCreateWithoutVerificationRunInput = {
   execution?: Prisma.AgentExecutionCreateNestedOneWithoutRecoveryRunsInput
   items?: Prisma.RecoveryItemCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunUncheckedCreateWithoutVerificationRunInput = {
@@ -1924,6 +1961,7 @@ export type RecoveryRunUncheckedCreateWithoutVerificationRunInput = {
   updatedAt?: Date | string
   items?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutRecoveryRunInput
   events?: Prisma.RecoveryEventUncheckedCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunCreateOrConnectWithoutVerificationRunInput = {
@@ -1994,6 +2032,7 @@ export type RecoveryRunCreateWithoutItemsInput = {
   execution?: Prisma.AgentExecutionCreateNestedOneWithoutRecoveryRunsInput
   verificationRun?: Prisma.VerificationRunCreateNestedOneWithoutRecoveryRunsInput
   events?: Prisma.RecoveryEventCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunUncheckedCreateWithoutItemsInput = {
@@ -2038,6 +2077,7 @@ export type RecoveryRunUncheckedCreateWithoutItemsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   events?: Prisma.RecoveryEventUncheckedCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunCreateOrConnectWithoutItemsInput = {
@@ -2098,6 +2138,7 @@ export type RecoveryRunUpdateWithoutItemsInput = {
   execution?: Prisma.AgentExecutionUpdateOneWithoutRecoveryRunsNestedInput
   verificationRun?: Prisma.VerificationRunUpdateOneWithoutRecoveryRunsNestedInput
   events?: Prisma.RecoveryEventUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateWithoutItemsInput = {
@@ -2142,6 +2183,7 @@ export type RecoveryRunUncheckedUpdateWithoutItemsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   events?: Prisma.RecoveryEventUncheckedUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunCreateWithoutEventsInput = {
@@ -2186,6 +2228,7 @@ export type RecoveryRunCreateWithoutEventsInput = {
   execution?: Prisma.AgentExecutionCreateNestedOneWithoutRecoveryRunsInput
   verificationRun?: Prisma.VerificationRunCreateNestedOneWithoutRecoveryRunsInput
   items?: Prisma.RecoveryItemCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunUncheckedCreateWithoutEventsInput = {
@@ -2230,6 +2273,7 @@ export type RecoveryRunUncheckedCreateWithoutEventsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   items?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutRecoveryRunInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedCreateNestedManyWithoutRecoveryRunInput
 }
 
 export type RecoveryRunCreateOrConnectWithoutEventsInput = {
@@ -2290,6 +2334,7 @@ export type RecoveryRunUpdateWithoutEventsInput = {
   execution?: Prisma.AgentExecutionUpdateOneWithoutRecoveryRunsNestedInput
   verificationRun?: Prisma.VerificationRunUpdateOneWithoutRecoveryRunsNestedInput
   items?: Prisma.RecoveryItemUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateWithoutEventsInput = {
@@ -2334,6 +2379,203 @@ export type RecoveryRunUncheckedUpdateWithoutEventsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.RecoveryItemUncheckedUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutRecoveryRunNestedInput
+}
+
+export type RecoveryRunCreateWithoutEngineeringReportsInput = {
+  id?: string
+  source: $Enums.ProjectSource
+  targetType: $Enums.RecoveryTargetType
+  targetId?: string | null
+  postVerificationRunId?: string | null
+  reason?: $Enums.RecoveryReason
+  title?: string
+  summaryText?: string
+  status?: $Enums.RecoveryRunStatus
+  riskLevel?: $Enums.RecoveryRiskLevel
+  approvalLevel?: $Enums.RecoveryApprovalLevel
+  idempotencyKey?: string | null
+  lockToken?: string | null
+  lockAcquiredAt?: Date | string | null
+  lockExpiresAt?: Date | string | null
+  isGlobalAtomic?: boolean
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  risks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  expectedVerification?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  verificationOutcome?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  report?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  decisionId?: string | null
+  errorCode?: string | null
+  errorMessage?: string | null
+  approvedAt?: Date | string | null
+  approvedByUserId?: string | null
+  approvalNote?: string | null
+  startedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  cancelledByUserId?: string | null
+  cancellationReason?: string | null
+  completedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutRecoveryRunsInput
+  project: Prisma.ProjectCreateNestedOneWithoutRecoveryRunsInput
+  changeSet?: Prisma.ChangeSetCreateNestedOneWithoutRecoveryRunsInput
+  execution?: Prisma.AgentExecutionCreateNestedOneWithoutRecoveryRunsInput
+  verificationRun?: Prisma.VerificationRunCreateNestedOneWithoutRecoveryRunsInput
+  items?: Prisma.RecoveryItemCreateNestedManyWithoutRecoveryRunInput
+  events?: Prisma.RecoveryEventCreateNestedManyWithoutRecoveryRunInput
+}
+
+export type RecoveryRunUncheckedCreateWithoutEngineeringReportsInput = {
+  id?: string
+  userId: string
+  projectId: string
+  source: $Enums.ProjectSource
+  targetType: $Enums.RecoveryTargetType
+  targetId?: string | null
+  changeSetId?: string | null
+  executionId?: string | null
+  verificationRunId?: string | null
+  postVerificationRunId?: string | null
+  reason?: $Enums.RecoveryReason
+  title?: string
+  summaryText?: string
+  status?: $Enums.RecoveryRunStatus
+  riskLevel?: $Enums.RecoveryRiskLevel
+  approvalLevel?: $Enums.RecoveryApprovalLevel
+  idempotencyKey?: string | null
+  lockToken?: string | null
+  lockAcquiredAt?: Date | string | null
+  lockExpiresAt?: Date | string | null
+  isGlobalAtomic?: boolean
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  risks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  expectedVerification?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  verificationOutcome?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  report?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  decisionId?: string | null
+  errorCode?: string | null
+  errorMessage?: string | null
+  approvedAt?: Date | string | null
+  approvedByUserId?: string | null
+  approvalNote?: string | null
+  startedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  cancelledByUserId?: string | null
+  cancellationReason?: string | null
+  completedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  items?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutRecoveryRunInput
+  events?: Prisma.RecoveryEventUncheckedCreateNestedManyWithoutRecoveryRunInput
+}
+
+export type RecoveryRunCreateOrConnectWithoutEngineeringReportsInput = {
+  where: Prisma.RecoveryRunWhereUniqueInput
+  create: Prisma.XOR<Prisma.RecoveryRunCreateWithoutEngineeringReportsInput, Prisma.RecoveryRunUncheckedCreateWithoutEngineeringReportsInput>
+}
+
+export type RecoveryRunUpsertWithoutEngineeringReportsInput = {
+  update: Prisma.XOR<Prisma.RecoveryRunUpdateWithoutEngineeringReportsInput, Prisma.RecoveryRunUncheckedUpdateWithoutEngineeringReportsInput>
+  create: Prisma.XOR<Prisma.RecoveryRunCreateWithoutEngineeringReportsInput, Prisma.RecoveryRunUncheckedCreateWithoutEngineeringReportsInput>
+  where?: Prisma.RecoveryRunWhereInput
+}
+
+export type RecoveryRunUpdateToOneWithWhereWithoutEngineeringReportsInput = {
+  where?: Prisma.RecoveryRunWhereInput
+  data: Prisma.XOR<Prisma.RecoveryRunUpdateWithoutEngineeringReportsInput, Prisma.RecoveryRunUncheckedUpdateWithoutEngineeringReportsInput>
+}
+
+export type RecoveryRunUpdateWithoutEngineeringReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumProjectSourceFieldUpdateOperationsInput | $Enums.ProjectSource
+  targetType?: Prisma.EnumRecoveryTargetTypeFieldUpdateOperationsInput | $Enums.RecoveryTargetType
+  targetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  postVerificationRunId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reason?: Prisma.EnumRecoveryReasonFieldUpdateOperationsInput | $Enums.RecoveryReason
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  summaryText?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumRecoveryRunStatusFieldUpdateOperationsInput | $Enums.RecoveryRunStatus
+  riskLevel?: Prisma.EnumRecoveryRiskLevelFieldUpdateOperationsInput | $Enums.RecoveryRiskLevel
+  approvalLevel?: Prisma.EnumRecoveryApprovalLevelFieldUpdateOperationsInput | $Enums.RecoveryApprovalLevel
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lockToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lockAcquiredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lockExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isGlobalAtomic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  risks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  expectedVerification?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  verificationOutcome?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  report?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  decisionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvalNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cancellationReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutRecoveryRunsNestedInput
+  project?: Prisma.ProjectUpdateOneRequiredWithoutRecoveryRunsNestedInput
+  changeSet?: Prisma.ChangeSetUpdateOneWithoutRecoveryRunsNestedInput
+  execution?: Prisma.AgentExecutionUpdateOneWithoutRecoveryRunsNestedInput
+  verificationRun?: Prisma.VerificationRunUpdateOneWithoutRecoveryRunsNestedInput
+  items?: Prisma.RecoveryItemUpdateManyWithoutRecoveryRunNestedInput
+  events?: Prisma.RecoveryEventUpdateManyWithoutRecoveryRunNestedInput
+}
+
+export type RecoveryRunUncheckedUpdateWithoutEngineeringReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumProjectSourceFieldUpdateOperationsInput | $Enums.ProjectSource
+  targetType?: Prisma.EnumRecoveryTargetTypeFieldUpdateOperationsInput | $Enums.RecoveryTargetType
+  targetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  changeSetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationRunId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  postVerificationRunId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reason?: Prisma.EnumRecoveryReasonFieldUpdateOperationsInput | $Enums.RecoveryReason
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  summaryText?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumRecoveryRunStatusFieldUpdateOperationsInput | $Enums.RecoveryRunStatus
+  riskLevel?: Prisma.EnumRecoveryRiskLevelFieldUpdateOperationsInput | $Enums.RecoveryRiskLevel
+  approvalLevel?: Prisma.EnumRecoveryApprovalLevelFieldUpdateOperationsInput | $Enums.RecoveryApprovalLevel
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lockToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lockAcquiredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lockExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isGlobalAtomic?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  risks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  expectedVerification?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  verificationOutcome?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  report?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  decisionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvalNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cancellationReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.RecoveryItemUncheckedUpdateManyWithoutRecoveryRunNestedInput
+  events?: Prisma.RecoveryEventUncheckedUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunCreateManyUserInput = {
@@ -2420,6 +2662,7 @@ export type RecoveryRunUpdateWithoutUserInput = {
   verificationRun?: Prisma.VerificationRunUpdateOneWithoutRecoveryRunsNestedInput
   items?: Prisma.RecoveryItemUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateWithoutUserInput = {
@@ -2464,6 +2707,7 @@ export type RecoveryRunUncheckedUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.RecoveryItemUncheckedUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUncheckedUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateManyWithoutUserInput = {
@@ -2592,6 +2836,7 @@ export type RecoveryRunUpdateWithoutProjectInput = {
   verificationRun?: Prisma.VerificationRunUpdateOneWithoutRecoveryRunsNestedInput
   items?: Prisma.RecoveryItemUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateWithoutProjectInput = {
@@ -2636,6 +2881,7 @@ export type RecoveryRunUncheckedUpdateWithoutProjectInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.RecoveryItemUncheckedUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUncheckedUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateManyWithoutProjectInput = {
@@ -2764,6 +3010,7 @@ export type RecoveryRunUpdateWithoutExecutionInput = {
   verificationRun?: Prisma.VerificationRunUpdateOneWithoutRecoveryRunsNestedInput
   items?: Prisma.RecoveryItemUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateWithoutExecutionInput = {
@@ -2808,6 +3055,7 @@ export type RecoveryRunUncheckedUpdateWithoutExecutionInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.RecoveryItemUncheckedUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUncheckedUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateManyWithoutExecutionInput = {
@@ -2936,6 +3184,7 @@ export type RecoveryRunUpdateWithoutChangeSetInput = {
   verificationRun?: Prisma.VerificationRunUpdateOneWithoutRecoveryRunsNestedInput
   items?: Prisma.RecoveryItemUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateWithoutChangeSetInput = {
@@ -2980,6 +3229,7 @@ export type RecoveryRunUncheckedUpdateWithoutChangeSetInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.RecoveryItemUncheckedUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUncheckedUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateManyWithoutChangeSetInput = {
@@ -3108,6 +3358,7 @@ export type RecoveryRunUpdateWithoutVerificationRunInput = {
   execution?: Prisma.AgentExecutionUpdateOneWithoutRecoveryRunsNestedInput
   items?: Prisma.RecoveryItemUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateWithoutVerificationRunInput = {
@@ -3152,6 +3403,7 @@ export type RecoveryRunUncheckedUpdateWithoutVerificationRunInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.RecoveryItemUncheckedUpdateManyWithoutRecoveryRunNestedInput
   events?: Prisma.RecoveryEventUncheckedUpdateManyWithoutRecoveryRunNestedInput
+  engineeringReports?: Prisma.EngineeringReportUncheckedUpdateManyWithoutRecoveryRunNestedInput
 }
 
 export type RecoveryRunUncheckedUpdateManyWithoutVerificationRunInput = {
@@ -3204,11 +3456,13 @@ export type RecoveryRunUncheckedUpdateManyWithoutVerificationRunInput = {
 export type RecoveryRunCountOutputType = {
   items: number
   events: number
+  engineeringReports: number
 }
 
 export type RecoveryRunCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   items?: boolean | RecoveryRunCountOutputTypeCountItemsArgs
   events?: boolean | RecoveryRunCountOutputTypeCountEventsArgs
+  engineeringReports?: boolean | RecoveryRunCountOutputTypeCountEngineeringReportsArgs
 }
 
 /**
@@ -3233,6 +3487,13 @@ export type RecoveryRunCountOutputTypeCountItemsArgs<ExtArgs extends runtime.Typ
  */
 export type RecoveryRunCountOutputTypeCountEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.RecoveryEventWhereInput
+}
+
+/**
+ * RecoveryRunCountOutputType without action
+ */
+export type RecoveryRunCountOutputTypeCountEngineeringReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.EngineeringReportWhereInput
 }
 
 
@@ -3284,6 +3545,7 @@ export type RecoveryRunSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   verificationRun?: boolean | Prisma.RecoveryRun$verificationRunArgs<ExtArgs>
   items?: boolean | Prisma.RecoveryRun$itemsArgs<ExtArgs>
   events?: boolean | Prisma.RecoveryRun$eventsArgs<ExtArgs>
+  engineeringReports?: boolean | Prisma.RecoveryRun$engineeringReportsArgs<ExtArgs>
   _count?: boolean | Prisma.RecoveryRunCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["recoveryRun"]>
 
@@ -3435,6 +3697,7 @@ export type RecoveryRunInclude<ExtArgs extends runtime.Types.Extensions.Internal
   verificationRun?: boolean | Prisma.RecoveryRun$verificationRunArgs<ExtArgs>
   items?: boolean | Prisma.RecoveryRun$itemsArgs<ExtArgs>
   events?: boolean | Prisma.RecoveryRun$eventsArgs<ExtArgs>
+  engineeringReports?: boolean | Prisma.RecoveryRun$engineeringReportsArgs<ExtArgs>
   _count?: boolean | Prisma.RecoveryRunCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type RecoveryRunIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3462,6 +3725,7 @@ export type $RecoveryRunPayload<ExtArgs extends runtime.Types.Extensions.Interna
     verificationRun: Prisma.$VerificationRunPayload<ExtArgs> | null
     items: Prisma.$RecoveryItemPayload<ExtArgs>[]
     events: Prisma.$RecoveryEventPayload<ExtArgs>[]
+    engineeringReports: Prisma.$EngineeringReportPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3905,6 +4169,7 @@ export interface Prisma__RecoveryRunClient<T, Null = never, ExtArgs extends runt
   verificationRun<T extends Prisma.RecoveryRun$verificationRunArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RecoveryRun$verificationRunArgs<ExtArgs>>): Prisma.Prisma__VerificationRunClient<runtime.Types.Result.GetResult<Prisma.$VerificationRunPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   items<T extends Prisma.RecoveryRun$itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RecoveryRun$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecoveryItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   events<T extends Prisma.RecoveryRun$eventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RecoveryRun$eventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecoveryEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  engineeringReports<T extends Prisma.RecoveryRun$engineeringReportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RecoveryRun$engineeringReportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EngineeringReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4477,6 +4742,30 @@ export type RecoveryRun$eventsArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.RecoveryEventScalarFieldEnum | Prisma.RecoveryEventScalarFieldEnum[]
+}
+
+/**
+ * RecoveryRun.engineeringReports
+ */
+export type RecoveryRun$engineeringReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the EngineeringReport
+   */
+  select?: Prisma.EngineeringReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the EngineeringReport
+   */
+  omit?: Prisma.EngineeringReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EngineeringReportInclude<ExtArgs> | null
+  where?: Prisma.EngineeringReportWhereInput
+  orderBy?: Prisma.EngineeringReportOrderByWithRelationInput | Prisma.EngineeringReportOrderByWithRelationInput[]
+  cursor?: Prisma.EngineeringReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.EngineeringReportScalarFieldEnum | Prisma.EngineeringReportScalarFieldEnum[]
 }
 
 /**

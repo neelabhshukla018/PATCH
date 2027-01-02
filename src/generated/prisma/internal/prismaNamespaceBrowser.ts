@@ -85,7 +85,8 @@ export const ModelName = {
   VerificationCheckResult: 'VerificationCheckResult',
   RecoveryRun: 'RecoveryRun',
   RecoveryItem: 'RecoveryItem',
-  RecoveryEvent: 'RecoveryEvent'
+  RecoveryEvent: 'RecoveryEvent',
+  EngineeringReport: 'EngineeringReport'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -943,6 +944,42 @@ export const RecoveryEventScalarFieldEnum = {
 } as const
 
 export type RecoveryEventScalarFieldEnum = (typeof RecoveryEventScalarFieldEnum)[keyof typeof RecoveryEventScalarFieldEnum]
+
+
+export const EngineeringReportScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  changeSetId: 'changeSetId',
+  executionId: 'executionId',
+  planId: 'planId',
+  verificationRunId: 'verificationRunId',
+  recoveryRunId: 'recoveryRunId',
+  operationType: 'operationType',
+  scopeKey: 'scopeKey',
+  title: 'title',
+  summaryText: 'summaryText',
+  readinessStatus: 'readinessStatus',
+  version: 'version',
+  isStale: 'isStale',
+  staleReason: 'staleReason',
+  sourceFingerprint: 'sourceFingerprint',
+  idempotencyKey: 'idempotencyKey',
+  summary: 'summary',
+  readiness: 'readiness',
+  changeSummary: 'changeSummary',
+  reviewAudit: 'reviewAudit',
+  verificationAudit: 'verificationAudit',
+  recoveryAudit: 'recoveryAudit',
+  securityFindings: 'securityFindings',
+  evidence: 'evidence',
+  limitations: 'limitations',
+  generatedAt: 'generatedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EngineeringReportScalarFieldEnum = (typeof EngineeringReportScalarFieldEnum)[keyof typeof EngineeringReportScalarFieldEnum]
 
 
 export const SortOrder = {
