@@ -35,6 +35,7 @@ model User {
   changeSetReviews        ChangeSetReview[]
   changeSetReviewComments ChangeSetReviewComment[]
   changeSetReviewItemStates ChangeSetReviewItemState[]
+  verificationRuns        VerificationRun[]
 
   @@map("users")
 }
@@ -167,6 +168,7 @@ model Project {
   changeSets         ChangeSet[]
   changeSetReviews   ChangeSetReview[]
   changeSetReviewComments ChangeSetReviewComment[]
+  verificationRuns   VerificationRun[]
 
   @@unique([userId, githubRepoId])
   @@index([userId, lastOpenedAt])
@@ -988,6 +990,7 @@ model ChangeSet {
   reviews      ChangeSetReview[]
   reviewComments ChangeSetReviewComment[]
   reviewItemStates ChangeSetReviewItemState[]
+  verificationRuns VerificationRun[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, status])
@@ -1162,4 +1165,131 @@ model ChangeSetReviewItemState {
   @@unique([itemId, reviewerUserId])
   @@index([changeSetId, reviewerUserId])
   @@map("change_set_review_item_states")
+}
+
+// ---------------------------------------------------------------------------
+// Stage 10.5: Project-Wide Verification
+// ---------------------------------------------------------------------------
+
+enum VerificationRunStatus {
+  PENDING
+  PLANNING
+  READY
+  RUNNING
+  PARTIALLY_PASSED
+  PASSED
+  FAILED
+  CANCELLED
+  TIMED_OUT
+  BLOCKED
+}
+
+enum VerificationCheckCategory {
+  TYPECHECK
+  LINT
+  UNIT_TEST
+  INTEGRATION_TEST
+  BUILD
+  SECURITY
+  DEPENDENCY
+  CONFIG
+  CUSTOM
+}
+
+enum VerificationCheckStatus {
+  PENDING
+  READY
+  RUNNING
+  PASSED
+  FAILED
+  SKIPPED
+  CANCELLED
+  TIMED_OUT
+  NOT_AVAILABLE
+  BLOCKED
+}
+
+model VerificationRun {
+  id                  String                @id @default(uuid()) @db.Uuid
+  userId              String                @map("user_id") @db.Uuid
+  projectId           String                @map("project_id") @db.Uuid
+  changeSetId         String?               @map("change_set_id") @db.Uuid
+  source              ProjectSource
+  title               String                @default("Project Verification")
+  status              VerificationRunStatus @default(PENDING)
+  idempotencyKey      String?               @unique @map("idempotency_key")
+  maxConcurrency      Int                   @default(2) @map("max_concurrency")
+  affectedFiles       Json                  @default("[]") @map("affected_files")
+  affectedModules     Json                  @default("[]") @map("affected_modules")
+  baselineRunId       String?               @map("baseline_run_id") @db.Uuid
+  baselineStatus      String                @default("missing") @map("baseline_status")
+  baselineSource      String?               @map("baseline_source")
+  baselineRecordedAt  DateTime?             @map("baseline_recorded_at") @db.Timestamptz
+  plan                Json                  @default("{}")
+  summary             Json?
+  report              Json?
+  errorCode           String?               @map("error_code")
+  errorMessage        String?               @map("error_message")
+  durationMs          Int?                  @map("duration_ms")
+  startedAt           DateTime?             @map("started_at") @db.Timestamptz
+  cancelledAt         DateTime?             @map("cancelled_at") @db.Timestamptz
+  cancelledByUserId   String?               @map("cancelled_by_user_id") @db.Uuid
+  completedAt         DateTime?             @map("completed_at") @db.Timestamptz
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+
+  user      User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  changeSet ChangeSet?                @relation(fields: [changeSetId], references: [id], onDelete: SetNull)
+  checks    VerificationCheckResult[]
+
+  @@index([userId, projectId, createdAt])
+  @@index([projectId, status])
+  @@index([changeSetId, createdAt])
+  @@index([baselineRunId])
+  @@map("verification_runs")
+}
+
+model VerificationCheckResult {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  runId              String                    @map("run_id") @db.Uuid
+  checkKey           String                    @map("check_key")
+  commandExecutionId String?                   @map("command_execution_id") @db.Uuid
+  category           VerificationCheckCategory
+  name               String
+  command            String
+  args               Json                      @default("[]")
+  displayCommand     String                    @map("display_command")
+  workingDirectory   String                    @default(".") @map("working_directory")
+  required           Boolean                   @default(true)
+  executionOrder     Int                       @default(0) @map("execution_order")
+  parallelGroup      Int                       @default(0) @map("parallel_group")
+  dependsOn          Json                      @default("[]") @map("depends_on")
+  selectionReason    String                    @map("selection_reason")
+  expectedOutput     String                    @default("") @map("expected_output")
+  timeoutMs          Int                       @map("timeout_ms")
+  status             VerificationCheckStatus   @default(PENDING)
+  exitCode           Int?                      @map("exit_code")
+  stdout             String                    @default("")
+  stderr             String                    @default("")
+  stdoutTruncated    Boolean                   @default(false) @map("stdout_truncated")
+  stderrTruncated    Boolean                   @default(false) @map("stderr_truncated")
+  durationMs         Int?                      @map("duration_ms")
+  timedOut           Boolean                   @default(false) @map("timed_out")
+  cancelled          Boolean                   @default(false)
+  failureAnalysis    Json?                     @map("failure_analysis")
+  summary            String?
+  errorMessage       String?                   @map("error_message")
+  startedAt          DateTime?                 @map("started_at") @db.Timestamptz
+  completedAt        DateTime?                 @map("completed_at") @db.Timestamptz
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime                  @updatedAt @map("updated_at") @db.Timestamptz
+
+  run VerificationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, checkKey])
+  @@index([runId, executionOrder])
+  @@index([runId, status])
+  @@index([commandExecutionId])
+  @@map("verification_check_results")
 }

@@ -80,7 +80,9 @@ export const ModelName = {
   ChangeSetRevision: 'ChangeSetRevision',
   ChangeSetReview: 'ChangeSetReview',
   ChangeSetReviewComment: 'ChangeSetReviewComment',
-  ChangeSetReviewItemState: 'ChangeSetReviewItemState'
+  ChangeSetReviewItemState: 'ChangeSetReviewItemState',
+  VerificationRun: 'VerificationRun',
+  VerificationCheckResult: 'VerificationCheckResult'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -766,6 +768,78 @@ export const ChangeSetReviewItemStateScalarFieldEnum = {
 } as const
 
 export type ChangeSetReviewItemStateScalarFieldEnum = (typeof ChangeSetReviewItemStateScalarFieldEnum)[keyof typeof ChangeSetReviewItemStateScalarFieldEnum]
+
+
+export const VerificationRunScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  changeSetId: 'changeSetId',
+  source: 'source',
+  title: 'title',
+  status: 'status',
+  idempotencyKey: 'idempotencyKey',
+  maxConcurrency: 'maxConcurrency',
+  affectedFiles: 'affectedFiles',
+  affectedModules: 'affectedModules',
+  baselineRunId: 'baselineRunId',
+  baselineStatus: 'baselineStatus',
+  baselineSource: 'baselineSource',
+  baselineRecordedAt: 'baselineRecordedAt',
+  plan: 'plan',
+  summary: 'summary',
+  report: 'report',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  durationMs: 'durationMs',
+  startedAt: 'startedAt',
+  cancelledAt: 'cancelledAt',
+  cancelledByUserId: 'cancelledByUserId',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VerificationRunScalarFieldEnum = (typeof VerificationRunScalarFieldEnum)[keyof typeof VerificationRunScalarFieldEnum]
+
+
+export const VerificationCheckResultScalarFieldEnum = {
+  id: 'id',
+  runId: 'runId',
+  checkKey: 'checkKey',
+  commandExecutionId: 'commandExecutionId',
+  category: 'category',
+  name: 'name',
+  command: 'command',
+  args: 'args',
+  displayCommand: 'displayCommand',
+  workingDirectory: 'workingDirectory',
+  required: 'required',
+  executionOrder: 'executionOrder',
+  parallelGroup: 'parallelGroup',
+  dependsOn: 'dependsOn',
+  selectionReason: 'selectionReason',
+  expectedOutput: 'expectedOutput',
+  timeoutMs: 'timeoutMs',
+  status: 'status',
+  exitCode: 'exitCode',
+  stdout: 'stdout',
+  stderr: 'stderr',
+  stdoutTruncated: 'stdoutTruncated',
+  stderrTruncated: 'stderrTruncated',
+  durationMs: 'durationMs',
+  timedOut: 'timedOut',
+  cancelled: 'cancelled',
+  failureAnalysis: 'failureAnalysis',
+  summary: 'summary',
+  errorMessage: 'errorMessage',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VerificationCheckResultScalarFieldEnum = (typeof VerificationCheckResultScalarFieldEnum)[keyof typeof VerificationCheckResultScalarFieldEnum]
 
 
 export const SortOrder = {

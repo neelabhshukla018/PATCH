@@ -775,7 +775,11 @@ export function scrubSecretsFromOutput(text: string): string {
     "$1[REDACTED]$2"
   );
   scrubbed = scrubbed.replace(
-    /\b(ghp|gho|ghu|ghs|ghr|AIza|sk|re)_[A-Za-z0-9_-]{16,}\b/g,
+    /\b(ghp|gho|ghu|ghs|ghr|sk|re)_[A-Za-z0-9_-]{16,}\b/g,
+    "[REDACTED_TOKEN]"
+  );
+  scrubbed = scrubbed.replace(
+    /\bAIza[A-Za-z0-9_-]{16,}\b/g,
     "[REDACTED_TOKEN]"
   );
 

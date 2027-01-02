@@ -905,6 +905,57 @@ export type EnumChangeSetDiffSideWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumChangeSetDiffSideFilter<$PrismaModel>
 }
 
+export type EnumVerificationRunStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationRunStatus | Prisma.EnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationRunStatus[] | Prisma.ListEnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationRunStatus[] | Prisma.ListEnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationRunStatusFilter<$PrismaModel> | $Enums.VerificationRunStatus
+}
+
+export type EnumVerificationRunStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationRunStatus | Prisma.EnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationRunStatus[] | Prisma.ListEnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationRunStatus[] | Prisma.ListEnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationRunStatusWithAggregatesFilter<$PrismaModel> | $Enums.VerificationRunStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVerificationRunStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVerificationRunStatusFilter<$PrismaModel>
+}
+
+export type EnumVerificationCheckCategoryFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationCheckCategory | Prisma.EnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationCheckCategory[] | Prisma.ListEnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationCheckCategory[] | Prisma.ListEnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationCheckCategoryFilter<$PrismaModel> | $Enums.VerificationCheckCategory
+}
+
+export type EnumVerificationCheckStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationCheckStatus | Prisma.EnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationCheckStatus[] | Prisma.ListEnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationCheckStatus[] | Prisma.ListEnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationCheckStatusFilter<$PrismaModel> | $Enums.VerificationCheckStatus
+}
+
+export type EnumVerificationCheckCategoryWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationCheckCategory | Prisma.EnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationCheckCategory[] | Prisma.ListEnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationCheckCategory[] | Prisma.ListEnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationCheckCategoryWithAggregatesFilter<$PrismaModel> | $Enums.VerificationCheckCategory
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVerificationCheckCategoryFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVerificationCheckCategoryFilter<$PrismaModel>
+}
+
+export type EnumVerificationCheckStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationCheckStatus | Prisma.EnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationCheckStatus[] | Prisma.ListEnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationCheckStatus[] | Prisma.ListEnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationCheckStatusWithAggregatesFilter<$PrismaModel> | $Enums.VerificationCheckStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVerificationCheckStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVerificationCheckStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1749,6 +1800,57 @@ export type NestedEnumChangeSetDiffSideWithAggregatesFilter<$PrismaModel = never
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumChangeSetDiffSideFilter<$PrismaModel>
   _max?: Prisma.NestedEnumChangeSetDiffSideFilter<$PrismaModel>
+}
+
+export type NestedEnumVerificationRunStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationRunStatus | Prisma.EnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationRunStatus[] | Prisma.ListEnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationRunStatus[] | Prisma.ListEnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationRunStatusFilter<$PrismaModel> | $Enums.VerificationRunStatus
+}
+
+export type NestedEnumVerificationRunStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationRunStatus | Prisma.EnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationRunStatus[] | Prisma.ListEnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationRunStatus[] | Prisma.ListEnumVerificationRunStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationRunStatusWithAggregatesFilter<$PrismaModel> | $Enums.VerificationRunStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVerificationRunStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVerificationRunStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumVerificationCheckCategoryFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationCheckCategory | Prisma.EnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationCheckCategory[] | Prisma.ListEnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationCheckCategory[] | Prisma.ListEnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationCheckCategoryFilter<$PrismaModel> | $Enums.VerificationCheckCategory
+}
+
+export type NestedEnumVerificationCheckStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationCheckStatus | Prisma.EnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationCheckStatus[] | Prisma.ListEnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationCheckStatus[] | Prisma.ListEnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationCheckStatusFilter<$PrismaModel> | $Enums.VerificationCheckStatus
+}
+
+export type NestedEnumVerificationCheckCategoryWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationCheckCategory | Prisma.EnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationCheckCategory[] | Prisma.ListEnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationCheckCategory[] | Prisma.ListEnumVerificationCheckCategoryFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationCheckCategoryWithAggregatesFilter<$PrismaModel> | $Enums.VerificationCheckCategory
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVerificationCheckCategoryFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVerificationCheckCategoryFilter<$PrismaModel>
+}
+
+export type NestedEnumVerificationCheckStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VerificationCheckStatus | Prisma.EnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VerificationCheckStatus[] | Prisma.ListEnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VerificationCheckStatus[] | Prisma.ListEnumVerificationCheckStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVerificationCheckStatusWithAggregatesFilter<$PrismaModel> | $Enums.VerificationCheckStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVerificationCheckStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVerificationCheckStatusFilter<$PrismaModel>
 }
 
 

@@ -341,3 +341,50 @@ export const ChangeSetDiffSide = {
 } as const
 
 export type ChangeSetDiffSide = (typeof ChangeSetDiffSide)[keyof typeof ChangeSetDiffSide]
+
+
+export const VerificationRunStatus = {
+  PENDING: 'PENDING',
+  PLANNING: 'PLANNING',
+  READY: 'READY',
+  RUNNING: 'RUNNING',
+  PARTIALLY_PASSED: 'PARTIALLY_PASSED',
+  PASSED: 'PASSED',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED',
+  TIMED_OUT: 'TIMED_OUT',
+  BLOCKED: 'BLOCKED'
+} as const
+
+export type VerificationRunStatus = (typeof VerificationRunStatus)[keyof typeof VerificationRunStatus]
+
+
+export const VerificationCheckCategory = {
+  TYPECHECK: 'TYPECHECK',
+  LINT: 'LINT',
+  UNIT_TEST: 'UNIT_TEST',
+  INTEGRATION_TEST: 'INTEGRATION_TEST',
+  BUILD: 'BUILD',
+  SECURITY: 'SECURITY',
+  DEPENDENCY: 'DEPENDENCY',
+  CONFIG: 'CONFIG',
+  CUSTOM: 'CUSTOM'
+} as const
+
+export type VerificationCheckCategory = (typeof VerificationCheckCategory)[keyof typeof VerificationCheckCategory]
+
+
+export const VerificationCheckStatus = {
+  PENDING: 'PENDING',
+  READY: 'READY',
+  RUNNING: 'RUNNING',
+  PASSED: 'PASSED',
+  FAILED: 'FAILED',
+  SKIPPED: 'SKIPPED',
+  CANCELLED: 'CANCELLED',
+  TIMED_OUT: 'TIMED_OUT',
+  NOT_AVAILABLE: 'NOT_AVAILABLE',
+  BLOCKED: 'BLOCKED'
+} as const
+
+export type VerificationCheckStatus = (typeof VerificationCheckStatus)[keyof typeof VerificationCheckStatus]

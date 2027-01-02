@@ -426,7 +426,9 @@ export const ModelName = {
   ChangeSetRevision: 'ChangeSetRevision',
   ChangeSetReview: 'ChangeSetReview',
   ChangeSetReviewComment: 'ChangeSetReviewComment',
-  ChangeSetReviewItemState: 'ChangeSetReviewItemState'
+  ChangeSetReviewItemState: 'ChangeSetReviewItemState',
+  VerificationRun: 'VerificationRun',
+  VerificationCheckResult: 'VerificationCheckResult'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -442,7 +444,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer" | "agentExecution" | "agentExecutionTask" | "agentToolCall" | "agentVerification" | "agentExecutionEvent" | "agentExecutionApproval" | "agentDecision" | "changeSet" | "changeSetItem" | "changeSetRevision" | "changeSetReview" | "changeSetReviewComment" | "changeSetReviewItemState"
+    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer" | "agentExecution" | "agentExecutionTask" | "agentToolCall" | "agentVerification" | "agentExecutionEvent" | "agentExecutionApproval" | "agentDecision" | "changeSet" | "changeSetItem" | "changeSetRevision" | "changeSetReview" | "changeSetReviewComment" | "changeSetReviewItemState" | "verificationRun" | "verificationCheckResult"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2666,6 +2668,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    VerificationRun: {
+      payload: Prisma.$VerificationRunPayload<ExtArgs>
+      fields: Prisma.VerificationRunFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VerificationRunFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VerificationRunFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload>
+        }
+        findFirst: {
+          args: Prisma.VerificationRunFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VerificationRunFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload>
+        }
+        findMany: {
+          args: Prisma.VerificationRunFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload>[]
+        }
+        create: {
+          args: Prisma.VerificationRunCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload>
+        }
+        createMany: {
+          args: Prisma.VerificationRunCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VerificationRunCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload>[]
+        }
+        delete: {
+          args: Prisma.VerificationRunDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload>
+        }
+        update: {
+          args: Prisma.VerificationRunUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload>
+        }
+        deleteMany: {
+          args: Prisma.VerificationRunDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VerificationRunUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VerificationRunUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload>[]
+        }
+        upsert: {
+          args: Prisma.VerificationRunUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationRunPayload>
+        }
+        aggregate: {
+          args: Prisma.VerificationRunAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVerificationRun>
+        }
+        groupBy: {
+          args: Prisma.VerificationRunGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VerificationRunGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VerificationRunCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VerificationRunCountAggregateOutputType> | number
+        }
+      }
+    }
+    VerificationCheckResult: {
+      payload: Prisma.$VerificationCheckResultPayload<ExtArgs>
+      fields: Prisma.VerificationCheckResultFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VerificationCheckResultFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VerificationCheckResultFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload>
+        }
+        findFirst: {
+          args: Prisma.VerificationCheckResultFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VerificationCheckResultFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload>
+        }
+        findMany: {
+          args: Prisma.VerificationCheckResultFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload>[]
+        }
+        create: {
+          args: Prisma.VerificationCheckResultCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload>
+        }
+        createMany: {
+          args: Prisma.VerificationCheckResultCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VerificationCheckResultCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload>[]
+        }
+        delete: {
+          args: Prisma.VerificationCheckResultDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload>
+        }
+        update: {
+          args: Prisma.VerificationCheckResultUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload>
+        }
+        deleteMany: {
+          args: Prisma.VerificationCheckResultDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VerificationCheckResultUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VerificationCheckResultUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload>[]
+        }
+        upsert: {
+          args: Prisma.VerificationCheckResultUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VerificationCheckResultPayload>
+        }
+        aggregate: {
+          args: Prisma.VerificationCheckResultAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVerificationCheckResult>
+        }
+        groupBy: {
+          args: Prisma.VerificationCheckResultGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VerificationCheckResultGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VerificationCheckResultCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VerificationCheckResultCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3374,6 +3524,78 @@ export const ChangeSetReviewItemStateScalarFieldEnum = {
 export type ChangeSetReviewItemStateScalarFieldEnum = (typeof ChangeSetReviewItemStateScalarFieldEnum)[keyof typeof ChangeSetReviewItemStateScalarFieldEnum]
 
 
+export const VerificationRunScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  changeSetId: 'changeSetId',
+  source: 'source',
+  title: 'title',
+  status: 'status',
+  idempotencyKey: 'idempotencyKey',
+  maxConcurrency: 'maxConcurrency',
+  affectedFiles: 'affectedFiles',
+  affectedModules: 'affectedModules',
+  baselineRunId: 'baselineRunId',
+  baselineStatus: 'baselineStatus',
+  baselineSource: 'baselineSource',
+  baselineRecordedAt: 'baselineRecordedAt',
+  plan: 'plan',
+  summary: 'summary',
+  report: 'report',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  durationMs: 'durationMs',
+  startedAt: 'startedAt',
+  cancelledAt: 'cancelledAt',
+  cancelledByUserId: 'cancelledByUserId',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VerificationRunScalarFieldEnum = (typeof VerificationRunScalarFieldEnum)[keyof typeof VerificationRunScalarFieldEnum]
+
+
+export const VerificationCheckResultScalarFieldEnum = {
+  id: 'id',
+  runId: 'runId',
+  checkKey: 'checkKey',
+  commandExecutionId: 'commandExecutionId',
+  category: 'category',
+  name: 'name',
+  command: 'command',
+  args: 'args',
+  displayCommand: 'displayCommand',
+  workingDirectory: 'workingDirectory',
+  required: 'required',
+  executionOrder: 'executionOrder',
+  parallelGroup: 'parallelGroup',
+  dependsOn: 'dependsOn',
+  selectionReason: 'selectionReason',
+  expectedOutput: 'expectedOutput',
+  timeoutMs: 'timeoutMs',
+  status: 'status',
+  exitCode: 'exitCode',
+  stdout: 'stdout',
+  stderr: 'stderr',
+  stdoutTruncated: 'stdoutTruncated',
+  stderrTruncated: 'stderrTruncated',
+  durationMs: 'durationMs',
+  timedOut: 'timedOut',
+  cancelled: 'cancelled',
+  failureAnalysis: 'failureAnalysis',
+  summary: 'summary',
+  errorMessage: 'errorMessage',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VerificationCheckResultScalarFieldEnum = (typeof VerificationCheckResultScalarFieldEnum)[keyof typeof VerificationCheckResultScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3912,6 +4134,48 @@ export type ListEnumChangeSetDiffSideFieldRefInput<$PrismaModel> = FieldRefInput
 
 
 /**
+ * Reference to a field of type 'VerificationRunStatus'
+ */
+export type EnumVerificationRunStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VerificationRunStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'VerificationRunStatus[]'
+ */
+export type ListEnumVerificationRunStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VerificationRunStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VerificationCheckCategory'
+ */
+export type EnumVerificationCheckCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VerificationCheckCategory'>
+    
+
+
+/**
+ * Reference to a field of type 'VerificationCheckCategory[]'
+ */
+export type ListEnumVerificationCheckCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VerificationCheckCategory[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VerificationCheckStatus'
+ */
+export type EnumVerificationCheckStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VerificationCheckStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'VerificationCheckStatus[]'
+ */
+export type ListEnumVerificationCheckStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VerificationCheckStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -4105,6 +4369,8 @@ export type GlobalOmitConfig = {
   changeSetReview?: Prisma.ChangeSetReviewOmit
   changeSetReviewComment?: Prisma.ChangeSetReviewCommentOmit
   changeSetReviewItemState?: Prisma.ChangeSetReviewItemStateOmit
+  verificationRun?: Prisma.VerificationRunOmit
+  verificationCheckResult?: Prisma.VerificationCheckResultOmit
 }
 
 /* Types for Logging */

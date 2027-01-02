@@ -191,3 +191,13 @@ export type ChangeSetReviewComment = Prisma.ChangeSetReviewCommentModel
  * 
  */
 export type ChangeSetReviewItemState = Prisma.ChangeSetReviewItemStateModel
+/**
+ * Model VerificationRun
+ * 
+ */
+export type VerificationRun = Prisma.VerificationRunModel
+/**
+ * Model VerificationCheckResult
+ * 
+ */
+export type VerificationCheckResult = Prisma.VerificationCheckResultModel
