@@ -24,6 +24,27 @@ import {
   type VerificationRunDetailDTO,
   type VerificationRunListItemDTO,
 } from "@/lib/agent/verification/verification-types";
+import { RecordPicker } from "@/components/workspace/record-picker";
+import { StatusPill, type StatusPillTone } from "@/components/workspace/status-pill";
+
+function verificationStatusToTone(status: string): StatusPillTone {
+  switch (status) {
+    case "passed":
+      return "ready";
+    case "partially_passed":
+      return "running";
+    case "failed":
+    case "timed_out":
+      return "blocked";
+    case "cancelled":
+      return "terminated";
+    case "running":
+    case "planning":
+      return "running";
+    default:
+      return "neutral";
+  }
+}
 
 interface VerificationPanelProps {
   projectId: string;
@@ -404,18 +425,19 @@ export function VerificationPanel({
   return (
     <div className="flex h-full min-h-0 flex-col bg-white">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0eee8] px-4 py-3">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[#111110]" />
-          <h2 className="text-[13px] font-semibold text-[#111110]">
-            Project Verification
-          </h2>
+      <div className="flex flex-col gap-2.5 border-b border-[#f0eee8] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#111110]" />
+            <h2 className="font-serif text-[22px] font-normal leading-none tracking-[-0.015em] text-[#111110]">
+              Project Verification
+            </h2>
+          </div>
           {detail && (
-            <span
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${VERIFICATION_STATUS_META[detail.status].className}`}
-            >
-              {VERIFICATION_STATUS_META[detail.status].label}
-            </span>
+            <StatusPill
+              label={VERIFICATION_STATUS_META[detail.status].label}
+              tone={verificationStatusToTone(detail.status)}
+            />
           )}
         </div>
 
@@ -495,58 +517,39 @@ export function VerificationPanel({
         </div>
       )}
 
-      {/* Body */}
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {/* Run list sidebar */}
-        <aside className="w-full shrink-0 border-b border-[#f0eee8] bg-[#faf9f6]/60 md:w-56 md:border-b-0 md:border-r">
-          <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-[#8b8980]">
-            Runs ({runs.length})
+      {/* Body — full width, no left sidebar */}
+      <div className="flex min-h-0 flex-1 flex-col">
+        {/* Compact horizontal run selector bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0eee8] bg-[#faf9f6]/70 px-4 py-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.06em] text-[#6d6b63]">
+              Runs ({runs.length})
+            </span>
+            {loading && runs.length === 0 ? (
+              <span className="inline-flex items-center gap-1.5 text-[12px] text-[#6d6b63]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Loading…
+              </span>
+            ) : runs.length === 0 ? (
+              <span className="text-[12px] text-[#6d6b63]">
+                No verification runs yet
+              </span>
+            ) : (
+              <RecordPicker
+                ariaLabel="Select verification run"
+                selectedId={selectedRunId}
+                onSelect={setSelectedRunId}
+                items={runs.map((run) => ({
+                  id: run.id,
+                  label: run.title,
+                  sublabel: `${run.summary.passed}/${run.summary.total} passed`,
+                  statusLabel: VERIFICATION_STATUS_META[run.status].label,
+                  statusTone: verificationStatusToTone(run.status),
+                }))}
+              />
+            )}
           </div>
-          {loading && runs.length === 0 ? (
-            <div className="flex items-center gap-2 px-3 py-4 text-[12px] text-[#8b8980]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Loading…
-            </div>
-          ) : runs.length === 0 ? (
-            <div className="px-3 py-4 text-[12px] text-[#8b8980]">
-              No verification runs yet.
-            </div>
-          ) : (
-            <ul className="patch-scroll max-h-48 overflow-y-auto md:max-h-full">
-              {runs.map((run) => {
-                const selected = run.id === selectedRunId;
-                const meta = VERIFICATION_STATUS_META[run.status];
-                return (
-                  <li key={run.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRunId(run.id)}
-                      className={`w-full border-b border-[#f0eee8] px-3 py-2.5 text-left transition-colors ${
-                        selected ? "bg-white" : "hover:bg-white/70"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="truncate text-[12px] font-medium text-[#111110]">
-                          {run.title}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex items-center justify-between gap-1">
-                        <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${meta.className}`}
-                        >
-                          {meta.label}
-                        </span>
-                        <span className="text-[10px] text-[#8b8980]">
-                          {run.summary.passed}/{run.summary.total} passed
-                        </span>
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </aside>
+        </div>
 
         {/* Main detail view */}
         <div className="flex min-h-0 flex-1 flex-col">
@@ -624,42 +627,42 @@ export function VerificationPanel({
               </div>
 
               {/* Section content */}
-              <div className="patch-scroll flex-1 overflow-y-auto p-4">
+              <div className="patch-scroll flex-1 overflow-y-auto p-4 sm:p-5">
                 {activeSection === "overview" && (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {[
                         ["Total", detail.summary.total, "text-[#111110]"],
                         ["Passed", detail.summary.passed, "text-[#3f6b18]"],
                         ["Failed", detail.summary.failed, "text-[#8f2d27]"],
-                        ["Skipped", detail.summary.skipped + detail.summary.notAvailable, "text-[#8b8980]"],
+                        ["Skipped", detail.summary.skipped + detail.summary.notAvailable, "text-[#6d6b63]"],
                         ["Running", detail.summary.running, "text-[#8a5d00]"],
                         ["Duration", formatDuration(detail.durationMs ?? detail.summary.durationMs), "text-[#111110]"],
                       ].map(([label, val, color]) => (
                         <div
                           key={String(label)}
-                          className="rounded-lg border border-[#ece9e1] bg-[#faf9f6] px-3 py-2"
+                          className="rounded-xl border border-[#ece9e1] bg-[#faf9f6] px-3.5 py-3"
                         >
-                          <div className="text-[10px] font-medium uppercase tracking-wide text-[#8b8980]">
+                          <div className="whitespace-nowrap font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#6d6b63]">
                             {label}
                           </div>
-                          <div className={`mt-0.5 text-[16px] font-semibold ${color}`}>
+                          <div className={`mt-1 text-[20px] font-semibold leading-none tabular-nums ${color}`}>
                             {val}
                           </div>
                         </div>
                       ))}
                     </div>
 
-                    <div className="rounded-lg border border-[#ece9e1] p-3 text-[12px]">
+                    <div className="rounded-xl border border-[#ece9e1] bg-white p-4 text-[12.5px]">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-[#111110]">
                           Run Metadata
                         </span>
-                        <span className="text-[11px] text-[#8b8980]">
+                        <span className="text-[11.5px] text-[#6d6b63]">
                           Created {formatTime(detail.createdAt)}
                         </span>
                       </div>
-                      <dl className="mt-2 grid grid-cols-1 gap-1.5 text-[12px] sm:grid-cols-2">
+                      <dl className="mt-3 grid grid-cols-2 gap-3 text-[12.5px]">
                         <div>
                           <dt className="text-[#8b8980]">Baseline Status</dt>
                           <dd className="font-medium capitalize text-[#111110]">

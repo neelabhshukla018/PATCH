@@ -8,9 +8,13 @@ import {
   FileText,
   Loader2,
   RefreshCw,
-  ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
+import { RecordPicker } from "@/components/workspace/record-picker";
+import {
+  StatusPill,
+  mapToneToPillTone,
+} from "@/components/workspace/status-pill";
 import {
   READINESS_STATUS_META,
   type EngineeringEvidenceItem,
@@ -52,11 +56,10 @@ function toneClasses(tone: "neutral" | "info" | "warn" | "success" | "danger"): 
 function ReadinessBadge({ status }: { status: EngineeringReadinessStatus }) {
   const meta = READINESS_STATUS_META[status];
   return (
-    <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${toneClasses(meta.tone)}`}
-    >
-      {meta.label}
-    </span>
+    <StatusPill
+      label={meta.label}
+      tone={mapToneToPillTone(meta.tone)}
+    />
   );
 }
 
@@ -228,9 +231,11 @@ export function EngineeringReviewPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6e4dc] bg-white px-4 py-3">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="h-4 w-4 text-[#4c4b45]" />
-          <h2 className="text-[13px] font-semibold">Engineering Review</h2>
+          <h2 className="font-serif text-[22px] font-normal leading-none tracking-[-0.015em] text-[#111110]">
+            Engineering Review
+          </h2>
           {detail && (
-            <span className="text-[11px] font-mono text-[#6e6d66]">
+            <span className="rounded-full border border-[#e3e1da] bg-[#faf9f6] px-2 py-0.5 font-mono text-[10.5px] text-[#5c5b55]">
               v{detail.version}
             </span>
           )}
@@ -279,49 +284,36 @@ export function EngineeringReviewPanel({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {/* Sidebar list */}
-        <div className="w-full shrink-0 border-b border-[#e6e4dc] bg-[#f6f5f0] md:w-64 md:border-b-0 md:border-r overflow-y-auto">
-          <div className="px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-[#6e6d66]">
+      <div className="flex min-h-0 flex-1 flex-col">
+        {/* Compact horizontal report selector bar — no left sidebar */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#e6e4dc] bg-[#f6f5f0] px-4 py-2.5">
+          <span className="shrink-0 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#6e6d66]">
             Reports ({reports.length})
-          </div>
+          </span>
           {loading ? (
-            <div className="flex items-center gap-2 px-3 py-4 text-[12px] text-[#6e6d66]">
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-[#6e6d66]">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Loading…
-            </div>
+            </span>
           ) : reports.length === 0 ? (
-            <div className="px-3 py-4 text-[12px] text-[#6e6d66]">
-              No engineering reports yet. Generate one to evaluate this project.
-            </div>
+            <span className="text-[12px] text-[#6e6d66]">
+              No engineering reports yet
+            </span>
           ) : (
-            <div className="divide-y divide-[#e6e4dc]">
-              {reports.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => setSelectedId(r.id)}
-                  className={`w-full px-3 py-2.5 text-left transition-colors ${
-                    selectedId === r.id ? "bg-white" : "hover:bg-white/60"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <ReadinessBadge status={r.readinessStatus} />
-                    <span className="text-[10px] font-mono text-[#6e6d66]">v{r.version}</span>
-                  </div>
-                  <div className="mt-1 truncate text-[12px] font-medium text-[#111110]">
-                    {r.title}
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-2 text-[10px] text-[#6e6d66]">
-                    <span>{r.evidenceCount} ev.</span>
-                    {r.blockerCount > 0 && (
-                      <span className="text-red-700">{r.blockerCount} blocker(s)</span>
-                    )}
-                    {r.isStale && <span className="text-amber-700">stale</span>}
-                  </div>
-                </button>
-              ))}
-            </div>
+            <RecordPicker
+              ariaLabel="Select engineering review report"
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              items={reports.map((r) => ({
+                id: r.id,
+                label: `v${r.version} · ${r.title}`,
+                sublabel: `${r.evidenceCount} evidence${r.blockerCount > 0 ? ` · ${r.blockerCount} blocker${r.blockerCount === 1 ? "" : "s"}` : ""}${r.isStale ? " · stale" : ""}`,
+                statusLabel: READINESS_STATUS_META[r.readinessStatus].label,
+                statusTone: mapToneToPillTone(
+                  READINESS_STATUS_META[r.readinessStatus].tone
+                ),
+              }))}
+            />
           )}
         </div>
 
@@ -345,7 +337,7 @@ export function EngineeringReviewPanel({
           ) : (
             <>
               {/* Section tabs */}
-              <div className="flex items-center gap-1 overflow-x-auto border-b border-[#e6e4dc] bg-white px-4 py-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-[#e6e4dc] bg-white px-4 py-2">
                 {(
                   [
                     ["overview", "Overview"],
@@ -390,31 +382,29 @@ export function EngineeringReviewPanel({
 
                 {activeSection === "overview" && (
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e6e4dc] bg-white p-4">
-                      <div>
-                        <div className="text-[11px] uppercase tracking-wide text-[#6e6d66]">
+                    <div className="rounded-xl border border-[#e6e4dc] bg-white p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#6e6d66]">
                           Overall Readiness
-                        </div>
-                        <div className="mt-1 flex items-center gap-2">
-                          <ReadinessBadge status={detail.readinessStatus} />
-                          <span className="text-[12px] text-[#4c4b45]">
-                            {READINESS_STATUS_META[detail.readinessStatus].description}
-                          </span>
-                        </div>
+                        </span>
+                        <ReadinessBadge status={detail.readinessStatus} />
                       </div>
-                      <div className="text-right text-[11px] text-[#6e6d66]">
-                        <div>Generated: {formatTime(detail.generatedAt)}</div>
-                        <div>
+                      <p className="mt-2.5 text-[13px] leading-relaxed text-[#2f2e2a]">
+                        {READINESS_STATUS_META[detail.readinessStatus].description}
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#f0eee8] pt-2.5 font-mono text-[11px] text-[#6e6d66]">
+                        <span>Generated {formatTime(detail.generatedAt)}</span>
+                        <span>
                           Evidence completeness: {Math.round(detail.summary.evidenceCompletenessRatio * 100)}%
-                        </div>
+                        </span>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3">
                       {detail.readiness.dimensions.map((d) => (
-                        <div key={d.dimension} className="rounded-lg border border-[#e6e4dc] bg-white p-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[12px] font-medium capitalize">
+                        <div key={d.dimension} className="rounded-xl border border-[#e6e4dc] bg-white p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[13px] font-semibold capitalize text-[#111110]">
                               {d.dimension.replace(/_/g, " ")}
                             </span>
                             <ReadinessBadge status={d.status} />
@@ -425,15 +415,32 @@ export function EngineeringReviewPanel({
                     </div>
 
                     {detail.readiness.blockers.length > 0 && (
-                      <div className="rounded-lg border border-red-200 bg-red-50/70 p-3">
-                        <div className="flex items-center gap-1.5 text-[12px] font-semibold text-red-900">
-                          <ShieldAlert className="h-4 w-4" />
-                          Blocking Issues ({detail.readiness.blockers.length})
+                      <div className="rounded-xl border border-[#e6e4dc] border-l-[3px] border-l-[#8f2d27]/75 bg-white p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-serif text-[17px] font-normal text-[#111110]">
+                            Blocking Issues
+                          </span>
+                          <StatusPill
+                            label={`${detail.readiness.blockers.length} blocked`}
+                            tone="blocked"
+                          />
                         </div>
-                        <ul className="mt-1.5 space-y-1 text-[12px] text-red-800">
+                        <ul className="mt-2.5 space-y-2 border-t border-[#f0eee8] pt-2.5 text-[12.5px] leading-relaxed text-[#3b3a36]">
                           {detail.readiness.blockers.map((b, i) => (
-                            <li key={`${b.code}-${i}`}>
-                              <code className="text-[11px] font-mono">{b.code}</code>: {b.message}
+                            <li
+                              key={`${b.code}-${i}`}
+                              className="flex items-start gap-2.5"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="mt-2 h-1.5 w-1.5 shrink-0 rounded-[2px] bg-[#8f2d27]"
+                              />
+                              <span className="min-w-0">
+                                <span className="mr-1.5 rounded bg-[#f5f4ef] px-1.5 py-0.5 font-mono text-[10.5px] text-[#4a4942]">
+                                  {b.code}
+                                </span>
+                                {b.message}
+                              </span>
                             </li>
                           ))}
                         </ul>

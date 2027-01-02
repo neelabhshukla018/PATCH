@@ -33,7 +33,32 @@ import {
 } from "@/lib/agent/changes/change-set-types";
 import { applyLocalChangeSetInBrowser } from "@/lib/agent/changes/change-set-client";
 import { ChangeSetDiffViewer } from "@/components/workspace/change-set-diff-viewer";
+import { RecordPicker } from "@/components/workspace/record-picker";
+import type { StatusPillTone } from "@/components/workspace/status-pill";
 import type { AgentTaskPlanSummaryDTO } from "@/lib/agent/planning/task-types";
+
+function changeSetStatusToTone(status: string): StatusPillTone {
+  switch (status) {
+    case "applied":
+    case "approved":
+      return "ready";
+    case "ready":
+      return "info";
+    case "awaiting_approval":
+    case "applying":
+    case "partially_applied":
+      return "running";
+    case "conflict":
+    case "failed":
+    case "rejected":
+      return "blocked";
+    case "cancelled":
+    case "rolled_back":
+      return "terminated";
+    default:
+      return "neutral";
+  }
+}
 
 interface ChangeSetsPanelProps {
   projectId: string;
@@ -662,92 +687,56 @@ export function ChangeSetsPanel({
         </div>
       )}
 
-      {/* Main split view */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-0 overflow-hidden lg:grid-cols-12">
-        {/* List column */}
-        <div className="overflow-y-auto border-b border-[#e3e1da] bg-white/60 p-3 lg:col-span-4 lg:border-b-0 lg:border-r">
+      {/* Full-width layout — no left sidebar */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {/* Compact horizontal Change Set selector bar */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#e3e1da] bg-white/70 px-4 py-2.5">
+          <span className="shrink-0 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#6d6b63]">
+            Change Sets ({changeSets.length})
+          </span>
           {loading ? (
-            <div className="flex items-center justify-center py-10 text-[12px] text-[#5c5b55]">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-[#5c5b55]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Loading Change Sets…
-            </div>
+            </span>
           ) : changeSets.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#dcd9cf] bg-white p-6 text-center">
-              <Layers className="mx-auto mb-2 h-6 w-6 text-[#8b8980]" />
-              <p className="text-[13px] font-medium">No Change Sets yet</p>
-              <p className="mt-1 text-[12px] leading-relaxed text-[#5c5b55]">
-                Prepare a multi-file Change Set manually or from an engineering plan.
-              </p>
-            </div>
+            <span className="text-[12px] text-[#6d6b63]">
+              No Change Sets yet
+            </span>
           ) : (
-            <div className="space-y-2">
-              {changeSets.map((cs) => {
-                const meta = CHANGE_SET_STATUS_META[cs.status];
-                const isSelected = cs.id === selectedId;
-                return (
-                  <button
-                    key={cs.id}
-                    type="button"
-                    onClick={() => setSelectedId(cs.id)}
-                    className={`w-full rounded-xl border p-3 text-left transition-colors ${
-                      isSelected
-                        ? "border-[#111110] bg-white shadow-[0_1px_4px_-1px_rgba(17,17,16,0.08)]"
-                        : "border-[#e3e1da] bg-white/80 hover:bg-white"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="line-clamp-1 text-[13px] font-medium text-[#111110]">
-                        {cs.title}
-                      </span>
-                      <span
-                        className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-medium ${meta.className}`}
-                      >
-                        {meta.label}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[#5c5b55]">
-                      <span>{cs.itemCounts.total} op(s)</span>
-                      {cs.itemCounts.create > 0 && (
-                        <span className="text-[#3f6b18]">+{cs.itemCounts.create}</span>
-                      )}
-                      {cs.itemCounts.modify > 0 && (
-                        <span className="text-[#294c9e]">~{cs.itemCounts.modify}</span>
-                      )}
-                      {cs.itemCounts.delete > 0 && (
-                        <span className="text-[#8f2d27]">-{cs.itemCounts.delete}</span>
-                      )}
-                      {cs.itemCounts.rename > 0 && (
-                        <span className="text-[#8a5d00]">→{cs.itemCounts.rename}</span>
-                      )}
-                      {cs.blockingConflictCount > 0 && (
-                        <span className="rounded bg-[#fbeceb] px-1.5 py-0.5 text-[10px] font-medium text-[#8f2d27]">
-                          {cs.blockingConflictCount} conflict(s)
-                        </span>
-                      )}
-                    </div>
-                    {cs.planTitle && (
-                      <div className="mt-1.5 flex items-center gap-1 text-[11px] text-[#5c5b55]">
-                        <GitBranch className="h-3 w-3" />
-                        <span className="truncate">{cs.planTitle}</span>
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            <RecordPicker
+              ariaLabel="Select Change Set"
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              items={changeSets.map((cs) => ({
+                id: cs.id,
+                label: cs.title,
+                sublabel: `${cs.itemCounts.total} ops${cs.blockingConflictCount > 0 ? ` · ${cs.blockingConflictCount} conflict${cs.blockingConflictCount === 1 ? "" : "s"}` : ""}`,
+                statusLabel: CHANGE_SET_STATUS_META[cs.status].label,
+                statusTone: changeSetStatusToTone(cs.status),
+              }))}
+            />
           )}
         </div>
 
         {/* Detail column */}
-        <div className="overflow-y-auto p-4 lg:col-span-8">
+        <div className="patch-scroll min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
           {detailLoading ? (
-            <div className="flex items-center justify-center py-12 text-[12px] text-[#5c5b55]">
+            <div className="flex items-center justify-center py-12 text-[12.5px] text-[#5c5b55]">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Loading Change Set details…
             </div>
           ) : !detail ? (
-            <div className="rounded-xl border border-dashed border-[#dcd9cf] bg-white p-8 text-center text-[12px] text-[#5c5b55]">
-              Select a Change Set to inspect operations, conflicts, impact analysis, and lifecycle actions.
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#dcd9cf] bg-white px-6 py-12 text-center">
+              <Layers className="mb-3 h-7 w-7 text-[#8b8980]" />
+              <p className="text-[14px] font-semibold text-[#111110]">
+                {changeSets.length === 0 ? "No Change Sets yet" : "Select a Change Set"}
+              </p>
+              <p className="mt-1.5 max-w-md text-[12.5px] leading-relaxed text-[#5c5b55]">
+                {changeSets.length === 0
+                  ? "Prepare a multi-file Change Set manually using New Change Set above, or generate one from an engineering plan."
+                  : "Choose a Change Set from the dropdown above to inspect operations, conflicts, impact analysis, and lifecycle actions."}
+              </p>
             </div>
           ) : (
             <div className="space-y-4">

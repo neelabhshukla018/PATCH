@@ -109,7 +109,7 @@ async function loadScopedAggregationInput(input: {
   verificationRunId?: string | null;
   recoveryRunId?: string | null;
 }): Promise<EngineeringAggregationInput> {
-  const project = await loadOwnedProject(input.userId, input.projectId);
+  const project = await loadOwnedProject(input.projectId, input.userId);
 
   // Verify explicit linked IDs strictly belong to this project & user
   if (input.changeSetId) {
@@ -629,7 +629,7 @@ export async function listEngineeringReports(input: {
   limit?: number;
   offset?: number;
 }): Promise<{ reports: EngineeringReportListItemDTO[]; total: number }> {
-  await loadOwnedProject(input.userId, input.projectId);
+  await loadOwnedProject(input.projectId, input.userId);
 
   const where: Prisma.EngineeringReportWhereInput = {
     projectId: input.projectId,
@@ -661,7 +661,7 @@ export async function getEngineeringReport(input: {
   reportId: string;
   checkFreshness?: boolean;
 }): Promise<EngineeringReportDTO> {
-  await loadOwnedProject(input.userId, input.projectId);
+  await loadOwnedProject(input.projectId, input.userId);
   const row = await prisma.engineeringReport.findFirst({
     where: {
       id: input.reportId,
