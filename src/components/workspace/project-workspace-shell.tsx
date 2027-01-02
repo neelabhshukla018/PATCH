@@ -4123,6 +4123,8 @@ export function ProjectWorkspaceShell({
         <AgentPanel
           project={project}
           entries={entries}
+          userName={user.name || user.username}
+          userEmail={user.email}
           onOpenFile={(filePath) => void handleOpenFile(filePath)}
           onOpenTerminal={() => setActiveTab("__terminal__")}
           onResolveWorkspaceFile={async (filePath) => {
