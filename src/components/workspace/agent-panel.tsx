@@ -21,6 +21,8 @@ import {
 import { AgentEmptyGreeting } from "@/components/workspace/agent-empty-greeting";
 import { AiPromptComposer } from "@/components/workspace/ai-prompt-composer";
 import { DependencyInstallCard } from "@/components/workspace/dependency-install-card";
+import { TaskPlanPanel } from "@/components/workspace/task-plan-panel";
+import { ExecutionEnginePanel } from "@/components/workspace/execution-engine-panel";
 import { DecisionCard } from "@/components/workspace/decision-card";
 import {
   buildDecisionFollowUpPrompt,
@@ -412,8 +414,8 @@ export function AgentPanel({
   onOpenFile,
   onOpenTerminal,
   onResolveWorkspaceFile,
-  onFileMutated: _onFileMutated,
-  onExplorerRefreshNeeded: _onExplorerRefreshNeeded,
+  onFileMutated,
+  onExplorerRefreshNeeded,
 }: AgentPanelProps) {
   const [loadingInit, setLoadingInit] = useState(true);
   const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(
@@ -442,15 +444,15 @@ export function AgentPanel({
   const [attachedFiles, setAttachedFiles] = useState<ClientLocalFileContext[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [selectedModel, setSelectedModel] = useState("gemini-3.5-flash-lite");
-  const [, setPanelTab] = useState<"chat" | "plans" | "run">("chat");
-  const [, setSelectedPlanId] = useState<string | null>(null);
-  const [, setSelectedExecutionId] = useState<string | null>(null);
+  const [panelTab, setPanelTab] = useState<"chat" | "plans" | "run">("chat");
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [selectedExecutionId, setSelectedExecutionId] = useState<string | null>(null);
   const [syncedExecution, setSyncedExecution] = useState<
     AgentExecutionDetailDTO | AgentExecutionSummaryDTO | null
   >(null);
   const [, setExecNowMs] = useState<number>(() => Date.now());
-  const [, setWorkflowPlans] = useState<AgentTaskPlanSummaryDTO[]>([]);
-  const [, setPlanRefreshToken] = useState(0);
+  const [workflowPlans, setWorkflowPlans] = useState<AgentTaskPlanSummaryDTO[]>([]);
+  const [planRefreshToken, setPlanRefreshToken] = useState(0);
 
   const loadWorkflowPlans = useCallback(async () => {
     try {
@@ -1015,32 +1017,123 @@ export function AgentPanel({
           <span className="truncate">PATCH Agent</span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowHistory((v) => !v)}
-            title="Conversation history"
-            aria-label="Toggle conversation history"
-            aria-expanded={showHistory}
-            className={`rounded-lg p-1.5 transition-colors ${showHistory
-              ? "bg-[#111110] text-[#faf9f6]"
-              : "text-[#5c5b55] hover:bg-[#f3f2ed] hover:text-[#111110]"
-              }`}
+          <div
+            role="tablist"
+            aria-label="Agent panel views"
+            className="mr-0.5 inline-flex shrink-0 rounded-full border border-[#e8e6df] bg-[#faf9f6] p-0.5 text-[11px] font-medium"
           >
-            <History className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleNewConversation}
-            title="Start a new chat"
-            aria-label="Start new chat"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#e4e2da] bg-[#faf9f6] px-2.5 py-1 text-[11.5px] font-medium text-[#111110] transition-colors hover:border-[#c8c5ba] hover:bg-white whitespace-nowrap"
-          >
-            <MessageSquarePlus className="h-3.5 w-3.5 shrink-0" />
-            <span>New Chat</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={panelTab === "chat"}
+              onClick={() => setPanelTab("chat")}
+              className={`whitespace-nowrap rounded-full px-2 py-0.5 transition-colors sm:px-2.5 ${panelTab === "chat"
+                ? "bg-[#111110] text-[#faf9f6]"
+                : "text-[#5c5b55] hover:text-[#111110]"
+                }`}
+            >
+              Chat
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={panelTab === "plans"}
+              onClick={() => {
+                setPanelTab("plans");
+                setPlanRefreshToken((v) => v + 1);
+              }}
+              className={`whitespace-nowrap rounded-full px-2 py-0.5 transition-colors sm:px-2.5 ${panelTab === "plans"
+                ? "bg-[#111110] text-[#faf9f6]"
+                : "text-[#5c5b55] hover:text-[#111110]"
+                }`}
+            >
+              Plans
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={panelTab === "run"}
+              onClick={() => setPanelTab("run")}
+              className={`whitespace-nowrap rounded-full px-2 py-0.5 transition-colors sm:px-2.5 ${panelTab === "run"
+                ? "bg-[#111110] text-[#faf9f6]"
+                : "text-[#5c5b55] hover:text-[#111110]"
+                }`}
+            >
+              Run
+            </button>
+          </div>
+          {panelTab === "chat" && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowHistory((v) => !v)}
+                title="Conversation history"
+                aria-label="Toggle conversation history"
+                aria-expanded={showHistory}
+                className={`rounded-lg p-1.5 transition-colors ${showHistory
+                  ? "bg-[#111110] text-[#faf9f6]"
+                  : "text-[#5c5b55] hover:bg-[#f3f2ed] hover:text-[#111110]"
+                  }`}
+              >
+                <History className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNewConversation}
+                title="Start a new chat"
+                aria-label="Start new chat"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#e4e2da] bg-[#faf9f6] px-2.5 py-1 text-[11.5px] font-medium text-[#111110] transition-colors hover:border-[#c8c5ba] hover:bg-white whitespace-nowrap"
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5 shrink-0" />
+                <span>New Chat</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
+      {panelTab === "plans" ? (
+        <TaskPlanPanel
+          projectId={project.id}
+          conversationId={activeConversationId}
+          initialPlanId={selectedPlanId}
+          refreshToken={planRefreshToken}
+          onOpenFile={onOpenFile}
+          onPlanUpdated={() => {
+            void loadWorkflowPlans();
+          }}
+          onExecutionStarted={(execution) => {
+            setSelectedExecutionId(execution.id);
+            setSyncedExecution(execution);
+            void loadWorkflowPlans();
+            setPanelTab("run");
+          }}
+          onSwitchToChat={() => setPanelTab("chat")}
+        />
+      ) : panelTab === "run" ? (
+        <ExecutionEnginePanel
+          projectId={project.id}
+          projectName={project.name}
+          initialExecutionId={selectedExecutionId}
+          plans={workflowPlans}
+          onOpenFile={onOpenFile}
+          onReviewPlan={(planId) => {
+            setSelectedPlanId(planId);
+            setPlanRefreshToken((v) => v + 1);
+            setPanelTab("plans");
+          }}
+          onSwitchToChat={() => setPanelTab("chat")}
+          onExecutionChange={(exec) => {
+            if (exec?.id) {
+              setSelectedExecutionId(exec.id);
+              setSyncedExecution(exec);
+            }
+          }}
+          onFileMutated={onFileMutated}
+          onExplorerRefreshNeeded={onExplorerRefreshNeeded}
+        />
+      ) : (
+        <>
       {/* History drawer */}
           {showHistory && (
             <div className="patch-scroll max-h-56 overflow-y-auto border-b border-[#f0eee8] bg-[#faf9f6] p-2.5">
@@ -1328,6 +1421,8 @@ export function AgentPanel({
             onAttachClick={() => fileInputRef.current?.click()}
             maxAttachedFiles={MAX_ATTACHED_FILES}
           />
+        </>
+      )}
     </section>
   );
 }

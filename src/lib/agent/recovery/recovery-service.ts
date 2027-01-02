@@ -1553,7 +1553,6 @@ export async function verifyRecoveryRun(input: {
       changedFiles: affectedFiles,
       maxConcurrency: input.maxConcurrency,
       autoStart: input.autoStart ?? true,
-      planApproved: true,
     });
 
     const isPassed = vRun.status === "passed";

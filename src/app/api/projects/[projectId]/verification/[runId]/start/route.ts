@@ -21,7 +21,9 @@ export async function POST(
       userId: auth.userId,
       projectId: auth.projectId,
       runId: auth.runId,
-      planApproved: payload.planApproved,
+      approvalPlanId: payload.approvalPlanId,
+      approvalPlanVersion: payload.approvalPlanVersion,
+      approvalDecisionId: payload.approvalDecisionId,
       maxConcurrency: payload.maxConcurrency,
     });
 

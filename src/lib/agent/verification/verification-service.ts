@@ -434,6 +434,400 @@ export async function getVerificationReport(input: {
   });
 }
 
+export interface VerificationApprovalSnapshot {
+  changeSetId?: string | null;
+  changeSetVersion?: number | null;
+  changeSetBaseSnapshotHash?: string | null;
+  approvalPlanId?: string | null;
+  approvalPlanVersion?: number | null;
+  approvalDecisionId?: string | null;
+}
+
+export interface ServerSideVerificationApprovalResult {
+  approved: boolean;
+  code:
+    | "APPROVED_BY_DECISION"
+    | "APPROVED_BY_PLAN"
+    | "APPROVED_BY_CHANGESET"
+    | "NO_APPROVAL_RECORD"
+    | "APPROVAL_CROSS_PROJECT"
+    | "APPROVAL_DECISION_MISSING"
+    | "APPROVAL_DECISION_REJECTED"
+    | "APPROVAL_DECISION_SKIPPED"
+    | "APPROVAL_DECISION_PENDING"
+    | "APPROVAL_DECISION_TYPE_INVALID"
+    | "APPROVAL_PLAN_MISSING"
+    | "APPROVAL_PLAN_NOT_APPROVED"
+    | "APPROVAL_PLAN_OUTDATED"
+    | "APPROVAL_CHANGESET_MISSING"
+    | "APPROVAL_CHANGESET_NOT_APPROVED"
+    | "APPROVAL_CHANGESET_CHANGED"
+    | "APPROVAL_INVALID_RELATIONSHIP";
+  reason: string;
+  approvedByUserId: string | null;
+  planId: string | null;
+  planVersion: number | null;
+  decisionId: string | null;
+  changeSetId: string | null;
+  changeSetVersion: number | null;
+}
+
+/**
+ * Independently verifies persisted server-side approval state for verification checks
+ * that require approval (`requiresApproval: true` in command policy).
+ * Never trusts any client-supplied boolean flag such as `planApproved`.
+ */
+export async function resolveServerSideVerificationApproval(input: {
+  userId: string;
+  projectId: string;
+  changeSetId?: string | null;
+  snapshot?: VerificationApprovalSnapshot | null;
+  approvalPlanId?: string | null;
+  approvalPlanVersion?: number | null;
+  approvalDecisionId?: string | null;
+}): Promise<ServerSideVerificationApprovalResult> {
+  const effectiveChangeSetId = input.changeSetId ?? input.snapshot?.changeSetId ?? null;
+  const effectivePlanId = input.approvalPlanId ?? input.snapshot?.approvalPlanId ?? null;
+  const effectivePlanVersion =
+    input.approvalPlanVersion ?? input.snapshot?.approvalPlanVersion ?? null;
+  const effectiveDecisionId =
+    input.approvalDecisionId ?? input.snapshot?.approvalDecisionId ?? null;
+
+  const deny = (
+    code: ServerSideVerificationApprovalResult["code"],
+    reason: string,
+    extra?: Partial<ServerSideVerificationApprovalResult>
+  ): ServerSideVerificationApprovalResult => ({
+    approved: false,
+    code,
+    reason,
+    approvedByUserId: null,
+    planId: effectivePlanId,
+    planVersion: effectivePlanVersion,
+    decisionId: effectiveDecisionId,
+    changeSetId: effectiveChangeSetId,
+    changeSetVersion: null,
+    ...extra,
+  });
+
+  // 1. Verify project ownership
+  const ownedProject = await prisma.project.findFirst({
+    where: { id: input.projectId, userId: input.userId },
+    select: { id: true },
+  });
+  if (!ownedProject) {
+    return deny(
+      "APPROVAL_CROSS_PROJECT",
+      "Project does not exist or is not owned by the authenticated user."
+    );
+  }
+
+  let linkedPlanId = effectivePlanId;
+  let linkedChangeSetVersion: number | null = null;
+  let changeSetApproved = false;
+  let changeSetApprovedByUserId: string | null = null;
+
+  // 2. If linked to a Change Set, verify ownership, approval validity, and version/snapshot stability
+  if (effectiveChangeSetId) {
+    const cs = await prisma.changeSet.findFirst({
+      where: { id: effectiveChangeSetId },
+      select: {
+        id: true,
+        userId: true,
+        projectId: true,
+        planId: true,
+        executionId: true,
+        status: true,
+        version: true,
+        baseSnapshotHash: true,
+        approvedAt: true,
+        approvedByUserId: true,
+        rejectedAt: true,
+        cancelledAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!cs) {
+      return deny("APPROVAL_CHANGESET_MISSING", "Linked Change Set was not found.");
+    }
+    if (cs.userId !== input.userId || cs.projectId !== input.projectId) {
+      return deny(
+        "APPROVAL_CROSS_PROJECT",
+        "Change Set belongs to another user or project."
+      );
+    }
+
+    linkedChangeSetVersion = cs.version;
+
+    // Detect Change Set mutations after snapshot creation
+    if (
+      input.snapshot?.changeSetVersion != null &&
+      cs.version !== input.snapshot.changeSetVersion
+    ) {
+      return deny(
+        "APPROVAL_CHANGESET_CHANGED",
+        `Change Set version changed from v${input.snapshot.changeSetVersion} to v${cs.version} since this verification run was created.`,
+        { changeSetVersion: cs.version }
+      );
+    }
+    if (
+      input.snapshot?.changeSetBaseSnapshotHash != null &&
+      cs.baseSnapshotHash !== input.snapshot.changeSetBaseSnapshotHash
+    ) {
+      return deny(
+        "APPROVAL_CHANGESET_CHANGED",
+        "Change Set base snapshot hash changed since this verification run was created.",
+        { changeSetVersion: cs.version }
+      );
+    }
+
+    if (
+      (cs.status === "APPROVED" || cs.status === "APPLIED" || cs.status === "APPLYING") &&
+      cs.approvedAt &&
+      !cs.rejectedAt &&
+      !cs.cancelledAt &&
+      cs.approvedByUserId === input.userId
+    ) {
+      changeSetApproved = true;
+      changeSetApprovedByUserId = cs.approvedByUserId;
+    } else if (
+      cs.status === "REJECTED" ||
+      cs.status === "CANCELLED" ||
+      cs.status === "CONFLICT" ||
+      cs.status === "ROLLED_BACK"
+    ) {
+      return deny(
+        "APPROVAL_CHANGESET_NOT_APPROVED",
+        `Linked Change Set is in non-approved status (${cs.status}).`,
+        { changeSetVersion: cs.version }
+      );
+    }
+
+    if (!linkedPlanId && cs.planId) {
+      linkedPlanId = cs.planId;
+    } else if (linkedPlanId && cs.planId && linkedPlanId !== cs.planId) {
+      return deny(
+        "APPROVAL_INVALID_RELATIONSHIP",
+        "Provided approval plan does not match the linked Change Set's engineering plan.",
+        { changeSetVersion: cs.version }
+      );
+    }
+  }
+
+  // 3. Verify engineering plan ownership, status, and exact version when referenced/linked
+  let verifiedPlan: {
+    id: string;
+    version: number;
+    status: string;
+    approvedByUserId: string | null;
+    approvedAt: Date | null;
+  } | null = null;
+
+  if (linkedPlanId) {
+    const planRow = await prisma.agentTaskPlan.findFirst({
+      where: { id: linkedPlanId },
+      select: {
+        id: true,
+        userId: true,
+        projectId: true,
+        version: true,
+        status: true,
+        approvedAt: true,
+        approvedByUserId: true,
+        rejectedAt: true,
+        cancelledAt: true,
+      },
+    });
+
+    if (!planRow) {
+      return deny("APPROVAL_PLAN_MISSING", "Referenced engineering plan was not found.", {
+        changeSetVersion: linkedChangeSetVersion,
+      });
+    }
+    if (planRow.userId !== input.userId || planRow.projectId !== input.projectId) {
+      return deny(
+        "APPROVAL_CROSS_PROJECT",
+        "Engineering plan belongs to another user or project.",
+        { changeSetVersion: linkedChangeSetVersion }
+      );
+    }
+    if (effectivePlanVersion != null && planRow.version !== effectivePlanVersion) {
+      return deny(
+        "APPROVAL_PLAN_OUTDATED",
+        `Engineering plan version mismatch: expected v${effectivePlanVersion}, current persisted version is v${planRow.version}.`,
+        { planId: planRow.id, planVersion: planRow.version, changeSetVersion: linkedChangeSetVersion }
+      );
+    }
+    if (
+      planRow.status !== "APPROVED" ||
+      !planRow.approvedAt ||
+      planRow.rejectedAt ||
+      planRow.cancelledAt
+    ) {
+      return deny(
+        "APPROVAL_PLAN_NOT_APPROVED",
+        `Engineering plan is not currently approved (status: ${planRow.status}).`,
+        { planId: planRow.id, planVersion: planRow.version, changeSetVersion: linkedChangeSetVersion }
+      );
+    }
+
+    verifiedPlan = planRow;
+  }
+
+  // 4. Verify persisted AgentDecision record when explicitly referenced
+  if (effectiveDecisionId) {
+    const decision = await prisma.agentDecision.findFirst({
+      where: { id: effectiveDecisionId },
+      select: {
+        id: true,
+        userId: true,
+        projectId: true,
+        planId: true,
+        executionId: true,
+        decisionType: true,
+        status: true,
+        submittedAt: true,
+      },
+    });
+
+    if (!decision) {
+      return deny("APPROVAL_DECISION_MISSING", "Persisted approval decision was not found.", {
+        planId: verifiedPlan?.id ?? linkedPlanId,
+        planVersion: verifiedPlan?.version ?? effectivePlanVersion,
+        changeSetVersion: linkedChangeSetVersion,
+      });
+    }
+    if (decision.userId !== input.userId || decision.projectId !== input.projectId) {
+      return deny(
+        "APPROVAL_CROSS_PROJECT",
+        "Approval decision belongs to another user or project.",
+        {
+          planId: verifiedPlan?.id ?? linkedPlanId,
+          planVersion: verifiedPlan?.version ?? effectivePlanVersion,
+          changeSetVersion: linkedChangeSetVersion,
+        }
+      );
+    }
+    if (decision.decisionType !== "APPROVAL") {
+      return deny(
+        "APPROVAL_DECISION_TYPE_INVALID",
+        `Decision record is not an approval decision (type: ${decision.decisionType}).`,
+        {
+          planId: verifiedPlan?.id ?? linkedPlanId,
+          planVersion: verifiedPlan?.version ?? effectivePlanVersion,
+          changeSetVersion: linkedChangeSetVersion,
+        }
+      );
+    }
+    if (decision.status === "REJECTED") {
+      return deny("APPROVAL_DECISION_REJECTED", "Approval decision was rejected.", {
+        planId: verifiedPlan?.id ?? linkedPlanId,
+        planVersion: verifiedPlan?.version ?? effectivePlanVersion,
+        changeSetVersion: linkedChangeSetVersion,
+      });
+    }
+    if (decision.status === "SKIPPED") {
+      return deny("APPROVAL_DECISION_SKIPPED", "Approval decision was skipped.", {
+        planId: verifiedPlan?.id ?? linkedPlanId,
+        planVersion: verifiedPlan?.version ?? effectivePlanVersion,
+        changeSetVersion: linkedChangeSetVersion,
+      });
+    }
+    if (decision.status === "PENDING" || decision.status === "SUBMITTED") {
+      return deny(
+        "APPROVAL_DECISION_PENDING",
+        `Approval decision has not been accepted yet (status: ${decision.status}).`,
+        {
+          planId: verifiedPlan?.id ?? linkedPlanId,
+          planVersion: verifiedPlan?.version ?? effectivePlanVersion,
+          changeSetVersion: linkedChangeSetVersion,
+        }
+      );
+    }
+    if (decision.status !== "ACCEPTED") {
+      return deny(
+        "APPROVAL_DECISION_PENDING",
+        `Approval decision is not accepted (status: ${decision.status}).`,
+        {
+          planId: verifiedPlan?.id ?? linkedPlanId,
+          planVersion: verifiedPlan?.version ?? effectivePlanVersion,
+          changeSetVersion: linkedChangeSetVersion,
+        }
+      );
+    }
+    if (linkedPlanId && decision.planId && decision.planId !== linkedPlanId) {
+      return deny(
+        "APPROVAL_INVALID_RELATIONSHIP",
+        "Approval decision is linked to a different engineering plan.",
+        {
+          planId: verifiedPlan?.id ?? linkedPlanId,
+          planVersion: verifiedPlan?.version ?? effectivePlanVersion,
+          changeSetVersion: linkedChangeSetVersion,
+        }
+      );
+    }
+    if (linkedPlanId && !decision.planId) {
+      return deny(
+        "APPROVAL_INVALID_RELATIONSHIP",
+        "Approval decision is not linked to the specified engineering plan.",
+        {
+          planId: verifiedPlan?.id ?? linkedPlanId,
+          planVersion: verifiedPlan?.version ?? effectivePlanVersion,
+          changeSetVersion: linkedChangeSetVersion,
+        }
+      );
+    }
+
+    return {
+      approved: true,
+      code: "APPROVED_BY_DECISION",
+      reason: "Verified persisted ACCEPTED approval decision.",
+      approvedByUserId: input.userId,
+      planId: verifiedPlan?.id ?? decision.planId ?? null,
+      planVersion: verifiedPlan?.version ?? effectivePlanVersion,
+      decisionId: decision.id,
+      changeSetId: effectiveChangeSetId,
+      changeSetVersion: linkedChangeSetVersion,
+    };
+  }
+
+  // 5. Fallback: if a linked plan is approved, verify it isn't missing required decision linkage
+  if (verifiedPlan) {
+    return {
+      approved: true,
+      code: "APPROVED_BY_PLAN",
+      reason: "Verified persisted APPROVED engineering plan.",
+      approvedByUserId: verifiedPlan.approvedByUserId ?? input.userId,
+      planId: verifiedPlan.id,
+      planVersion: verifiedPlan.version,
+      decisionId: null,
+      changeSetId: effectiveChangeSetId,
+      changeSetVersion: linkedChangeSetVersion,
+    };
+  }
+
+  if (changeSetApproved) {
+    return {
+      approved: true,
+      code: "APPROVED_BY_CHANGESET",
+      reason: "Verified persisted APPROVED Change Set.",
+      approvedByUserId: changeSetApprovedByUserId,
+      planId: null,
+      planVersion: null,
+      decisionId: null,
+      changeSetId: effectiveChangeSetId,
+      changeSetVersion: linkedChangeSetVersion,
+    };
+  }
+
+  return deny(
+    "NO_APPROVAL_RECORD",
+    "No persisted server-side approval record is linked to this verification run.",
+    { changeSetVersion: linkedChangeSetVersion }
+  );
+}
+
 export async function createVerificationRun(input: {
   userId: string;
   projectId: string;
@@ -446,7 +840,9 @@ export async function createVerificationRun(input: {
   previousFailureKeys?: string[];
   engineeringPlanRequirements?: string[];
   autoStart?: boolean;
-  planApproved?: boolean;
+  approvalPlanId?: string | null;
+  approvalPlanVersion?: number | null;
+  approvalDecisionId?: string | null;
 }): Promise<VerificationRunDetailDTO> {
   // 1. Idempotency check
   if (input.idempotencyKey) {
@@ -476,6 +872,8 @@ export async function createVerificationRun(input: {
   }> = [];
   let runTitle = input.title ?? "Project-Wide Verification";
 
+  let changeSetSnapshot: VerificationApprovalSnapshot | null = null;
+
   if (input.changeSetId) {
     const cs = await prisma.changeSet.findFirst({
       where: {
@@ -488,6 +886,14 @@ export async function createVerificationRun(input: {
     if (!cs) {
       throw new VerificationError("CHANGE_SET_NOT_FOUND", "Change Set not found.", 404);
     }
+    changeSetSnapshot = {
+      changeSetId: cs.id,
+      changeSetVersion: cs.version,
+      changeSetBaseSnapshotHash: cs.baseSnapshotHash,
+      approvalPlanId: input.approvalPlanId ?? cs.planId ?? null,
+      approvalPlanVersion: input.approvalPlanVersion ?? null,
+      approvalDecisionId: input.approvalDecisionId ?? null,
+    };
     changeSetOperations = cs.items.map((item) => ({
       path: item.path,
       operation: item.operation.toLowerCase() as "create" | "modify" | "delete" | "rename",
@@ -496,6 +902,16 @@ export async function createVerificationRun(input: {
     if (!input.title) {
       runTitle = `Verify: ${cs.title}`.slice(0, 160);
     }
+  } else if (
+    input.approvalPlanId ||
+    input.approvalPlanVersion != null ||
+    input.approvalDecisionId
+  ) {
+    changeSetSnapshot = {
+      approvalPlanId: input.approvalPlanId ?? null,
+      approvalPlanVersion: input.approvalPlanVersion ?? null,
+      approvalDecisionId: input.approvalDecisionId ?? null,
+    };
   }
 
   // 3. Load manifest metadata
@@ -646,7 +1062,10 @@ export async function createVerificationRun(input: {
         status: toDbRunStatus(runInitialStatus),
         affectedFiles: plan.affectedFiles as unknown as Prisma.InputJsonValue,
         affectedModules: plan.affectedModules as unknown as Prisma.InputJsonValue,
-        plan: plan as unknown as Prisma.InputJsonValue,
+        plan: {
+          ...plan,
+          ...(changeSetSnapshot ? { approvalSnapshot: changeSetSnapshot } : {}),
+        } as unknown as Prisma.InputJsonValue,
         summary: summary as unknown as Prisma.InputJsonValue,
         ...(initialReport
           ? {
@@ -667,7 +1086,9 @@ export async function createVerificationRun(input: {
       userId: input.userId,
       projectId: input.projectId,
       runId: createdRun.id,
-      planApproved: input.planApproved,
+      approvalPlanId: input.approvalPlanId,
+      approvalPlanVersion: input.approvalPlanVersion,
+      approvalDecisionId: input.approvalDecisionId,
     });
   }
 
@@ -682,7 +1103,9 @@ export async function startVerificationRun(input: {
   userId: string;
   projectId: string;
   runId: string;
-  planApproved?: boolean;
+  approvalPlanId?: string | null;
+  approvalPlanVersion?: number | null;
+  approvalDecisionId?: string | null;
   maxConcurrency?: number;
 }): Promise<VerificationRunDetailDTO> {
   const row = await prisma.verificationRun.findFirst({
@@ -707,7 +1130,9 @@ export async function startVerificationRun(input: {
     return toRunDetailDTO(row);
   }
 
-  const plan = row.plan as unknown as VerificationPlanDTO;
+  const plan = row.plan as unknown as VerificationPlanDTO & {
+    approvalSnapshot?: VerificationApprovalSnapshot;
+  };
   if (!plan?.capability?.canExecuteServerSide) {
     throw new VerificationError(
       "EXECUTION_UNSUPPORTED",
@@ -716,6 +1141,28 @@ export async function startVerificationRun(input: {
       400
     );
   }
+
+  // Independently verify persisted server-side approval (never trust client booleans)
+  const hasExplicitApprovalRef = Boolean(
+    input.approvalPlanId ||
+      input.approvalPlanVersion != null ||
+      input.approvalDecisionId
+  );
+  const serverApproval = await resolveServerSideVerificationApproval({
+    userId: input.userId,
+    projectId: input.projectId,
+    changeSetId: row.changeSetId,
+    snapshot: plan.approvalSnapshot ?? null,
+    approvalPlanId: input.approvalPlanId,
+    approvalPlanVersion: input.approvalPlanVersion,
+    approvalDecisionId: input.approvalDecisionId,
+  });
+
+  if (hasExplicitApprovalRef && !serverApproval.approved) {
+    throw new VerificationError(serverApproval.code, serverApproval.reason, 403);
+  }
+
+  const verifiedPlanApproved = serverApproval.approved;
 
   // Atomic transition READY -> RUNNING to prevent concurrent duplicate execution
   const claimed = await prisma.verificationRun.updateMany({
@@ -776,7 +1223,7 @@ export async function startVerificationRun(input: {
       await executeVerificationSchedule({
         checks: (plan.checks ?? []) as PlannedVerificationCheck[],
         maxConcurrency: input.maxConcurrency ?? row.maxConcurrency,
-        planApproved: input.planApproved ?? false,
+        planApproved: verifiedPlanApproved,
         signal: controller.signal,
         changedFiles: plan.affectedFiles ?? [],
         affectedModules: plan.affectedModules ?? [],
@@ -843,12 +1290,12 @@ export async function startVerificationRun(input: {
             timeoutMs: check.timeoutMs,
           });
 
-          if (prepared.execution.requiresApproval && input.planApproved) {
+          if (prepared.execution.requiresApproval && verifiedPlanApproved) {
             await prisma.commandExecution.update({
               where: { id: prepared.execution.id },
               data: {
                 approvedAt: new Date(),
-                approvedByUserId: input.userId,
+                approvedByUserId: serverApproval.approvedByUserId ?? input.userId,
               },
             });
           }

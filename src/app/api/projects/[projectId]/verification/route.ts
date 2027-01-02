@@ -60,7 +60,9 @@ export async function POST(
       previousFailureKeys: payload.previousFailureKeys,
       engineeringPlanRequirements: payload.engineeringPlanRequirements,
       autoStart: payload.autoStart,
-      planApproved: payload.planApproved,
+      approvalPlanId: payload.approvalPlanId,
+      approvalPlanVersion: payload.approvalPlanVersion,
+      approvalDecisionId: payload.approvalDecisionId,
     });
 
     return NextResponse.json({ run }, { status: 201 });

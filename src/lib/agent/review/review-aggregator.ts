@@ -907,26 +907,34 @@ export function aggregateEngineeringEvidence(
   let outdatedComments = 0;
   let blockingUnresolved = 0;
 
-  // Determine plan supersession (lineage via parentPlanId, higher version of same title, or newer approved workflow)
+  // Determine plan supersession (requires explicit lineage or higher version of same title in same project)
+  // An unrelated newer approved plan MUST NOT automatically supersede an older rejected plan.
   const supersededPlanBy = new Map<string, string>();
   const plansByTimeDesc = input.plans
     .slice()
     .sort((a, b) => parseMs(b.updatedAt || b.createdAt) - parseMs(a.updatedAt || a.createdAt));
-  const approvedPlans = plansByTimeDesc.filter((p) => isApprovedLikePlanStatus(p.status));
-  const newestApprovedPlan = approvedPlans[0] ?? null;
+  // Tracked solely to surface unassociated historical decisions honestly (never used to auto-supersede rejected plans/CS)
+  const newestApprovedPlan =
+    plansByTimeDesc.find((p) => isApprovedLikePlanStatus(p.status)) ?? null;
 
   for (const plan of input.plans) {
-    // 1. Explicit child lineage
-    const child = plansByTimeDesc.find((other) => other.id !== plan.id && other.parentPlanId === plan.id);
+    // 1. Explicit child lineage within the same project
+    const child = plansByTimeDesc.find(
+      (other) =>
+        other.id !== plan.id &&
+        other.projectId === plan.projectId &&
+        other.parentPlanId === plan.id
+    );
     if (child) {
       supersededPlanBy.set(plan.id, child.id);
       continue;
     }
-    // 2. Higher version of the same normalized title
+    // 2. Higher version of the same normalized title within the same project
     const titleKey = normalizeTitleKey(plan.title);
     const newerVersion = plansByTimeDesc.find(
       (other) =>
         other.id !== plan.id &&
+        other.projectId === plan.projectId &&
         normalizeTitleKey(other.title) === titleKey &&
         (other.version > plan.version ||
           (other.version === plan.version && parseMs(other.createdAt) > parseMs(plan.createdAt)))
@@ -935,61 +943,59 @@ export function aggregateEngineeringEvidence(
       supersededPlanBy.set(plan.id, newerVersion.id);
       continue;
     }
-    // 3. Historical rejected plan superseded by a newer approved plan when not referenced by the active changeSet/execution
-    if (plan.status === "REJECTED" && newestApprovedPlan && newestApprovedPlan.id !== plan.id) {
-      const planMs = parseMs(plan.updatedAt || plan.createdAt);
-      const newerMs = parseMs(newestApprovedPlan.approvedAt || newestApprovedPlan.updatedAt || newestApprovedPlan.createdAt);
-      const referencedByActiveCs = input.changeSets.some(
-        (cs) => cs.planId === plan.id && isApprovedLikeChangeSetStatus(cs.status)
-      );
-      if (newerMs >= planMs && !referencedByActiveCs) {
-        supersededPlanBy.set(plan.id, newestApprovedPlan.id);
-      }
-    }
   }
 
-  // Determine Change Set supersession
+  // Determine Change Set supersession (requires established workflow relationship in same project)
+  // Unrelated newer approved Change Sets MUST NOT automatically supersede older rejected Change Sets.
   const supersededChangeSetBy = new Map<string, string>();
   const csByTimeDesc = input.changeSets
     .slice()
     .sort((a, b) => parseMs(b.updatedAt || b.createdAt) - parseMs(a.updatedAt || a.createdAt));
-  const newestApprovedCs = csByTimeDesc.find((cs) => isApprovedLikeChangeSetStatus(cs.status)) ?? null;
+  const newestApprovedCs =
+    csByTimeDesc.find((cs) => isApprovedLikeChangeSetStatus(cs.status)) ?? null;
 
   for (const cs of input.changeSets) {
     if (cs.status !== "REJECTED") continue;
+    const csSupersedingPlanId = cs.planId ? supersededPlanBy.get(cs.planId) : undefined;
     const sameWorkflowNewer = csByTimeDesc.find(
       (other) =>
         other.id !== cs.id &&
+        other.projectId === cs.projectId &&
         isApprovedLikeChangeSetStatus(other.status) &&
+        parseMs(other.approvedAt || other.updatedAt || other.createdAt) >=
+          parseMs(cs.rejectedAt || cs.updatedAt || cs.createdAt) &&
         ((cs.planId && other.planId === cs.planId) ||
+          (csSupersedingPlanId && other.planId === csSupersedingPlanId) ||
           (cs.executionId && other.executionId === cs.executionId) ||
-          normalizeTitleKey(other.title) === normalizeTitleKey(cs.title) ||
-          parseMs(other.approvedAt || other.updatedAt) >= parseMs(cs.rejectedAt || cs.updatedAt))
+          normalizeTitleKey(other.title) === normalizeTitleKey(cs.title))
     );
     if (sameWorkflowNewer) {
       supersededChangeSetBy.set(cs.id, sameWorkflowNewer.id);
-    } else if (newestApprovedCs && newestApprovedCs.id !== cs.id && parseMs(newestApprovedCs.updatedAt) > parseMs(cs.updatedAt)) {
-      supersededChangeSetBy.set(cs.id, newestApprovedCs.id);
     }
   }
 
-  // Determine historical executions superseded by a newer approved/completed execution
+  // Determine historical executions superseded by a related newer approved execution in the same project
   const execsByTimeDesc = input.executions
     .slice()
     .sort((a, b) => parseMs(b.updatedAt || b.createdAt) - parseMs(a.updatedAt || a.createdAt));
   const activeExecutionIds = new Set<string>();
   const historicalExecutionIds = new Set<string>();
-  const latestApprovedExec = execsByTimeDesc.find((e) =>
-    (e.approvals ?? []).some((a) => a.decision === "APPROVED")
-  );
   for (const exec of execsByTimeDesc) {
     const linkedToSupersededPlan = Boolean(exec.planId && supersededPlanBy.has(exec.planId));
-    const hasApprovedChild =
-      Boolean(latestApprovedExec) &&
-      latestApprovedExec!.id !== exec.id &&
-      parseMs(latestApprovedExec!.createdAt) > parseMs(exec.createdAt);
     const hasRejection = (exec.approvals ?? []).some((a) => a.decision === "REJECTED");
-    if (linkedToSupersededPlan || (hasRejection && hasApprovedChild)) {
+    const relatedApprovedExec = execsByTimeDesc.find(
+      (other) =>
+        other.id !== exec.id &&
+        other.projectId === exec.projectId &&
+        parseMs(other.createdAt) > parseMs(exec.createdAt) &&
+        (other.approvals ?? []).some((a) => a.decision === "APPROVED") &&
+        Boolean(
+          exec.planId &&
+            (other.planId === exec.planId ||
+              other.planId === supersededPlanBy.get(exec.planId))
+        )
+    );
+    if (linkedToSupersededPlan || (hasRejection && Boolean(relatedApprovedExec))) {
       historicalExecutionIds.add(exec.id);
     } else {
       activeExecutionIds.add(exec.id);
