@@ -31,6 +31,8 @@ if (env.githubClientId && env.githubClientSecret) {
   };
 }
 
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24; // 24 hours
+
 export const auth = betterAuth({
   appName: "PATCH",
   secret: env.betterAuthSecret,
@@ -78,8 +80,8 @@ export const auth = betterAuth({
   },
 
   session: {
-    expiresIn: 60 * 60 * 24 * 7, // 7 days
-    updateAge: 60 * 60 * 24, // refresh session daily
+    expiresIn: SESSION_MAX_AGE_SECONDS, // hard 24-hour expiry
+    disableSessionRefresh: true, // do not extend session on activity
     cookieCache: {
       enabled: true,
       maxAge: 60 * 5, // 5 minutes

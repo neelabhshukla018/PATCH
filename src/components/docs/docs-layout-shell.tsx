@@ -60,9 +60,9 @@ export function DocsLayoutShell({ children }: { children: ReactNode }) {
           : "sticky top-0 z-40 border-b border-[#e8e6df] bg-[#faf9f6]/92 backdrop-blur-md"
       )}
     >
-      <div className="flex h-[70px] w-full items-center justify-between gap-4 px-5 sm:px-7 lg:px-9">
+      <div className="flex h-[70px] w-full items-center justify-between gap-4 px-5 sm:px-7 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-9">
         {/* Left: Logo + Docs pill */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 md:justify-self-start">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
@@ -90,69 +90,70 @@ export function DocsLayoutShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
 
-        {/* Right: Quick links + Auth actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <nav
-            aria-label="Documentation header links"
+        {/* Center: Quick links */}
+        <nav
+          aria-label="Documentation header links"
+          className={cn(
+            "hidden items-center gap-1 rounded-full border p-1 md:flex md:justify-self-center",
+            isHeroPage
+              ? "border-white/60 bg-white/55 backdrop-blur-md"
+              : "border-[#e8e6df] bg-white/80"
+          )}
+        >
+          <Link
+            href="/"
+            className="rounded-full px-3.5 py-1.5 text-[12.5px] font-medium text-[#4a4943] transition-colors hover:text-[#111110]"
+          >
+            Home
+          </Link>
+          <Link
+            href="/docs/quick-start"
             className={cn(
-              "hidden items-center gap-1 rounded-full border p-1 md:flex",
-              isHeroPage
-                ? "border-white/60 bg-white/55 backdrop-blur-md"
-                : "border-[#e8e6df] bg-white/80"
+              "rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
+              currentPage.slug === "quick-start"
+                ? "bg-[#111110] text-white"
+                : "text-[#4a4943] hover:bg-white/70 hover:text-[#111110]"
             )}
           >
-            <Link
-              href="/"
-              className="rounded-full px-3.5 py-1.5 text-[12.5px] font-medium text-[#4a4943] transition-colors hover:text-[#111110]"
-            >
-              Home
-            </Link>
-            <Link
-              href="/docs/quick-start"
-              className={cn(
-                "rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
-                currentPage.slug === "quick-start"
-                  ? "bg-[#111110] text-white"
-                  : "text-[#4a4943] hover:bg-white/70 hover:text-[#111110]"
-              )}
-            >
-              Quick Start
-            </Link>
-            <Link
-              href="/docs/workspace"
-              className={cn(
-                "rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
-                currentPage.slug === "workspace"
-                  ? "bg-[#111110] text-white"
-                  : "text-[#4a4943] hover:bg-white/70 hover:text-[#111110]"
-              )}
-            >
-              Workspace
-            </Link>
-            <Link
-              href="/docs/privacy-policy"
-              className={cn(
-                "rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
-                currentPage.slug === "privacy-policy"
-                  ? "bg-[#111110] text-white"
-                  : "text-[#4a4943] hover:bg-white/70 hover:text-[#111110]"
-              )}
-            >
-              Privacy
-            </Link>
-            <Link
-              href="/docs/contact"
-              className={cn(
-                "rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
-                currentPage.slug === "contact"
-                  ? "bg-[#111110] text-white"
-                  : "text-[#4a4943] hover:bg-white/70 hover:text-[#111110]"
-              )}
-            >
-              Contact
-            </Link>
-          </nav>
+            Quick Start
+          </Link>
+          <Link
+            href="/docs/workspace"
+            className={cn(
+              "rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
+              currentPage.slug === "workspace"
+                ? "bg-[#111110] text-white"
+                : "text-[#4a4943] hover:bg-white/70 hover:text-[#111110]"
+            )}
+          >
+            Workspace
+          </Link>
+          <Link
+            href="/docs/privacy-policy"
+            className={cn(
+              "rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
+              currentPage.slug === "privacy-policy"
+                ? "bg-[#111110] text-white"
+                : "text-[#4a4943] hover:bg-white/70 hover:text-[#111110]"
+            )}
+          >
+            Privacy
+          </Link>
+          <Link
+            href="/docs/contact"
+            className={cn(
+              "rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
+              currentPage.slug === "contact"
+                ? "bg-[#111110] text-white"
+                : "text-[#4a4943] hover:bg-white/70 hover:text-[#111110]"
+            )}
+          >
+            Contact
+          </Link>
+        </nav>
 
+        {/* Right: Auth actions */}
+        <div className="flex items-center gap-2 sm:gap-3 md:justify-self-end">
           <Link
             href="/login"
             className="hidden rounded-full px-3.5 py-1.5 text-[13px] font-medium text-[#111110]/85 transition-colors hover:bg-white/50 hover:text-[#111110] sm:inline-flex"
