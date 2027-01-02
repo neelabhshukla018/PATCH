@@ -76,15 +76,16 @@ export function HowItWorks() {
           initial="hidden"
           whileInView="visible"
           viewport={viewportOnce}
-          className="mt-14 grid gap-6 md:grid-cols-3"
+          className="mt-14 grid gap-6 md:mt-20 md:grid-cols-3 md:items-stretch"
         >
-          {STEPS.map((step) => {
+          {STEPS.map((step, index) => {
             const Icon = step.icon;
+            const isCenter = index === 1;
             return (
               <motion.article
                 key={step.number}
                 variants={fadeUpVariant}
-                className="h-full"
+                className={isCenter ? "relative z-10 h-full" : "h-full"}
               >
                 <BorderGlow
                   edgeSensitivity={30}
@@ -97,38 +98,39 @@ export function HowItWorks() {
                   coneSpread={28}
                   tilt3D
                   maxTilt={5}
-                  className="group h-full"
-                  contentClassName="flex flex-col p-7"
+                  className={
+                    isCenter
+                      ? "border-glow-card-elevated group h-full"
+                      : "group h-full"
+                  }
+                  contentClassName="flex flex-col items-center p-7 text-center"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[12px] font-medium tracking-[0.14em] text-[#8b8980]">
-                      {step.number}
-                    </span>
-                    <div
-                      className="flex h-10 w-10 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105"
-                      style={{ backgroundColor: step.accentBg, color: step.accentInk }}
-                    >
-                      <Icon className="h-[18px] w-[18px]" />
-                    </div>
+                  <div
+                    className="flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105"
+                    style={{ backgroundColor: step.accentBg, color: step.accentInk }}
+                  >
+                    <Icon className="h-[19px] w-[19px]" />
                   </div>
 
-                  <h3 className="mt-7 font-serif text-[32px] font-normal leading-tight tracking-[-0.015em] text-[#111110]">
+                  <h3 className="mt-5 font-serif text-[38px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[42px]">
                     {step.title}
                   </h3>
-                  <p className="mt-2.5 text-[14.5px] leading-[1.68] text-[#5c5b55]">
+                  <p className="mt-3 text-[14.5px] leading-[1.68] text-[#5c5b55]">
                     {step.description}
                   </p>
 
-                  <div className="mt-6 space-y-2.5 border-t border-[#efede6] pt-5 font-mono text-[11.5px] text-[#5c5b55]">
-                    {step.preview.map((line) => (
-                      <div key={line} className="flex items-center gap-2.5">
-                        <span
-                          className="h-1.5 w-1.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: step.accentBg }}
-                        />
-                        <span className="truncate">{line}</span>
-                      </div>
-                    ))}
+                  <div className="mt-6 w-full border-t border-[#efede6] pt-5 font-mono text-[11.5px] text-[#5c5b55]">
+                    <div className="mx-auto w-fit max-w-full space-y-2.5 text-left">
+                      {step.preview.map((line) => (
+                        <div key={line} className="flex items-center gap-2.5">
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: step.accentBg }}
+                          />
+                          <span className="truncate">{line}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </BorderGlow>
               </motion.article>

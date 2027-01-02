@@ -37,6 +37,16 @@ export function BorderGlow({
   borderRadius = 26,
   colors,
   style,
+  /* eslint-disable @typescript-eslint/no-unused-vars */
+  glowColor: _glowColor,
+  glowRadius: _glowRadius,
+  glowIntensity: _glowIntensity,
+  tilt3D: _tilt3D,
+  edgeSensitivity: _edgeSensitivity,
+  coneSpread: _coneSpread,
+  animated: _animated,
+  maxTilt: _maxTilt,
+  /* eslint-enable @typescript-eslint/no-unused-vars */
   ...props
 }: BorderGlowProps) {
   const accent = colors?.[0] ?? DEFAULT_COLOR;
