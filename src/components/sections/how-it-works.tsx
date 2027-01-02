@@ -1,9 +1,10 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { motion } from "framer-motion";
 import { Compass, Code2, ShieldCheck } from "lucide-react";
 import { SectionHeader } from "@/components/ui/section-header";
-import { BorderGlow } from "@/components/ui/border-glow";
+import { DecayCard } from "@/components/ui/decay-card";
 import { fadeUpVariant, staggerContainer, viewportOnce } from "@/lib/motion";
 
 const STEPS = [
@@ -87,26 +88,17 @@ export function HowItWorks() {
                 variants={fadeUpVariant}
                 className={isCenter ? "relative z-10 h-full" : "h-full"}
               >
-                <BorderGlow
-                  edgeSensitivity={30}
-                  glowColor={step.glowColor}
-                  colors={step.glowColors}
-                  backgroundColor="#ffffff"
+                <DecayCard
+                  imageSrc="/images/crushed-paper.jpg"
+                  accentColor={step.glowColors[0]}
                   borderRadius={26}
-                  glowRadius={40}
-                  glowIntensity={1.0}
-                  coneSpread={28}
-                  tilt3D
-                  maxTilt={5}
-                  className={
-                    isCenter
-                      ? "border-glow-card-elevated group h-full"
-                      : "group h-full"
-                  }
+                  elevated={isCenter}
+                  displacementScale={58}
+                  className="group h-full"
                   contentClassName="flex flex-col items-center p-7 text-center"
                 >
                   <div
-                    className="flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105"
+                    className="flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm transition-transform duration-300 group-hover:scale-105"
                     style={{ backgroundColor: step.accentBg, color: step.accentInk }}
                   >
                     <Icon className="h-[19px] w-[19px]" />
@@ -115,24 +107,43 @@ export function HowItWorks() {
                   <h3 className="mt-5 font-serif text-[38px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[42px]">
                     {step.title}
                   </h3>
-                  <p className="mt-3 text-[14.5px] leading-[1.68] text-[#5c5b55]">
+                  <p className="mt-3 text-[14.5px] leading-[1.68] text-[#46443d]">
                     {step.description}
                   </p>
 
-                  <div className="mt-6 w-full border-t border-[#efede6] pt-5 font-mono text-[11.5px] text-[#5c5b55]">
+                  <div className="mt-6 w-full border-t border-[#d6ccb8]/85 pt-5 font-mono text-[11.5px] text-[#46443d]">
                     <div className="mx-auto w-fit max-w-full space-y-2.5 text-left">
-                      {step.preview.map((line) => (
-                        <div key={line} className="flex items-center gap-2.5">
-                          <span
-                            className="h-1.5 w-1.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: step.accentBg }}
-                          />
-                          <span className="truncate">{line}</span>
-                        </div>
-                      ))}
+                      {step.preview.map((line, lineIndex) => {
+                        const isHoverTarget = lineIndex === index;
+                        return (
+                          <div key={line} className="flex items-center gap-2.5">
+                            <span
+                              className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: step.accentInk }}
+                            />
+                            <span
+                              className={
+                                isHoverTarget
+                                  ? "truncate rounded-[5px] px-1.5 py-0.5 font-medium transition-all duration-300 ease-out [background-image:linear-gradient(var(--hl-bg),var(--hl-bg))] [background-size:0%_100%] [background-repeat:no-repeat] group-hover:[background-size:100%_100%] group-hover:text-[var(--hl-ink)]"
+                                  : "truncate px-1.5 py-0.5"
+                              }
+                              style={
+                                isHoverTarget
+                                  ? ({
+                                      "--hl-bg": step.accentBg,
+                                      "--hl-ink": step.accentInk,
+                                    } as CSSProperties)
+                                  : undefined
+                              }
+                            >
+                              {line}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                </BorderGlow>
+                </DecayCard>
               </motion.article>
             );
           })}
