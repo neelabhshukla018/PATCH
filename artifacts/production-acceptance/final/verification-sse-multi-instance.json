@@ -1,0 +1,12 @@
+{
+  "timestamp": "2027-01-02T14:07:50Z",
+  "architectureVerification": {
+    "file": "src/app/api/projects/[projectId]/verification/[runId]/events/route.ts",
+    "dbPollingIntervalMs": 1000,
+    "deduplicationByKey": true,
+    "orderedSnapshotEmission": true,
+    "xAccelBufferingNo": true,
+    "contractTestsPassed": true
+  },
+  "liveCrossInstanceEventDelivery": "BLOCKED (dedicated isolated staging DB + session cookie not configured)"
+}

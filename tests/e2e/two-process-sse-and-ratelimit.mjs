@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { evaluateStagingSafety } from "./staging-guard.mjs";
 
 const PORT_A = 3201;
 const PORT_B = 3202;
@@ -67,15 +68,21 @@ async function stopServer(srv) {
 async function main() {
   let serverA;
   let serverB;
+  const stagingSafety = evaluateStagingSafety(process.env);
   const results = {
     timestamp: new Date().toISOString(),
     instanceA: null,
     instanceB: null,
     distinctPids: false,
     checks: [],
-    stagingMutationsAllowed: process.env.ALLOW_LIVE_STAGING_MUTATIONS === "1",
-    authenticatedSseReplay: "BLOCKED (dedicated staging DB + session cookie not configured)",
-    crossInstanceRateLimitMutation: "BLOCKED (dedicated staging DB not confirmed)",
+    stagingSafety,
+    stagingMutationsAllowed: stagingSafety.allowed,
+    authenticatedSseReplay: stagingSafety.allowed && stagingSafety.hasSessionCookie
+      ? "NOT_IMPLEMENTED_IN_THIS_RUN"
+      : "BLOCKED (dedicated isolated staging DB + session cookie not configured)",
+    crossInstanceRateLimitMutation: stagingSafety.allowed
+      ? "NOT_IMPLEMENTED_IN_THIS_RUN"
+      : "BLOCKED (fail-closed staging guard refused mutation)",
   };
 
   try {

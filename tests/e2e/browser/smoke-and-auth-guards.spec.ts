@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { evaluateStagingSafety } from "../staging-guard.mjs";
 
 const SCREENSHOT_DIR = path.join(
   process.cwd(),
@@ -137,9 +138,10 @@ test("Scenario 1 (Unauthenticated half) — Login UI, validation, auth intent, a
 test("Distributed rate limiting enforces HTTP 429 on /api/auth/email/start across requests", async ({
   request,
 }) => {
+  const stagingSafety = evaluateStagingSafety(process.env);
   test.skip(
-    process.env.ALLOW_LIVE_STAGING_MUTATIONS !== "1",
-    "BLOCKED: Dedicated staging DB not confirmed (ALLOW_LIVE_STAGING_MUTATIONS !== '1'); refusing to write rate_limits rows to the active database."
+    !stagingSafety.allowed,
+    `BLOCKED (fail-closed staging guard): ${stagingSafety.reasons.join(" ")}`
   );
 
   // Send syntactically valid non-existent email in login mode (404, no email sent).

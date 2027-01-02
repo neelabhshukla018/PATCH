@@ -1,0 +1,81 @@
+{
+  "timestamp": "2027-01-02T19:45:00+05:30",
+  "phase": "phase-0-closure-environment-audit",
+  "repository": "C:\\Projects\\PATCH",
+  "os": "windows",
+  "nodeVersion": "v24.12.0",
+  "processEnv": {
+    "STAGING_DATABASE_URL": "ABSENT",
+    "STAGING_DIRECT_URL": "ABSENT",
+    "NEON_API_KEY": "ABSENT",
+    "PLAYWRIGHT_STAGING_SESSION_COOKIE": "ABSENT",
+    "BETTER_AUTH_URL": "ABSENT",
+    "PLAYWRIGHT_BASE_URL": "ABSENT",
+    "ALLOW_LIVE_STAGING_MUTATIONS": "ABSENT",
+    "DATABASE_URL": "ABSENT",
+    "DIRECT_URL": "ABSENT"
+  },
+  "dotEnvPresence": {
+    "files": [".env", ".env.example"],
+    "keysPresent": [
+      "BETTER_AUTH_SECRET",
+      "BETTER_AUTH_URL",
+      "DATABASE_URL",
+      "DIRECT_URL",
+      "EMAIL_FROM",
+      "GEMINI_API_KEY",
+      "GEMINI_MODEL",
+      "GITHUB_APP_ID",
+      "GITHUB_APP_PRIVATE_KEY",
+      "GITHUB_APP_SLUG",
+      "GITHUB_CLIENT_ID",
+      "GITHUB_CLIENT_SECRET",
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET",
+      "PATCH_AI_PROVIDER",
+      "RESEND_API_KEY"
+    ],
+    "nonSecretMetadata": {
+      "databaseHost": "ep-dawn-lab-bkyk6ela-pooler.c-2.ap-southeast-2.aws.neon.tech",
+      "directHost": "ep-dawn-lab-bkyk6ela.c-2.ap-southeast-2.aws.neon.tech",
+      "databaseName": "neondb",
+      "sslMode": "require",
+      "betterAuthUrlOrigin": "http://localhost:3000"
+    }
+  },
+  "availableTools": {
+    "neonctl": false,
+    "neon": false,
+    "node": true,
+    "npm": true,
+    "npx": true,
+    "playwrightChromium": true
+  },
+  "existingInfrastructure": [
+    "playwright.config.ts",
+    "tests/e2e/browser/smoke-and-auth-guards.spec.ts",
+    "tests/e2e/browser/authenticated-scenarios.spec.ts",
+    "tests/e2e/staging-guard.mjs",
+    "tests/e2e/staging-guard.test.mjs",
+    "tests/e2e/two-process-sse-and-ratelimit.mjs",
+    "tests/e2e/distributed-rate-limit.test.mjs",
+    "tests/e2e/multi-instance-events.test.mjs",
+    "tests/e2e/neon-readonly-audit.mjs",
+    "tests/e2e/product-acceptance.test.mjs",
+    ".github/workflows/ci.yml"
+  ],
+  "missingCredentials": [
+    "NEON_API_KEY (or neonctl/neon CLI authenticated session)",
+    "STAGING_DATABASE_URL (pooled URL for isolated staging branch)",
+    "STAGING_DIRECT_URL (direct URL for isolated staging branch)",
+    "PLAYWRIGHT_STAGING_SESSION_COOKIE (authenticated disposable staging session)",
+    "ALLOW_LIVE_STAGING_MUTATIONS=1 (explicit opt-in after staging confirmation)"
+  ],
+  "outstandingBlockers": [
+    "No dedicated Neon staging branch exists or can be provisioned without NEON_API_KEY/neonctl.",
+    "No disposable staging account session cookie is available.",
+    "Live mutating DB integration tests, authenticated Playwright scenarios 1-10, cross-instance SSE replay, and cross-instance HTTP 429 mutation tests cannot run safely against the active database."
+  ],
+  "activeDatabaseMutated": false,
+  "secretsPrinted": false
+}

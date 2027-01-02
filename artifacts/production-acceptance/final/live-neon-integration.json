@@ -1,0 +1,21 @@
+{
+  "timestamp": "2027-01-02T14:06:00Z",
+  "status": "PARTIAL_READ_ONLY_ONLY",
+  "liveMutationsExecuted": false,
+  "reason": "Dedicated isolated Neon staging branch (STAGING_DATABASE_URL + ALLOW_LIVE_STAGING_MUTATIONS=1) is not provisioned. Active database was strictly protected from mutations.",
+  "readOnlyChecks": {
+    "connectivity": "PASS",
+    "pooling": "PASS (pooled Neon endpoint)",
+    "sslModeParam": "require (warning: migrate to sslmode=verify-full)",
+    "migrationsApplied": "17/17",
+    "requiredTablesPresent": "36/36 (38 total public tables)",
+    "enums": 40,
+    "indexes": 161,
+    "foreignKeys": 86,
+    "prismaValidate": "PASS"
+  },
+  "blockedChecks": [
+    "Live writes/reads for Projects, Conversations, Agent tasks, Task plans, Approvals, Executions, File ops, Change Sets, Reviews, Verification runs, Recovery runs, Engineering reports, Rate-limit records",
+    "Concurrency, idempotency, transaction rollback, and restart persistence tests against staging Neon"
+  ]
+}

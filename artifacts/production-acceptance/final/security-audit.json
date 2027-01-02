@@ -1,0 +1,18 @@
+{
+  "timestamp": "2027-01-02T14:07:50Z",
+  "status": "PASS_WITH_STAGING_GAPS",
+  "verified": [
+    "All project, GitHub, and onboarding API routes enforce explicit authentication guards (product-acceptance.test.mjs).",
+    "Live unauthenticated Chromium verified /workspace redirects to /login and 9 protected API/SSE routes return 401.",
+    "Both independent OS processes returned 401 on /api/projects, execution SSE, verification SSE, and agent/chat.",
+    "Better Auth trustedOrigins remains strict ([env.betterAuthUrl]); zero wildcards or CSRF weakening added.",
+    "Origin alignment verified: setting BETTER_AUTH_URL=http://127.0.0.1:3199 eliminated the Invalid origin error.",
+    "Command policy blocks shells, privilege escalation, and network executables; path validator blocks '..' traversal and control characters.",
+    "Client-side planApproved boolean is absent from verification schemas, routes, and UI.",
+    "Health endpoint and rate limiter emit Cache-Control: no-store and expose zero secrets or database URLs.",
+    "Fail-closed staging guard (tests/e2e/staging-guard.mjs) blocks live mutation tests against non-staging databases."
+  ],
+  "blocked": [
+    "Live cross-user/cross-project authenticated authorization tests (requires two disposable staging accounts)"
+  ]
+}

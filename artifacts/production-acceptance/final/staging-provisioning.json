@@ -1,0 +1,39 @@
+{
+  "timestamp": "2027-01-02T14:05:30Z",
+  "provisioningStatus": "BLOCKED",
+  "reason": "NEON_API_KEY, STAGING_DATABASE_URL, STAGING_DIRECT_URL, neonctl, and neon CLI are not available in this environment.",
+  "safetyGuard": {
+    "file": "tests/e2e/staging-guard.mjs",
+    "typeDeclarations": "tests/e2e/staging-guard.d.mts",
+    "tests": "tests/e2e/staging-guard.test.mjs",
+    "behavior": "FAIL_CLOSED",
+    "checks": [
+      "Requires ALLOW_LIVE_STAGING_MUTATIONS=1",
+      "Requires STAGING_DATABASE_URL distinct from DATABASE_URL (host + database)",
+      "Requires staging environment identification (db/host name or PATCH_ENV=staging / PATCH_STAGING_CONFIRMED=1)",
+      "Requires BETTER_AUTH_URL origin to match PLAYWRIGHT_BASE_URL origin when set",
+      "Refuses execution without printing secrets or full URLs"
+    ],
+    "unitTestsPassed": 5,
+    "unitTestsFailed": 0
+  },
+  "activeDatabaseMutated": false,
+  "readOnlyBaselineAudit": {
+    "endpointHost": "ep-dawn-lab-bkyk6ela-pooler.c-2.ap-southeast-2.aws.neon.tech",
+    "pooled": true,
+    "sslModeParam": "require",
+    "sslModeDeprecationWarning": "pg-connection-string warns sslmode=require will adopt weaker libpq semantics in v3.0.0/pg v9.0.0; migrate to sslmode=verify-full",
+    "database": "neondb",
+    "pgVersion": "PostgreSQL 18.7 (70668ff2) on aarch64-unknown-linux-gnu",
+    "sslActiveOnPoolerBackend": false,
+    "connectMs": 1788,
+    "pingMs": 221,
+    "tableCount": 38,
+    "requiredTableCount": 36,
+    "missingTables": [],
+    "enumCount": 40,
+    "indexCount": 161,
+    "foreignKeyCount": 86,
+    "migrations": { "total": 17, "applied": 17 }
+  }
+}

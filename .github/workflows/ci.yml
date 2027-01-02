@@ -55,7 +55,7 @@ jobs:
         run: node --test tests/*.test.mjs
 
       - name: Run E2E contract & rate-limit tests
-        run: node --test tests/e2e/multi-instance-events.test.mjs tests/e2e/product-acceptance.test.mjs tests/e2e/distributed-rate-limit.test.mjs
+        run: node --test tests/e2e/staging-guard.test.mjs tests/e2e/multi-instance-events.test.mjs tests/e2e/product-acceptance.test.mjs tests/e2e/distributed-rate-limit.test.mjs
 
       - name: Production build
         run: npm run build

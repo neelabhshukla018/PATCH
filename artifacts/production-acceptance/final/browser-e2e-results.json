@@ -1,0 +1,36 @@
+{
+  "timestamp": "2027-01-02T19:50:00+05:30",
+  "verdict": "PARTIALLY VERIFIED",
+  "command": "npx playwright test",
+  "exitCode": 0,
+  "baseUrl": "http://127.0.0.1:3199",
+  "betterAuthOriginMatched": true,
+  "invalidOriginErrors": 0,
+  "counts": {
+    "total": 14,
+    "passed": 3,
+    "skippedBlocked": 11,
+    "failed": 0
+  },
+  "passedTests": [
+    "Health probes respond accurately without exposing secrets",
+    "Landing page loads cleanly in real Chromium",
+    "Scenario 1 (Unauthenticated half) — Login UI, validation, auth intent, and route guards"
+  ],
+  "blockedTests": [
+    "Scenario 1 (Authenticated half) — Session persistence and logout",
+    "Scenario 2 — Project creation and persistence",
+    "Scenario 3 — Conversations isolation and persistence",
+    "Scenario 4 — Agent execution lifecycle and refresh recovery",
+    "Scenario 5 — Permission approval and rejection flow",
+    "Scenario 6 — File operations, history, and Change Set diff",
+    "Scenario 7 — Review comment, reply, and resolve persistence",
+    "Scenario 8 — Verification run execution and final report",
+    "Scenario 9 — Safe recovery plan, approval, and execution",
+    "Scenario 10 — Engineering Review generation and Markdown/JSON exports",
+    "Distributed rate limiting enforces HTTP 429 on /api/auth/email/start across requests"
+  ],
+  "placeholdersReplaced": true,
+  "specFile": "tests/e2e/browser/authenticated-scenarios.spec.ts",
+  "blockedReason": "No dedicated Neon staging branch (STAGING_DATABASE_URL), ALLOW_LIVE_STAGING_MUTATIONS=1, or PLAYWRIGHT_STAGING_SESSION_COOKIE configured."
+}

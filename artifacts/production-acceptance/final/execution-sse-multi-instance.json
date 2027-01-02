@@ -1,0 +1,33 @@
+{
+  "timestamp": "2027-01-02T14:07:50Z",
+  "twoProcessHarness": {
+    "command": "node tests/e2e/two-process-sse-and-ratelimit.mjs",
+    "exitCode": 0,
+    "instanceA": { "url": "http://127.0.0.1:3201", "pid": 23480 },
+    "instanceB": { "url": "http://127.0.0.1:3202", "pid": 14204 },
+    "instanceBRestartedPid": 26292,
+    "distinctPids": true,
+    "healthA": { "liveStatus": 200, "readyStatus": 200, "database": "ok", "latencyMs": 1638 },
+    "healthB": {
+      "liveStatus": 200,
+      "readyStatus": 503,
+      "database": "unavailable",
+      "latencyMs": 3005,
+      "note": "Cold-start Neon query exceeded DB_PROBE_TIMEOUT_MS (3000ms); failed closed cleanly with 503. Post-restart probe returned 200/ok."
+    },
+    "authGuardsA": "PASS (all 401, /workspace 307 -> /login)",
+    "authGuardsB": "PASS (all 401, /workspace 307 -> /login)",
+    "restartB": { "oldPid": 14204, "newPid": 26292, "readyStatus": 200, "database": "ok" }
+  },
+  "architectureVerification": {
+    "file": "src/app/api/projects/[projectId]/agent/executions/[executionId]/events/route.ts",
+    "eventPersistenceFile": "src/lib/agent/engine/execution-events.ts",
+    "atomicSeqIncrementInTransaction": true,
+    "subscribeBeforeReplay": true,
+    "dbPollingIntervalMs": 1000,
+    "deduplicationBySeq": true,
+    "xAccelBufferingNo": true,
+    "contractTestsPassed": true
+  },
+  "liveCrossInstanceEventDelivery": "BLOCKED (dedicated isolated staging DB + session cookie not configured)"
+}

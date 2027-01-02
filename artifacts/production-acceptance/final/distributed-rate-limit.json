@@ -1,0 +1,20 @@
+{
+  "timestamp": "2027-01-02T14:05:30Z",
+  "implementation": {
+    "file": "src/lib/rate-limit.ts",
+    "table": "rate_limits",
+    "atomicOperation": "INSERT ... ON CONFLICT (key) DO UPDATE ... RETURNING count, last_request",
+    "overflowProtection": "LEAST(count + 1, max + 1)",
+    "failClosedOnDbError": true,
+    "unavailableHttpStatus": 503,
+    "rateLimitedHttpStatus": 429,
+    "headers": ["Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Cache-Control: no-store"],
+    "routes": [
+      "Better Auth (storage: database)",
+      "POST /api/projects/[projectId]/agent/chat (20/60s per user)",
+      "POST /api/auth/email/start (10/60s per client IP)"
+    ],
+    "contractTestsPassed": 4
+  },
+  "liveCrossInstanceHttp429Test": "BLOCKED (fail-closed staging guard refused mutation without isolated STAGING_DATABASE_URL + ALLOW_LIVE_STAGING_MUTATIONS=1)"
+}

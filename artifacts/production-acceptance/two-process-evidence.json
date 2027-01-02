@@ -1,12 +1,12 @@
 {
-  "timestamp": "2027-01-02T13:51:53.737Z",
+  "timestamp": "2027-01-02T14:18:30.130Z",
   "instanceA": {
     "url": "http://127.0.0.1:3201",
-    "pid": 30056
+    "pid": 13252
   },
   "instanceB": {
     "url": "http://127.0.0.1:3202",
-    "pid": 2104
+    "pid": 14940
   },
   "distinctPids": true,
   "checks": [
@@ -16,7 +16,7 @@
       "liveOk": true,
       "readyStatus": 200,
       "database": "ok",
-      "databaseLatencyMs": 1736
+      "databaseLatencyMs": 2862
     },
     {
       "name": "health-B",
@@ -24,7 +24,7 @@
       "liveOk": true,
       "readyStatus": 200,
       "database": "ok",
-      "databaseLatencyMs": 1572
+      "databaseLatencyMs": 1953
     },
     {
       "name": "auth-guards-A",
@@ -46,13 +46,29 @@
     },
     {
       "name": "restart-instance-B",
-      "oldPid": 2104,
-      "newPid": 14936,
+      "oldPid": 14940,
+      "newPid": 31788,
       "readyStatus": 200,
       "database": "ok"
     }
   ],
+  "stagingSafety": {
+    "allowed": false,
+    "mutationsEnabled": false,
+    "hasStagingDatabaseUrl": false,
+    "stagingDatabaseDistinctFromPrimary": false,
+    "stagingDatabaseIdentified": false,
+    "hasSessionCookie": false,
+    "namespace": null,
+    "baseOrigin": "http://127.0.0.1:3199",
+    "authOrigin": null,
+    "originsMatch": false,
+    "reasons": [
+      "ALLOW_LIVE_STAGING_MUTATIONS must be explicitly set to '1'.",
+      "STAGING_DATABASE_URL is missing."
+    ]
+  },
   "stagingMutationsAllowed": false,
-  "authenticatedSseReplay": "BLOCKED (dedicated staging DB + session cookie not configured)",
-  "crossInstanceRateLimitMutation": "BLOCKED (dedicated staging DB not confirmed)"
+  "authenticatedSseReplay": "BLOCKED (dedicated isolated staging DB + session cookie not configured)",
+  "crossInstanceRateLimitMutation": "BLOCKED (fail-closed staging guard refused mutation)"
 }
