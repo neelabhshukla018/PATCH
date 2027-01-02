@@ -1,18 +1,32 @@
+import fs from "node:fs";
+import path from "node:path";
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { evaluateStagingSafety } from "../staging-guard.mjs";
 
+const AUTH_STORAGE_STATE_PATH = path.resolve(process.cwd(), "playwright/.auth/staging.json");
+const HAS_STORAGE_STATE = fs.existsSync(AUTH_STORAGE_STATE_PATH);
+const RUN_SIGNOUT_LAST = process.env.PLAYWRIGHT_RUN_SIGNOUT_LAST === "1";
+
 const stagingSafety = evaluateStagingSafety(process.env);
-const STAGING_READY = stagingSafety.allowed && stagingSafety.hasSessionCookie;
+const HAS_AUTH_SOURCE = HAS_STORAGE_STATE || stagingSafety.hasSessionCookie;
+const STAGING_READY = stagingSafety.allowed && HAS_AUTH_SOURCE;
 
 const BLOCKED_REASON = [
   "BLOCKED: Dedicated isolated staging environment not ready (fail-closed guard).",
   ...stagingSafety.reasons,
-  ...(!stagingSafety.hasSessionCookie ? ["PLAYWRIGHT_STAGING_SESSION_COOKIE is missing."] : []),
+  ...(!HAS_AUTH_SOURCE
+    ? ["Neither playwright/.auth/staging.json nor PLAYWRIGHT_STAGING_SESSION_COOKIE is available."]
+    : []),
 ].join(" ");
 
 const TEST_RUN_TAG = `patch-e2e-${Date.now()}`;
 
-async function injectStagingSession(context: BrowserContext) {
+async function injectStagingSessionIfCookieMode(context: BrowserContext) {
+  // Prefer captured Playwright storageState (loaded via playwright.config.ts).
+  // Fall back to cookie header injection only when explicitly provided and no storageState file exists.
+  if (HAS_STORAGE_STATE || !stagingSafety.hasSessionCookie) {
+    return;
+  }
   const cookieHeader = process.env.PLAYWRIGHT_STAGING_SESSION_COOKIE!;
   const baseUrl = new URL(process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3199");
   const [name, ...rest] = cookieHeader.split("=");
@@ -64,14 +78,21 @@ async function deleteDisposableProject(page: Page, projectId: string) {
 test.describe.serial("Authenticated Product Acceptance Scenarios 1–10 (Staging)", () => {
   test.beforeEach(async ({ context }) => {
     test.skip(!STAGING_READY, BLOCKED_REASON);
-    await injectStagingSession(context);
+    await injectStagingSessionIfCookieMode(context);
   });
 
-  test("Scenario 1 — Authenticated session persistence and logout", async ({ page }) => {
+  test("Scenario 1 — Authenticated session persistence and API access", async ({ page }) => {
     const diag = attachBrowserDiagnostics(page);
 
     await page.goto("/workspace", { waitUntil: "networkidle" });
     expect(page.url()).toContain("/workspace");
+
+    // Verify Better Auth session endpoint reports authenticated session
+    const sessionRes = await page.request.get("/api/auth/get-session");
+    expect(sessionRes.status()).toBe(200);
+    const sessionJson = await sessionRes.json();
+    expect(sessionJson?.user?.id).toBeTruthy();
+    expect(sessionJson?.session?.id).toBeTruthy();
 
     // Verify authenticated API access
     const meProjects = await page.request.get("/api/projects");
@@ -80,13 +101,6 @@ test.describe.serial("Authenticated Product Acceptance Scenarios 1–10 (Staging
     // Refresh keeps session active
     await page.reload({ waitUntil: "networkidle" });
     expect(page.url()).toContain("/workspace");
-
-    // Sign out via Better Auth endpoint and verify protected route rejection
-    const signOut = await page.request.post("/api/auth/sign-out");
-    expect([200, 204]).toContain(signOut.status());
-
-    await page.goto("/workspace", { waitUntil: "networkidle" });
-    expect(page.url()).toContain("/login");
 
     expect(diag.pageErrors).toEqual([]);
     expect(diag.serverErrors).toEqual([]);
@@ -154,6 +168,7 @@ test.describe.serial("Authenticated Product Acceptance Scenarios 1–10 (Staging
   });
 
   test("Scenario 4 — Agent execution lifecycle and refresh recovery", async ({ page }) => {
+    test.setTimeout(90_000);
     const { projectId } = await createDisposableProject(page, "exec");
     try {
       await page.goto(`/workspace/${projectId}`, { waitUntil: "networkidle" });
@@ -161,9 +176,10 @@ test.describe.serial("Authenticated Product Acceptance Scenarios 1–10 (Staging
       const listBefore = await page.request.get(`/api/projects/${projectId}/agent/executions`);
       expect(listBefore.status()).toBe(200);
 
-      // Create a safe read-only / planning request via chat endpoint
+      // Create a safe read-only / planning request via chat endpoint (LLM call can exceed default 10s actionTimeout)
       const chatRes = await page.request.post(`/api/projects/${projectId}/agent/chat`, {
         data: { message: "Summarize the project structure without modifying files." },
+        timeout: 45_000,
       });
       expect(chatRes.status()).toBeLessThan(500);
 
@@ -180,7 +196,17 @@ test.describe.serial("Authenticated Product Acceptance Scenarios 1–10 (Staging
     try {
       await page.goto(`/workspace/${projectId}`, { waitUntil: "networkidle" });
 
-      const decisionsRes = await page.request.get(`/api/projects/${projectId}/agent/decisions`);
+      const convRes = await page.request.post(`/api/projects/${projectId}/agent/conversations`, {
+        data: { title: "Approval Check Conversation" },
+      });
+      expect([200, 201]).toContain(convRes.status());
+      const convJson = await convRes.json();
+      const conversationId = convJson.conversation?.id ?? convJson.id;
+      expect(conversationId).toBeTruthy();
+
+      const decisionsRes = await page.request.get(
+        `/api/projects/${projectId}/agent/decisions?conversationId=${encodeURIComponent(conversationId)}`
+      );
       expect(decisionsRes.status()).toBe(200);
 
       // Forged approval on non-existent execution must be rejected server-side
@@ -210,14 +236,16 @@ test.describe.serial("Authenticated Product Acceptance Scenarios 1–10 (Staging
         data: {
           path: "src/e2e-check.txt",
           content: "initial staging content\n",
+          confirmMutation: true,
         },
       });
       expect([200, 201]).toContain(createFile.status());
 
-      const editFile = await page.request.post(`/api/projects/${projectId}/files/edit`, {
+      const editFile = await page.request.patch(`/api/projects/${projectId}/files/edit`, {
         data: {
           path: "src/e2e-check.txt",
           content: "updated staging content\n",
+          confirmMutation: true,
         },
       });
       expect([200, 201]).toContain(editFile.status());
@@ -343,5 +371,27 @@ test.describe.serial("Authenticated Product Acceptance Scenarios 1–10 (Staging
     } finally {
       await deleteDisposableProject(page, projectId);
     }
+  });
+
+  test("Scenario 1 (Final Isolated) — Sign-out invalidates session and rejects protected route", async ({
+    page,
+  }) => {
+    test.skip(
+      !RUN_SIGNOUT_LAST,
+      "Skipped by default to avoid revoking the shared playwright/.auth/staging.json session. Set PLAYWRIGHT_RUN_SIGNOUT_LAST=1 to execute as the final step."
+    );
+    const diag = attachBrowserDiagnostics(page);
+
+    await page.goto("/workspace", { waitUntil: "networkidle" });
+    expect(page.url()).toContain("/workspace");
+
+    const signOut = await page.request.post("/api/auth/sign-out");
+    expect([200, 204]).toContain(signOut.status());
+
+    await page.goto("/workspace", { waitUntil: "networkidle" });
+    expect(page.url()).toContain("/login");
+
+    expect(diag.pageErrors).toEqual([]);
+    expect(diag.serverErrors).toEqual([]);
   });
 });

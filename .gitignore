@@ -1,7 +1,5 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
+# Dependencies
+/node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -10,33 +8,123 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local
+*.secret
+/secrets/
+/credentials/
+service-account*.json
+credentials*.json
 
-# next.js
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+# Next.js
 /.next/
 /out/
+/build/
+/dist/
 
-# production
-/build
+# Vercel
+.vercel/
 
-# misc
-.DS_Store
-*.pem
+# Testing and coverage
+/coverage/
+/.nyc_output/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.auth/
 
-# debug
+# Browser testing artifacts
+*.trace
+*.trace.zip
+*.har
+*.webm
+*.snap
+
+# Generated artifacts and reports
+/artifacts/
+/artifact/
+/reports/
+/test-reports/
+/evidence/
+/agent-output/
+/agent-artifacts/
+/generated/
+
+# Generated Markdown reports
+*-report.md
+*-report-*.md
+*-audit.md
+*-audit-*.md
+*-summary-report.md
+*-acceptance-report.md
+*-verification-report.md
+*-staging-report.md
+*-production-report.md
+
+# Generated evidence and result files
+*-evidence.json
+*-evidence.jsonl
+*-results.json
+*-results.xml
+*.coverage
+
+# Local databases and backups
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+*.backup
+
+# Logs
+*.log
+/logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
-!.env.example
+# Temporary files and caches
+*.tmp
+*.temp
+*.cache
+.tmp/
+.temp/
+.cache/
+tmp/
+temp/
 
-# vercel
-.vercel
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
 
-# typescript
+# IDE and editor files
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Miscellaneous
+*.old
+*.orig
+*.rej
+*.pid
+*.seed

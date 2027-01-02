@@ -91,13 +91,13 @@ test("Scenario 1 (Unauthenticated half) — Login UI, validation, auth intent, a
     fullPage: true,
   });
 
-  // Trigger invalid email validation client-side
+  // Trigger invalid email validation client-side using the email submit button
+  // (not the OAuth buttons which also match "Continue").
   await emailInput.fill("not-an-email");
-  const submitBtn = page.getByRole("button", { name: /continue|sign in|send/i }).first();
-  if (await submitBtn.isVisible()) {
-    await submitBtn.click();
-    await page.waitForTimeout(300);
-  }
+  const emailSubmitBtn = page.getByRole("button", { name: /continue with email/i });
+  await expect(emailSubmitBtn).toBeEnabled();
+  await emailSubmitBtn.click();
+  await expect(page.getByText(/please enter a valid email/i)).toBeVisible();
 
   // Protected route redirects unauthenticated browser to /login
   await page.goto("/workspace", { waitUntil: "networkidle" });
