@@ -314,8 +314,8 @@ export function CinematicFooter({
   marqueeItems = DEFAULT_MARQUEE,
   primaryLabel = "Get started free",
   onPrimaryAction,
-  secondaryLabel = "GitHub",
-  secondaryHref = "https://github.com",
+  secondaryLabel = "Contribute on GitHub",
+  secondaryHref = "https://github.com/neelabhshukla018/PATCH",
   links,
   copyright = "© 2026 Patch°. All rights reserved.",
 }: CinematicFooterProps) {
@@ -432,10 +432,10 @@ export function CinematicFooter({
           </div>
 
           {/* 2. Main Center Content */}
-          <div className="relative z-10 mx-auto mt-36 flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-6 sm:mt-40">
+          <div className="relative z-10 mx-auto mt-[118px] flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-6 pb-8 sm:mt-[136px] sm:pb-10">
             <h2
               ref={headingRef}
-              className="footer-text-glow mb-10 text-center font-serif text-[52px] font-normal leading-[0.98] tracking-[-0.03em] sm:mb-12 sm:text-[78px] md:text-[96px]"
+              className="footer-text-glow mb-9 text-center font-serif text-[52px] font-normal leading-[0.98] tracking-[-0.03em] sm:mb-11 sm:text-[78px] md:text-[96px]"
             >
               {heading}{" "}
               {headingItalic ? (
