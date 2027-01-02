@@ -234,6 +234,26 @@ export function ProjectWorkspaceShell({
   const [activityEvents, setActivityEvents] = useState<OperationActivityEvent[]>([]);
   const [historyRefreshToken, setHistoryRefreshToken] = useState(0);
   const [previewViewResetKey, setPreviewViewResetKey] = useState(0);
+  const [moreTabsOpen, setMoreTabsOpen] = useState(false);
+  const moreTabsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!moreTabsOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (moreTabsRef.current && !moreTabsRef.current.contains(e.target as Node)) {
+        setMoreTabsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreTabsOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [moreTabsOpen]);
 
   const pushActivity = (event: Omit<OperationActivityEvent, "id" | "timestamp">) => {
     setActivityEvents((prev) =>
@@ -3289,11 +3309,11 @@ export function ProjectWorkspaceShell({
           aria-label="Code viewer and overview"
           className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[14px] border border-white/75 bg-white/84 shadow-[0_8px_32px_-12px_rgba(17,17,16,0.16)] backdrop-blur-md lg:h-full lg:min-h-0"
         >
-          {/* Tabs bar */}
+          {/* Tabs bar — clean primary tabs + More dropdown (no horizontal scrollbar) */}
           <div
             role="tablist"
             aria-label="Workspace sections"
-            className="patch-scroll flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-[#f0eee8] bg-[#faf9f6]/60 px-2 py-1.5"
+            className="relative z-20 flex shrink-0 flex-wrap items-center gap-1 border-b border-[#f0eee8] bg-[#faf9f6]/60 px-2 py-1.5"
           >
             <button
               type="button"
@@ -3304,7 +3324,7 @@ export function ProjectWorkspaceShell({
                 setFileError(null);
                 setLocalReconnect(null);
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__overview__"
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__overview__"
                 ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
                 : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
                 }`}
@@ -3322,7 +3342,7 @@ export function ProjectWorkspaceShell({
                 setFileError(null);
                 setLocalReconnect(null);
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__intelligence__"
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__intelligence__"
                 ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
                 : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
                 }`}
@@ -3340,7 +3360,7 @@ export function ProjectWorkspaceShell({
                 setFileError(null);
                 setLocalReconnect(null);
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__history__"
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__history__"
                 ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
                 : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
                 }`}
@@ -3352,85 +3372,13 @@ export function ProjectWorkspaceShell({
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === "__changes__"}
-              onClick={() => {
-                setActiveTab("__changes__");
-                setFileError(null);
-                setLocalReconnect(null);
-              }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__changes__"
-                ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
-                : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
-                }`}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Changes
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "__verification__"}
-              onClick={() => {
-                setActiveTab("__verification__");
-                setFileError(null);
-                setLocalReconnect(null);
-              }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__verification__"
-                ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
-                : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
-                }`}
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Verification
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "__recovery__"}
-              onClick={() => {
-                setActiveTab("__recovery__");
-                setFileError(null);
-                setLocalReconnect(null);
-              }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__recovery__"
-                ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
-                : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
-                }`}
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Recovery
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "__review__"}
-              onClick={() => {
-                setActiveTab("__review__");
-                setFileError(null);
-                setLocalReconnect(null);
-              }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__review__"
-                ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
-                : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
-                }`}
-            >
-              <ClipboardCheck className="h-3.5 w-3.5" />
-              Review
-            </button>
-
-            <button
-              type="button"
-              role="tab"
               aria-selected={activeTab === "__terminal__"}
               onClick={() => {
                 setActiveTab("__terminal__");
                 setFileError(null);
                 setLocalReconnect(null);
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__terminal__"
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__terminal__"
                 ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
                 : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
                 }`}
@@ -3449,7 +3397,7 @@ export function ProjectWorkspaceShell({
                 setFileError(null);
                 setLocalReconnect(null);
               }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__preview__"
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${activeTab === "__preview__"
                 ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
                 : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
                 }`}
@@ -3457,6 +3405,81 @@ export function ProjectWorkspaceShell({
               <Globe className="h-3.5 w-3.5" />
               Preview
             </button>
+
+            {/* Dropdown for Changes, Verification, Recovery, Review */}
+            {(() => {
+              const moreItems = [
+                { id: "__changes__", label: "Changes", desc: "Change Sets & diffs", icon: Layers },
+                { id: "__verification__", label: "Verification", desc: "Test, lint & build checks", icon: ShieldCheck },
+                { id: "__recovery__", label: "Recovery", desc: "Safe snapshot restore", icon: RotateCcw },
+                { id: "__review__", label: "Review", desc: "Readiness reports", icon: ClipboardCheck },
+              ];
+              const activeMore = moreItems.find((item) => item.id === activeTab);
+              const ActiveIcon = activeMore?.icon ?? Layers;
+              return (
+                <div ref={moreTabsRef} className="relative shrink-0">
+                  <button
+                    type="button"
+                    aria-haspopup="menu"
+                    aria-expanded={moreTabsOpen}
+                    onClick={() => setMoreTabsOpen((v) => !v)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
+                      activeMore || moreTabsOpen
+                        ? "bg-white text-[#111110] shadow-[0_1px_4px_-1px_rgba(17,17,16,0.1)]"
+                        : "text-[#5c5b55] hover:bg-white/70 hover:text-[#111110]"
+                    }`}
+                  >
+                    <ActiveIcon className="h-3.5 w-3.5" />
+                    <span>{activeMore ? activeMore.label : "More"}</span>
+                    <ChevronDown
+                      className={`h-3 w-3 text-[#6d6b63] transition-transform duration-150 ${
+                        moreTabsOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {moreTabsOpen && (
+                    <div
+                      role="menu"
+                      aria-label="More workspace sections"
+                      className="absolute right-0 top-[calc(100%+6px)] z-40 w-56 rounded-xl border border-[#e3e1da] bg-white p-1.5 shadow-[0_14px_34px_-12px_rgba(17,17,16,0.2)]"
+                    >
+                      {moreItems.map(({ id, label, desc, icon: Icon }) => {
+                        const selected = activeTab === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setActiveTab(id);
+                              setMoreTabsOpen(false);
+                              setFileError(null);
+                              setLocalReconnect(null);
+                            }}
+                            className={`flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                              selected
+                                ? "bg-[#f5f4ef] text-[#111110]"
+                                : "text-[#3b3a36] hover:bg-[#faf9f6]"
+                            }`}
+                          >
+                            <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4a4942]" />
+                            <div className="min-w-0">
+                              <div className="text-[12.5px] font-medium text-[#111110]">
+                                {label}
+                              </div>
+                              <div className="text-[11px] text-[#6d6b63]">
+                                {desc}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {openTabs.map((tabPath) => {
               const name = tabPath.split("/").pop() || tabPath;
@@ -3682,6 +3705,88 @@ export function ProjectWorkspaceShell({
                     </div>
                   </div>
                 )}
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#6d6b63]">
+                  Engineering workspace
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {[
+                    {
+                      tab: "__intelligence__",
+                      label: "Intelligence",
+                      desc: "Scan structure, symbols, routes, and dependencies.",
+                      icon: ScanSearch,
+                    },
+                    {
+                      tab: "__changes__",
+                      label: "Changes",
+                      desc: "Inspect proposed Change Sets, diffs, and conflicts.",
+                      icon: Layers,
+                    },
+                    {
+                      tab: "__verification__",
+                      label: "Verification",
+                      desc: "Run and inspect test, lint, and build checks.",
+                      icon: ShieldCheck,
+                    },
+                    {
+                      tab: "__review__",
+                      label: "Review",
+                      desc: "Read diffs, comments, and readiness reports.",
+                      icon: ClipboardCheck,
+                    },
+                    {
+                      tab: "__recovery__",
+                      label: "Recovery",
+                      desc: "Safely preview and restore file snapshots.",
+                      icon: RotateCcw,
+                    },
+                    {
+                      tab: "__history__",
+                      label: "History",
+                      desc: "Chronological record of applied file operations.",
+                      icon: History,
+                    },
+                    {
+                      tab: "__terminal__",
+                      label: "Terminal",
+                      desc: "Execute allow-listed commands with approval.",
+                      icon: Terminal,
+                    },
+                    {
+                      tab: "__preview__",
+                      label: "Preview",
+                      desc: "Start and inspect the live development server.",
+                      icon: Globe,
+                    },
+                  ].map(({ tab, label, desc, icon: Icon }) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(tab);
+                        if (tab === "__preview__") {
+                          setPreviewViewResetKey((k) => k + 1);
+                        }
+                        setFileError(null);
+                        setLocalReconnect(null);
+                      }}
+                      className="flex items-start gap-3 rounded-xl border border-[#e8e6df] bg-white px-3.5 py-3 text-left transition-colors hover:border-[#c8c5ba] hover:bg-[#faf9f6]"
+                    >
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#4a4942]" />
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-medium text-[#111110]">
+                          {label}
+                        </div>
+                        <div className="mt-0.5 text-[12px] leading-snug text-[#5c5b55]">
+                          {desc}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {configFiles.length > 0 && (

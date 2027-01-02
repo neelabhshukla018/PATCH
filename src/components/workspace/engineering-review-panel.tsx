@@ -564,16 +564,25 @@ export function EngineeringReviewPanel({
                 {activeSection === "evidence" && (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <select
-                        value={evidenceFilter}
-                        onChange={(e) => setEvidenceFilter(e.target.value)}
-                        className="rounded-md border border-[#dfddd6] bg-white px-2 py-1 text-[12px]"
-                      >
-                        <option value="all">All types ({detail.evidence.length})</option>
-                        {evidenceTypes.map((t) => (
-                          <option key={t} value={t}>{t}</option>
-                        ))}
-                      </select>
+                      <RecordPicker
+                        ariaLabel="Filter evidence by type"
+                        selectedId={evidenceFilter}
+                        onSelect={setEvidenceFilter}
+                        items={[
+                          {
+                            id: "all",
+                            label: "All evidence types",
+                            statusLabel: `${detail.evidence.length}`,
+                            statusTone: "neutral",
+                          },
+                          ...evidenceTypes.map((t) => ({
+                            id: t,
+                            label: t.replace(/_/g, " "),
+                            statusLabel: `${detail.evidence.filter((e) => e.type === t).length}`,
+                            statusTone: "info" as const,
+                          })),
+                        ]}
+                      />
                     </div>
                     <div className="divide-y divide-[#e6e4dc] rounded-lg border border-[#e6e4dc] bg-white">
                       {filteredEvidence.map((ev) => (
