@@ -380,6 +380,7 @@ export type VerificationRunWhereInput = {
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
   changeSet?: Prisma.XOR<Prisma.ChangeSetNullableScalarRelationFilter, Prisma.ChangeSetWhereInput> | null
   checks?: Prisma.VerificationCheckResultListRelationFilter
+  recoveryRuns?: Prisma.RecoveryRunListRelationFilter
 }
 
 export type VerificationRunOrderByWithRelationInput = {
@@ -414,6 +415,7 @@ export type VerificationRunOrderByWithRelationInput = {
   project?: Prisma.ProjectOrderByWithRelationInput
   changeSet?: Prisma.ChangeSetOrderByWithRelationInput
   checks?: Prisma.VerificationCheckResultOrderByRelationAggregateInput
+  recoveryRuns?: Prisma.RecoveryRunOrderByRelationAggregateInput
 }
 
 export type VerificationRunWhereUniqueInput = Prisma.AtLeast<{
@@ -451,6 +453,7 @@ export type VerificationRunWhereUniqueInput = Prisma.AtLeast<{
   project?: Prisma.XOR<Prisma.ProjectScalarRelationFilter, Prisma.ProjectWhereInput>
   changeSet?: Prisma.XOR<Prisma.ChangeSetNullableScalarRelationFilter, Prisma.ChangeSetWhereInput> | null
   checks?: Prisma.VerificationCheckResultListRelationFilter
+  recoveryRuns?: Prisma.RecoveryRunListRelationFilter
 }, "id" | "idempotencyKey">
 
 export type VerificationRunOrderByWithAggregationInput = {
@@ -550,6 +553,7 @@ export type VerificationRunCreateInput = {
   project: Prisma.ProjectCreateNestedOneWithoutVerificationRunsInput
   changeSet?: Prisma.ChangeSetCreateNestedOneWithoutVerificationRunsInput
   checks?: Prisma.VerificationCheckResultCreateNestedManyWithoutRunInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutVerificationRunInput
 }
 
 export type VerificationRunUncheckedCreateInput = {
@@ -581,6 +585,7 @@ export type VerificationRunUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   checks?: Prisma.VerificationCheckResultUncheckedCreateNestedManyWithoutRunInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutVerificationRunInput
 }
 
 export type VerificationRunUpdateInput = {
@@ -612,6 +617,7 @@ export type VerificationRunUpdateInput = {
   project?: Prisma.ProjectUpdateOneRequiredWithoutVerificationRunsNestedInput
   changeSet?: Prisma.ChangeSetUpdateOneWithoutVerificationRunsNestedInput
   checks?: Prisma.VerificationCheckResultUpdateManyWithoutRunNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutVerificationRunNestedInput
 }
 
 export type VerificationRunUncheckedUpdateInput = {
@@ -643,6 +649,7 @@ export type VerificationRunUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   checks?: Prisma.VerificationCheckResultUncheckedUpdateManyWithoutRunNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutVerificationRunNestedInput
 }
 
 export type VerificationRunCreateManyInput = {
@@ -837,6 +844,11 @@ export type VerificationRunScalarRelationFilter = {
   isNot?: Prisma.VerificationRunWhereInput
 }
 
+export type VerificationRunNullableScalarRelationFilter = {
+  is?: Prisma.VerificationRunWhereInput | null
+  isNot?: Prisma.VerificationRunWhereInput | null
+}
+
 export type VerificationRunCreateNestedManyWithoutUserInput = {
   create?: Prisma.XOR<Prisma.VerificationRunCreateWithoutUserInput, Prisma.VerificationRunUncheckedCreateWithoutUserInput> | Prisma.VerificationRunCreateWithoutUserInput[] | Prisma.VerificationRunUncheckedCreateWithoutUserInput[]
   connectOrCreate?: Prisma.VerificationRunCreateOrConnectWithoutUserInput | Prisma.VerificationRunCreateOrConnectWithoutUserInput[]
@@ -981,6 +993,22 @@ export type VerificationRunUpdateOneRequiredWithoutChecksNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.VerificationRunUpdateToOneWithWhereWithoutChecksInput, Prisma.VerificationRunUpdateWithoutChecksInput>, Prisma.VerificationRunUncheckedUpdateWithoutChecksInput>
 }
 
+export type VerificationRunCreateNestedOneWithoutRecoveryRunsInput = {
+  create?: Prisma.XOR<Prisma.VerificationRunCreateWithoutRecoveryRunsInput, Prisma.VerificationRunUncheckedCreateWithoutRecoveryRunsInput>
+  connectOrCreate?: Prisma.VerificationRunCreateOrConnectWithoutRecoveryRunsInput
+  connect?: Prisma.VerificationRunWhereUniqueInput
+}
+
+export type VerificationRunUpdateOneWithoutRecoveryRunsNestedInput = {
+  create?: Prisma.XOR<Prisma.VerificationRunCreateWithoutRecoveryRunsInput, Prisma.VerificationRunUncheckedCreateWithoutRecoveryRunsInput>
+  connectOrCreate?: Prisma.VerificationRunCreateOrConnectWithoutRecoveryRunsInput
+  upsert?: Prisma.VerificationRunUpsertWithoutRecoveryRunsInput
+  disconnect?: Prisma.VerificationRunWhereInput | boolean
+  delete?: Prisma.VerificationRunWhereInput | boolean
+  connect?: Prisma.VerificationRunWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VerificationRunUpdateToOneWithWhereWithoutRecoveryRunsInput, Prisma.VerificationRunUpdateWithoutRecoveryRunsInput>, Prisma.VerificationRunUncheckedUpdateWithoutRecoveryRunsInput>
+}
+
 export type VerificationRunCreateWithoutUserInput = {
   id?: string
   source: $Enums.ProjectSource
@@ -1009,6 +1037,7 @@ export type VerificationRunCreateWithoutUserInput = {
   project: Prisma.ProjectCreateNestedOneWithoutVerificationRunsInput
   changeSet?: Prisma.ChangeSetCreateNestedOneWithoutVerificationRunsInput
   checks?: Prisma.VerificationCheckResultCreateNestedManyWithoutRunInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutVerificationRunInput
 }
 
 export type VerificationRunUncheckedCreateWithoutUserInput = {
@@ -1039,6 +1068,7 @@ export type VerificationRunUncheckedCreateWithoutUserInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   checks?: Prisma.VerificationCheckResultUncheckedCreateNestedManyWithoutRunInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutVerificationRunInput
 }
 
 export type VerificationRunCreateOrConnectWithoutUserInput = {
@@ -1128,6 +1158,7 @@ export type VerificationRunCreateWithoutProjectInput = {
   user: Prisma.UserCreateNestedOneWithoutVerificationRunsInput
   changeSet?: Prisma.ChangeSetCreateNestedOneWithoutVerificationRunsInput
   checks?: Prisma.VerificationCheckResultCreateNestedManyWithoutRunInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutVerificationRunInput
 }
 
 export type VerificationRunUncheckedCreateWithoutProjectInput = {
@@ -1158,6 +1189,7 @@ export type VerificationRunUncheckedCreateWithoutProjectInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   checks?: Prisma.VerificationCheckResultUncheckedCreateNestedManyWithoutRunInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutVerificationRunInput
 }
 
 export type VerificationRunCreateOrConnectWithoutProjectInput = {
@@ -1214,6 +1246,7 @@ export type VerificationRunCreateWithoutChangeSetInput = {
   user: Prisma.UserCreateNestedOneWithoutVerificationRunsInput
   project: Prisma.ProjectCreateNestedOneWithoutVerificationRunsInput
   checks?: Prisma.VerificationCheckResultCreateNestedManyWithoutRunInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutVerificationRunInput
 }
 
 export type VerificationRunUncheckedCreateWithoutChangeSetInput = {
@@ -1244,6 +1277,7 @@ export type VerificationRunUncheckedCreateWithoutChangeSetInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   checks?: Prisma.VerificationCheckResultUncheckedCreateNestedManyWithoutRunInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutVerificationRunInput
 }
 
 export type VerificationRunCreateOrConnectWithoutChangeSetInput = {
@@ -1300,6 +1334,7 @@ export type VerificationRunCreateWithoutChecksInput = {
   user: Prisma.UserCreateNestedOneWithoutVerificationRunsInput
   project: Prisma.ProjectCreateNestedOneWithoutVerificationRunsInput
   changeSet?: Prisma.ChangeSetCreateNestedOneWithoutVerificationRunsInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutVerificationRunInput
 }
 
 export type VerificationRunUncheckedCreateWithoutChecksInput = {
@@ -1330,6 +1365,7 @@ export type VerificationRunUncheckedCreateWithoutChecksInput = {
   completedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutVerificationRunInput
 }
 
 export type VerificationRunCreateOrConnectWithoutChecksInput = {
@@ -1376,6 +1412,7 @@ export type VerificationRunUpdateWithoutChecksInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutVerificationRunsNestedInput
   project?: Prisma.ProjectUpdateOneRequiredWithoutVerificationRunsNestedInput
   changeSet?: Prisma.ChangeSetUpdateOneWithoutVerificationRunsNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutVerificationRunNestedInput
 }
 
 export type VerificationRunUncheckedUpdateWithoutChecksInput = {
@@ -1406,6 +1443,147 @@ export type VerificationRunUncheckedUpdateWithoutChecksInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutVerificationRunNestedInput
+}
+
+export type VerificationRunCreateWithoutRecoveryRunsInput = {
+  id?: string
+  source: $Enums.ProjectSource
+  title?: string
+  status?: $Enums.VerificationRunStatus
+  idempotencyKey?: string | null
+  maxConcurrency?: number
+  affectedFiles?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  affectedModules?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  baselineRunId?: string | null
+  baselineStatus?: string
+  baselineSource?: string | null
+  baselineRecordedAt?: Date | string | null
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  report?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  errorCode?: string | null
+  errorMessage?: string | null
+  durationMs?: number | null
+  startedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  cancelledByUserId?: string | null
+  completedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutVerificationRunsInput
+  project: Prisma.ProjectCreateNestedOneWithoutVerificationRunsInput
+  changeSet?: Prisma.ChangeSetCreateNestedOneWithoutVerificationRunsInput
+  checks?: Prisma.VerificationCheckResultCreateNestedManyWithoutRunInput
+}
+
+export type VerificationRunUncheckedCreateWithoutRecoveryRunsInput = {
+  id?: string
+  userId: string
+  projectId: string
+  changeSetId?: string | null
+  source: $Enums.ProjectSource
+  title?: string
+  status?: $Enums.VerificationRunStatus
+  idempotencyKey?: string | null
+  maxConcurrency?: number
+  affectedFiles?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  affectedModules?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  baselineRunId?: string | null
+  baselineStatus?: string
+  baselineSource?: string | null
+  baselineRecordedAt?: Date | string | null
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  report?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  errorCode?: string | null
+  errorMessage?: string | null
+  durationMs?: number | null
+  startedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  cancelledByUserId?: string | null
+  completedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  checks?: Prisma.VerificationCheckResultUncheckedCreateNestedManyWithoutRunInput
+}
+
+export type VerificationRunCreateOrConnectWithoutRecoveryRunsInput = {
+  where: Prisma.VerificationRunWhereUniqueInput
+  create: Prisma.XOR<Prisma.VerificationRunCreateWithoutRecoveryRunsInput, Prisma.VerificationRunUncheckedCreateWithoutRecoveryRunsInput>
+}
+
+export type VerificationRunUpsertWithoutRecoveryRunsInput = {
+  update: Prisma.XOR<Prisma.VerificationRunUpdateWithoutRecoveryRunsInput, Prisma.VerificationRunUncheckedUpdateWithoutRecoveryRunsInput>
+  create: Prisma.XOR<Prisma.VerificationRunCreateWithoutRecoveryRunsInput, Prisma.VerificationRunUncheckedCreateWithoutRecoveryRunsInput>
+  where?: Prisma.VerificationRunWhereInput
+}
+
+export type VerificationRunUpdateToOneWithWhereWithoutRecoveryRunsInput = {
+  where?: Prisma.VerificationRunWhereInput
+  data: Prisma.XOR<Prisma.VerificationRunUpdateWithoutRecoveryRunsInput, Prisma.VerificationRunUncheckedUpdateWithoutRecoveryRunsInput>
+}
+
+export type VerificationRunUpdateWithoutRecoveryRunsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumProjectSourceFieldUpdateOperationsInput | $Enums.ProjectSource
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumVerificationRunStatusFieldUpdateOperationsInput | $Enums.VerificationRunStatus
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  maxConcurrency?: Prisma.IntFieldUpdateOperationsInput | number
+  affectedFiles?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  affectedModules?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  baselineRunId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baselineStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  baselineSource?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baselineRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  report?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutVerificationRunsNestedInput
+  project?: Prisma.ProjectUpdateOneRequiredWithoutVerificationRunsNestedInput
+  changeSet?: Prisma.ChangeSetUpdateOneWithoutVerificationRunsNestedInput
+  checks?: Prisma.VerificationCheckResultUpdateManyWithoutRunNestedInput
+}
+
+export type VerificationRunUncheckedUpdateWithoutRecoveryRunsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  changeSetId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumProjectSourceFieldUpdateOperationsInput | $Enums.ProjectSource
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumVerificationRunStatusFieldUpdateOperationsInput | $Enums.VerificationRunStatus
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  maxConcurrency?: Prisma.IntFieldUpdateOperationsInput | number
+  affectedFiles?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  affectedModules?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  baselineRunId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baselineStatus?: Prisma.StringFieldUpdateOperationsInput | string
+  baselineSource?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baselineRecordedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  plan?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  summary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  report?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  errorCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  errorMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMs?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  checks?: Prisma.VerificationCheckResultUncheckedUpdateManyWithoutRunNestedInput
 }
 
 export type VerificationRunCreateManyUserInput = {
@@ -1465,6 +1643,7 @@ export type VerificationRunUpdateWithoutUserInput = {
   project?: Prisma.ProjectUpdateOneRequiredWithoutVerificationRunsNestedInput
   changeSet?: Prisma.ChangeSetUpdateOneWithoutVerificationRunsNestedInput
   checks?: Prisma.VerificationCheckResultUpdateManyWithoutRunNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutVerificationRunNestedInput
 }
 
 export type VerificationRunUncheckedUpdateWithoutUserInput = {
@@ -1495,6 +1674,7 @@ export type VerificationRunUncheckedUpdateWithoutUserInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   checks?: Prisma.VerificationCheckResultUncheckedUpdateManyWithoutRunNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutVerificationRunNestedInput
 }
 
 export type VerificationRunUncheckedUpdateManyWithoutUserInput = {
@@ -1583,6 +1763,7 @@ export type VerificationRunUpdateWithoutProjectInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutVerificationRunsNestedInput
   changeSet?: Prisma.ChangeSetUpdateOneWithoutVerificationRunsNestedInput
   checks?: Prisma.VerificationCheckResultUpdateManyWithoutRunNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutVerificationRunNestedInput
 }
 
 export type VerificationRunUncheckedUpdateWithoutProjectInput = {
@@ -1613,6 +1794,7 @@ export type VerificationRunUncheckedUpdateWithoutProjectInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   checks?: Prisma.VerificationCheckResultUncheckedUpdateManyWithoutRunNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutVerificationRunNestedInput
 }
 
 export type VerificationRunUncheckedUpdateManyWithoutProjectInput = {
@@ -1701,6 +1883,7 @@ export type VerificationRunUpdateWithoutChangeSetInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutVerificationRunsNestedInput
   project?: Prisma.ProjectUpdateOneRequiredWithoutVerificationRunsNestedInput
   checks?: Prisma.VerificationCheckResultUpdateManyWithoutRunNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutVerificationRunNestedInput
 }
 
 export type VerificationRunUncheckedUpdateWithoutChangeSetInput = {
@@ -1731,6 +1914,7 @@ export type VerificationRunUncheckedUpdateWithoutChangeSetInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   checks?: Prisma.VerificationCheckResultUncheckedUpdateManyWithoutRunNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutVerificationRunNestedInput
 }
 
 export type VerificationRunUncheckedUpdateManyWithoutChangeSetInput = {
@@ -1769,10 +1953,12 @@ export type VerificationRunUncheckedUpdateManyWithoutChangeSetInput = {
 
 export type VerificationRunCountOutputType = {
   checks: number
+  recoveryRuns: number
 }
 
 export type VerificationRunCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   checks?: boolean | VerificationRunCountOutputTypeCountChecksArgs
+  recoveryRuns?: boolean | VerificationRunCountOutputTypeCountRecoveryRunsArgs
 }
 
 /**
@@ -1790,6 +1976,13 @@ export type VerificationRunCountOutputTypeDefaultArgs<ExtArgs extends runtime.Ty
  */
 export type VerificationRunCountOutputTypeCountChecksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.VerificationCheckResultWhereInput
+}
+
+/**
+ * VerificationRunCountOutputType without action
+ */
+export type VerificationRunCountOutputTypeCountRecoveryRunsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RecoveryRunWhereInput
 }
 
 
@@ -1825,6 +2018,7 @@ export type VerificationRunSelect<ExtArgs extends runtime.Types.Extensions.Inter
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   changeSet?: boolean | Prisma.VerificationRun$changeSetArgs<ExtArgs>
   checks?: boolean | Prisma.VerificationRun$checksArgs<ExtArgs>
+  recoveryRuns?: boolean | Prisma.VerificationRun$recoveryRunsArgs<ExtArgs>
   _count?: boolean | Prisma.VerificationRunCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["verificationRun"]>
 
@@ -1930,6 +2124,7 @@ export type VerificationRunInclude<ExtArgs extends runtime.Types.Extensions.Inte
   project?: boolean | Prisma.ProjectDefaultArgs<ExtArgs>
   changeSet?: boolean | Prisma.VerificationRun$changeSetArgs<ExtArgs>
   checks?: boolean | Prisma.VerificationRun$checksArgs<ExtArgs>
+  recoveryRuns?: boolean | Prisma.VerificationRun$recoveryRunsArgs<ExtArgs>
   _count?: boolean | Prisma.VerificationRunCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type VerificationRunIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1950,6 +2145,7 @@ export type $VerificationRunPayload<ExtArgs extends runtime.Types.Extensions.Int
     project: Prisma.$ProjectPayload<ExtArgs>
     changeSet: Prisma.$ChangeSetPayload<ExtArgs> | null
     checks: Prisma.$VerificationCheckResultPayload<ExtArgs>[]
+    recoveryRuns: Prisma.$RecoveryRunPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2377,6 +2573,7 @@ export interface Prisma__VerificationRunClient<T, Null = never, ExtArgs extends 
   project<T extends Prisma.ProjectDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProjectDefaultArgs<ExtArgs>>): Prisma.Prisma__ProjectClient<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   changeSet<T extends Prisma.VerificationRun$changeSetArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VerificationRun$changeSetArgs<ExtArgs>>): Prisma.Prisma__ChangeSetClient<runtime.Types.Result.GetResult<Prisma.$ChangeSetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   checks<T extends Prisma.VerificationRun$checksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VerificationRun$checksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VerificationCheckResultPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  recoveryRuns<T extends Prisma.VerificationRun$recoveryRunsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VerificationRun$recoveryRunsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecoveryRunPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2874,6 +3071,30 @@ export type VerificationRun$checksArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.VerificationCheckResultScalarFieldEnum | Prisma.VerificationCheckResultScalarFieldEnum[]
+}
+
+/**
+ * VerificationRun.recoveryRuns
+ */
+export type VerificationRun$recoveryRunsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RecoveryRun
+   */
+  select?: Prisma.RecoveryRunSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RecoveryRun
+   */
+  omit?: Prisma.RecoveryRunOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RecoveryRunInclude<ExtArgs> | null
+  where?: Prisma.RecoveryRunWhereInput
+  orderBy?: Prisma.RecoveryRunOrderByWithRelationInput | Prisma.RecoveryRunOrderByWithRelationInput[]
+  cursor?: Prisma.RecoveryRunWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RecoveryRunScalarFieldEnum | Prisma.RecoveryRunScalarFieldEnum[]
 }
 
 /**

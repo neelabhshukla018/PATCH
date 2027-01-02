@@ -82,7 +82,10 @@ export const ModelName = {
   ChangeSetReviewComment: 'ChangeSetReviewComment',
   ChangeSetReviewItemState: 'ChangeSetReviewItemState',
   VerificationRun: 'VerificationRun',
-  VerificationCheckResult: 'VerificationCheckResult'
+  VerificationCheckResult: 'VerificationCheckResult',
+  RecoveryRun: 'RecoveryRun',
+  RecoveryItem: 'RecoveryItem',
+  RecoveryEvent: 'RecoveryEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -840,6 +843,106 @@ export const VerificationCheckResultScalarFieldEnum = {
 } as const
 
 export type VerificationCheckResultScalarFieldEnum = (typeof VerificationCheckResultScalarFieldEnum)[keyof typeof VerificationCheckResultScalarFieldEnum]
+
+
+export const RecoveryRunScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  source: 'source',
+  targetType: 'targetType',
+  targetId: 'targetId',
+  changeSetId: 'changeSetId',
+  executionId: 'executionId',
+  verificationRunId: 'verificationRunId',
+  postVerificationRunId: 'postVerificationRunId',
+  reason: 'reason',
+  title: 'title',
+  summaryText: 'summaryText',
+  status: 'status',
+  riskLevel: 'riskLevel',
+  approvalLevel: 'approvalLevel',
+  idempotencyKey: 'idempotencyKey',
+  lockToken: 'lockToken',
+  lockAcquiredAt: 'lockAcquiredAt',
+  lockExpiresAt: 'lockExpiresAt',
+  isGlobalAtomic: 'isGlobalAtomic',
+  plan: 'plan',
+  conflicts: 'conflicts',
+  risks: 'risks',
+  expectedVerification: 'expectedVerification',
+  verificationOutcome: 'verificationOutcome',
+  report: 'report',
+  decisionId: 'decisionId',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
+  approvalNote: 'approvalNote',
+  startedAt: 'startedAt',
+  cancelledAt: 'cancelledAt',
+  cancelledByUserId: 'cancelledByUserId',
+  cancellationReason: 'cancellationReason',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RecoveryRunScalarFieldEnum = (typeof RecoveryRunScalarFieldEnum)[keyof typeof RecoveryRunScalarFieldEnum]
+
+
+export const RecoveryItemScalarFieldEnum = {
+  id: 'id',
+  recoveryRunId: 'recoveryRunId',
+  itemKey: 'itemKey',
+  sourceItemId: 'sourceItemId',
+  fileOperationId: 'fileOperationId',
+  operation: 'operation',
+  status: 'status',
+  path: 'path',
+  newPath: 'newPath',
+  recoveryOrder: 'recoveryOrder',
+  dependsOn: 'dependsOn',
+  originalExists: 'originalExists',
+  originalFingerprint: 'originalFingerprint',
+  expectedCurrentFp: 'expectedCurrentFp',
+  currentFingerprint: 'currentFingerprint',
+  expectedRestoreFp: 'expectedRestoreFp',
+  actualRestoredFp: 'actualRestoredFp',
+  snapshotAvailable: 'snapshotAvailable',
+  snapshotTruncated: 'snapshotTruncated',
+  snapshotContent: 'snapshotContent',
+  riskLevel: 'riskLevel',
+  conflicts: 'conflicts',
+  resolutionAction: 'resolutionAction',
+  resolutionNote: 'resolutionNote',
+  resolvedAt: 'resolvedAt',
+  resolvedByUserId: 'resolvedByUserId',
+  resultAction: 'resultAction',
+  revertOperationId: 'revertOperationId',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  attemptCount: 'attemptCount',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RecoveryItemScalarFieldEnum = (typeof RecoveryItemScalarFieldEnum)[keyof typeof RecoveryItemScalarFieldEnum]
+
+
+export const RecoveryEventScalarFieldEnum = {
+  id: 'id',
+  recoveryRunId: 'recoveryRunId',
+  seq: 'seq',
+  type: 'type',
+  itemKey: 'itemKey',
+  payload: 'payload',
+  createdAt: 'createdAt'
+} as const
+
+export type RecoveryEventScalarFieldEnum = (typeof RecoveryEventScalarFieldEnum)[keyof typeof RecoveryEventScalarFieldEnum]
 
 
 export const SortOrder = {

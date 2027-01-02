@@ -201,3 +201,18 @@ export type VerificationRun = Prisma.VerificationRunModel
  * 
  */
 export type VerificationCheckResult = Prisma.VerificationCheckResultModel
+/**
+ * Model RecoveryRun
+ * 
+ */
+export type RecoveryRun = Prisma.RecoveryRunModel
+/**
+ * Model RecoveryItem
+ * 
+ */
+export type RecoveryItem = Prisma.RecoveryItemModel
+/**
+ * Model RecoveryEvent
+ * 
+ */
+export type RecoveryEvent = Prisma.RecoveryEventModel

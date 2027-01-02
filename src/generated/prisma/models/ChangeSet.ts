@@ -383,6 +383,7 @@ export type ChangeSetWhereInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentListRelationFilter
   reviewItemStates?: Prisma.ChangeSetReviewItemStateListRelationFilter
   verificationRuns?: Prisma.VerificationRunListRelationFilter
+  recoveryRuns?: Prisma.RecoveryRunListRelationFilter
 }
 
 export type ChangeSetOrderByWithRelationInput = {
@@ -423,6 +424,7 @@ export type ChangeSetOrderByWithRelationInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentOrderByRelationAggregateInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateOrderByRelationAggregateInput
   verificationRuns?: Prisma.VerificationRunOrderByRelationAggregateInput
+  recoveryRuns?: Prisma.RecoveryRunOrderByRelationAggregateInput
 }
 
 export type ChangeSetWhereUniqueInput = Prisma.AtLeast<{
@@ -466,6 +468,7 @@ export type ChangeSetWhereUniqueInput = Prisma.AtLeast<{
   reviewComments?: Prisma.ChangeSetReviewCommentListRelationFilter
   reviewItemStates?: Prisma.ChangeSetReviewItemStateListRelationFilter
   verificationRuns?: Prisma.VerificationRunListRelationFilter
+  recoveryRuns?: Prisma.RecoveryRunListRelationFilter
 }, "id" | "idempotencyKey">
 
 export type ChangeSetOrderByWithAggregationInput = {
@@ -567,6 +570,7 @@ export type ChangeSetCreateInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateInput = {
@@ -602,6 +606,7 @@ export type ChangeSetUncheckedCreateInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUpdateInput = {
@@ -637,6 +642,7 @@ export type ChangeSetUpdateInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateInput = {
@@ -672,6 +678,7 @@ export type ChangeSetUncheckedUpdateInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetCreateManyInput = {
@@ -1165,6 +1172,22 @@ export type ChangeSetUpdateOneWithoutVerificationRunsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ChangeSetUpdateToOneWithWhereWithoutVerificationRunsInput, Prisma.ChangeSetUpdateWithoutVerificationRunsInput>, Prisma.ChangeSetUncheckedUpdateWithoutVerificationRunsInput>
 }
 
+export type ChangeSetCreateNestedOneWithoutRecoveryRunsInput = {
+  create?: Prisma.XOR<Prisma.ChangeSetCreateWithoutRecoveryRunsInput, Prisma.ChangeSetUncheckedCreateWithoutRecoveryRunsInput>
+  connectOrCreate?: Prisma.ChangeSetCreateOrConnectWithoutRecoveryRunsInput
+  connect?: Prisma.ChangeSetWhereUniqueInput
+}
+
+export type ChangeSetUpdateOneWithoutRecoveryRunsNestedInput = {
+  create?: Prisma.XOR<Prisma.ChangeSetCreateWithoutRecoveryRunsInput, Prisma.ChangeSetUncheckedCreateWithoutRecoveryRunsInput>
+  connectOrCreate?: Prisma.ChangeSetCreateOrConnectWithoutRecoveryRunsInput
+  upsert?: Prisma.ChangeSetUpsertWithoutRecoveryRunsInput
+  disconnect?: Prisma.ChangeSetWhereInput | boolean
+  delete?: Prisma.ChangeSetWhereInput | boolean
+  connect?: Prisma.ChangeSetWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ChangeSetUpdateToOneWithWhereWithoutRecoveryRunsInput, Prisma.ChangeSetUpdateWithoutRecoveryRunsInput>, Prisma.ChangeSetUncheckedUpdateWithoutRecoveryRunsInput>
+}
+
 export type ChangeSetCreateWithoutUserInput = {
   id?: string
   source: $Enums.ProjectSource
@@ -1197,6 +1220,7 @@ export type ChangeSetCreateWithoutUserInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutUserInput = {
@@ -1231,6 +1255,7 @@ export type ChangeSetUncheckedCreateWithoutUserInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutUserInput = {
@@ -1323,6 +1348,7 @@ export type ChangeSetCreateWithoutProjectInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutProjectInput = {
@@ -1357,6 +1383,7 @@ export type ChangeSetUncheckedCreateWithoutProjectInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutProjectInput = {
@@ -1417,6 +1444,7 @@ export type ChangeSetCreateWithoutConversationInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutConversationInput = {
@@ -1451,6 +1479,7 @@ export type ChangeSetUncheckedCreateWithoutConversationInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutConversationInput = {
@@ -1511,6 +1540,7 @@ export type ChangeSetCreateWithoutPlanInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutPlanInput = {
@@ -1545,6 +1575,7 @@ export type ChangeSetUncheckedCreateWithoutPlanInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutPlanInput = {
@@ -1605,6 +1636,7 @@ export type ChangeSetCreateWithoutExecutionInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutExecutionInput = {
@@ -1639,6 +1671,7 @@ export type ChangeSetUncheckedCreateWithoutExecutionInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutExecutionInput = {
@@ -1699,6 +1732,7 @@ export type ChangeSetCreateWithoutItemsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutItemsInput = {
@@ -1733,6 +1767,7 @@ export type ChangeSetUncheckedCreateWithoutItemsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutItemsInput = {
@@ -1783,6 +1818,7 @@ export type ChangeSetUpdateWithoutItemsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutItemsInput = {
@@ -1817,6 +1853,7 @@ export type ChangeSetUncheckedUpdateWithoutItemsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetCreateWithoutRevisionsInput = {
@@ -1851,6 +1888,7 @@ export type ChangeSetCreateWithoutRevisionsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutRevisionsInput = {
@@ -1885,6 +1923,7 @@ export type ChangeSetUncheckedCreateWithoutRevisionsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutRevisionsInput = {
@@ -1935,6 +1974,7 @@ export type ChangeSetUpdateWithoutRevisionsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutRevisionsInput = {
@@ -1969,6 +2009,7 @@ export type ChangeSetUncheckedUpdateWithoutRevisionsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetCreateWithoutReviewsInput = {
@@ -2003,6 +2044,7 @@ export type ChangeSetCreateWithoutReviewsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutReviewsInput = {
@@ -2037,6 +2079,7 @@ export type ChangeSetUncheckedCreateWithoutReviewsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutReviewsInput = {
@@ -2087,6 +2130,7 @@ export type ChangeSetUpdateWithoutReviewsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutReviewsInput = {
@@ -2121,6 +2165,7 @@ export type ChangeSetUncheckedUpdateWithoutReviewsInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetCreateWithoutReviewCommentsInput = {
@@ -2155,6 +2200,7 @@ export type ChangeSetCreateWithoutReviewCommentsInput = {
   reviews?: Prisma.ChangeSetReviewCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutReviewCommentsInput = {
@@ -2189,6 +2235,7 @@ export type ChangeSetUncheckedCreateWithoutReviewCommentsInput = {
   reviews?: Prisma.ChangeSetReviewUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutReviewCommentsInput = {
@@ -2239,6 +2286,7 @@ export type ChangeSetUpdateWithoutReviewCommentsInput = {
   reviews?: Prisma.ChangeSetReviewUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutReviewCommentsInput = {
@@ -2273,6 +2321,7 @@ export type ChangeSetUncheckedUpdateWithoutReviewCommentsInput = {
   reviews?: Prisma.ChangeSetReviewUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetCreateWithoutReviewItemStatesInput = {
@@ -2307,6 +2356,7 @@ export type ChangeSetCreateWithoutReviewItemStatesInput = {
   reviews?: Prisma.ChangeSetReviewCreateNestedManyWithoutChangeSetInput
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutReviewItemStatesInput = {
@@ -2341,6 +2391,7 @@ export type ChangeSetUncheckedCreateWithoutReviewItemStatesInput = {
   reviews?: Prisma.ChangeSetReviewUncheckedCreateNestedManyWithoutChangeSetInput
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutReviewItemStatesInput = {
@@ -2391,6 +2442,7 @@ export type ChangeSetUpdateWithoutReviewItemStatesInput = {
   reviews?: Prisma.ChangeSetReviewUpdateManyWithoutChangeSetNestedInput
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutReviewItemStatesInput = {
@@ -2425,6 +2477,7 @@ export type ChangeSetUncheckedUpdateWithoutReviewItemStatesInput = {
   reviews?: Prisma.ChangeSetReviewUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetCreateWithoutVerificationRunsInput = {
@@ -2459,6 +2512,7 @@ export type ChangeSetCreateWithoutVerificationRunsInput = {
   reviews?: Prisma.ChangeSetReviewCreateNestedManyWithoutChangeSetInput
   reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetUncheckedCreateWithoutVerificationRunsInput = {
@@ -2493,6 +2547,7 @@ export type ChangeSetUncheckedCreateWithoutVerificationRunsInput = {
   reviews?: Prisma.ChangeSetReviewUncheckedCreateNestedManyWithoutChangeSetInput
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedCreateNestedManyWithoutChangeSetInput
 }
 
 export type ChangeSetCreateOrConnectWithoutVerificationRunsInput = {
@@ -2543,6 +2598,7 @@ export type ChangeSetUpdateWithoutVerificationRunsInput = {
   reviews?: Prisma.ChangeSetReviewUpdateManyWithoutChangeSetNestedInput
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutVerificationRunsInput = {
@@ -2577,6 +2633,163 @@ export type ChangeSetUncheckedUpdateWithoutVerificationRunsInput = {
   reviews?: Prisma.ChangeSetReviewUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
+}
+
+export type ChangeSetCreateWithoutRecoveryRunsInput = {
+  id?: string
+  source: $Enums.ProjectSource
+  title: string
+  description?: string
+  status?: $Enums.ChangeSetStatus
+  version?: number
+  idempotencyKey?: string | null
+  baseSnapshotHash?: string | null
+  impactSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  approvedAt?: Date | string | null
+  approvedByUserId?: string | null
+  rejectedAt?: Date | string | null
+  rejectionReason?: string | null
+  cancelledAt?: Date | string | null
+  cancellationReason?: string | null
+  appliedAt?: Date | string | null
+  rolledBackAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutChangeSetsInput
+  project: Prisma.ProjectCreateNestedOneWithoutChangeSetsInput
+  plan?: Prisma.AgentTaskPlanCreateNestedOneWithoutChangeSetsInput
+  conversation?: Prisma.AgentConversationCreateNestedOneWithoutChangeSetsInput
+  execution?: Prisma.AgentExecutionCreateNestedOneWithoutChangeSetsInput
+  items?: Prisma.ChangeSetItemCreateNestedManyWithoutChangeSetInput
+  revisions?: Prisma.ChangeSetRevisionCreateNestedManyWithoutChangeSetInput
+  reviews?: Prisma.ChangeSetReviewCreateNestedManyWithoutChangeSetInput
+  reviewComments?: Prisma.ChangeSetReviewCommentCreateNestedManyWithoutChangeSetInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateCreateNestedManyWithoutChangeSetInput
+  verificationRuns?: Prisma.VerificationRunCreateNestedManyWithoutChangeSetInput
+}
+
+export type ChangeSetUncheckedCreateWithoutRecoveryRunsInput = {
+  id?: string
+  userId: string
+  projectId: string
+  planId?: string | null
+  conversationId?: string | null
+  executionId?: string | null
+  source: $Enums.ProjectSource
+  title: string
+  description?: string
+  status?: $Enums.ChangeSetStatus
+  version?: number
+  idempotencyKey?: string | null
+  baseSnapshotHash?: string | null
+  impactSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  approvedAt?: Date | string | null
+  approvedByUserId?: string | null
+  rejectedAt?: Date | string | null
+  rejectionReason?: string | null
+  cancelledAt?: Date | string | null
+  cancellationReason?: string | null
+  appliedAt?: Date | string | null
+  rolledBackAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  items?: Prisma.ChangeSetItemUncheckedCreateNestedManyWithoutChangeSetInput
+  revisions?: Prisma.ChangeSetRevisionUncheckedCreateNestedManyWithoutChangeSetInput
+  reviews?: Prisma.ChangeSetReviewUncheckedCreateNestedManyWithoutChangeSetInput
+  reviewComments?: Prisma.ChangeSetReviewCommentUncheckedCreateNestedManyWithoutChangeSetInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedCreateNestedManyWithoutChangeSetInput
+  verificationRuns?: Prisma.VerificationRunUncheckedCreateNestedManyWithoutChangeSetInput
+}
+
+export type ChangeSetCreateOrConnectWithoutRecoveryRunsInput = {
+  where: Prisma.ChangeSetWhereUniqueInput
+  create: Prisma.XOR<Prisma.ChangeSetCreateWithoutRecoveryRunsInput, Prisma.ChangeSetUncheckedCreateWithoutRecoveryRunsInput>
+}
+
+export type ChangeSetUpsertWithoutRecoveryRunsInput = {
+  update: Prisma.XOR<Prisma.ChangeSetUpdateWithoutRecoveryRunsInput, Prisma.ChangeSetUncheckedUpdateWithoutRecoveryRunsInput>
+  create: Prisma.XOR<Prisma.ChangeSetCreateWithoutRecoveryRunsInput, Prisma.ChangeSetUncheckedCreateWithoutRecoveryRunsInput>
+  where?: Prisma.ChangeSetWhereInput
+}
+
+export type ChangeSetUpdateToOneWithWhereWithoutRecoveryRunsInput = {
+  where?: Prisma.ChangeSetWhereInput
+  data: Prisma.XOR<Prisma.ChangeSetUpdateWithoutRecoveryRunsInput, Prisma.ChangeSetUncheckedUpdateWithoutRecoveryRunsInput>
+}
+
+export type ChangeSetUpdateWithoutRecoveryRunsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumProjectSourceFieldUpdateOperationsInput | $Enums.ProjectSource
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumChangeSetStatusFieldUpdateOperationsInput | $Enums.ChangeSetStatus
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseSnapshotHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  impactSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancellationReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  appliedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutChangeSetsNestedInput
+  project?: Prisma.ProjectUpdateOneRequiredWithoutChangeSetsNestedInput
+  plan?: Prisma.AgentTaskPlanUpdateOneWithoutChangeSetsNestedInput
+  conversation?: Prisma.AgentConversationUpdateOneWithoutChangeSetsNestedInput
+  execution?: Prisma.AgentExecutionUpdateOneWithoutChangeSetsNestedInput
+  items?: Prisma.ChangeSetItemUpdateManyWithoutChangeSetNestedInput
+  revisions?: Prisma.ChangeSetRevisionUpdateManyWithoutChangeSetNestedInput
+  reviews?: Prisma.ChangeSetReviewUpdateManyWithoutChangeSetNestedInput
+  reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
+  verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+}
+
+export type ChangeSetUncheckedUpdateWithoutRecoveryRunsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  projectId?: Prisma.StringFieldUpdateOperationsInput | string
+  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumProjectSourceFieldUpdateOperationsInput | $Enums.ProjectSource
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumChangeSetStatusFieldUpdateOperationsInput | $Enums.ChangeSetStatus
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  idempotencyKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  baseSnapshotHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  impactSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancellationReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  appliedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rolledBackAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.ChangeSetItemUncheckedUpdateManyWithoutChangeSetNestedInput
+  revisions?: Prisma.ChangeSetRevisionUncheckedUpdateManyWithoutChangeSetNestedInput
+  reviews?: Prisma.ChangeSetReviewUncheckedUpdateManyWithoutChangeSetNestedInput
+  reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
+  reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
+  verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetCreateManyUserInput = {
@@ -2639,6 +2852,7 @@ export type ChangeSetUpdateWithoutUserInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutUserInput = {
@@ -2673,6 +2887,7 @@ export type ChangeSetUncheckedUpdateWithoutUserInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateManyWithoutUserInput = {
@@ -2763,6 +2978,7 @@ export type ChangeSetUpdateWithoutProjectInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutProjectInput = {
@@ -2797,6 +3013,7 @@ export type ChangeSetUncheckedUpdateWithoutProjectInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateManyWithoutProjectInput = {
@@ -2887,6 +3104,7 @@ export type ChangeSetUpdateWithoutConversationInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutConversationInput = {
@@ -2921,6 +3139,7 @@ export type ChangeSetUncheckedUpdateWithoutConversationInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateManyWithoutConversationInput = {
@@ -3011,6 +3230,7 @@ export type ChangeSetUpdateWithoutPlanInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutPlanInput = {
@@ -3045,6 +3265,7 @@ export type ChangeSetUncheckedUpdateWithoutPlanInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateManyWithoutPlanInput = {
@@ -3135,6 +3356,7 @@ export type ChangeSetUpdateWithoutExecutionInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateWithoutExecutionInput = {
@@ -3169,6 +3391,7 @@ export type ChangeSetUncheckedUpdateWithoutExecutionInput = {
   reviewComments?: Prisma.ChangeSetReviewCommentUncheckedUpdateManyWithoutChangeSetNestedInput
   reviewItemStates?: Prisma.ChangeSetReviewItemStateUncheckedUpdateManyWithoutChangeSetNestedInput
   verificationRuns?: Prisma.VerificationRunUncheckedUpdateManyWithoutChangeSetNestedInput
+  recoveryRuns?: Prisma.RecoveryRunUncheckedUpdateManyWithoutChangeSetNestedInput
 }
 
 export type ChangeSetUncheckedUpdateManyWithoutExecutionInput = {
@@ -3211,6 +3434,7 @@ export type ChangeSetCountOutputType = {
   reviewComments: number
   reviewItemStates: number
   verificationRuns: number
+  recoveryRuns: number
 }
 
 export type ChangeSetCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3220,6 +3444,7 @@ export type ChangeSetCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensi
   reviewComments?: boolean | ChangeSetCountOutputTypeCountReviewCommentsArgs
   reviewItemStates?: boolean | ChangeSetCountOutputTypeCountReviewItemStatesArgs
   verificationRuns?: boolean | ChangeSetCountOutputTypeCountVerificationRunsArgs
+  recoveryRuns?: boolean | ChangeSetCountOutputTypeCountRecoveryRunsArgs
 }
 
 /**
@@ -3274,6 +3499,13 @@ export type ChangeSetCountOutputTypeCountVerificationRunsArgs<ExtArgs extends ru
   where?: Prisma.VerificationRunWhereInput
 }
 
+/**
+ * ChangeSetCountOutputType without action
+ */
+export type ChangeSetCountOutputTypeCountRecoveryRunsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RecoveryRunWhereInput
+}
+
 
 export type ChangeSetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3313,6 +3545,7 @@ export type ChangeSetSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   reviewComments?: boolean | Prisma.ChangeSet$reviewCommentsArgs<ExtArgs>
   reviewItemStates?: boolean | Prisma.ChangeSet$reviewItemStatesArgs<ExtArgs>
   verificationRuns?: boolean | Prisma.ChangeSet$verificationRunsArgs<ExtArgs>
+  recoveryRuns?: boolean | Prisma.ChangeSet$recoveryRunsArgs<ExtArgs>
   _count?: boolean | Prisma.ChangeSetCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["changeSet"]>
 
@@ -3426,6 +3659,7 @@ export type ChangeSetInclude<ExtArgs extends runtime.Types.Extensions.InternalAr
   reviewComments?: boolean | Prisma.ChangeSet$reviewCommentsArgs<ExtArgs>
   reviewItemStates?: boolean | Prisma.ChangeSet$reviewItemStatesArgs<ExtArgs>
   verificationRuns?: boolean | Prisma.ChangeSet$verificationRunsArgs<ExtArgs>
+  recoveryRuns?: boolean | Prisma.ChangeSet$recoveryRunsArgs<ExtArgs>
   _count?: boolean | Prisma.ChangeSetCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ChangeSetIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3457,6 +3691,7 @@ export type $ChangeSetPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     reviewComments: Prisma.$ChangeSetReviewCommentPayload<ExtArgs>[]
     reviewItemStates: Prisma.$ChangeSetReviewItemStatePayload<ExtArgs>[]
     verificationRuns: Prisma.$VerificationRunPayload<ExtArgs>[]
+    recoveryRuns: Prisma.$RecoveryRunPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3890,6 +4125,7 @@ export interface Prisma__ChangeSetClient<T, Null = never, ExtArgs extends runtim
   reviewComments<T extends Prisma.ChangeSet$reviewCommentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChangeSet$reviewCommentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChangeSetReviewCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   reviewItemStates<T extends Prisma.ChangeSet$reviewItemStatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChangeSet$reviewItemStatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChangeSetReviewItemStatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   verificationRuns<T extends Prisma.ChangeSet$verificationRunsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChangeSet$verificationRunsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VerificationRunPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  recoveryRuns<T extends Prisma.ChangeSet$recoveryRunsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChangeSet$recoveryRunsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecoveryRunPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4544,6 +4780,30 @@ export type ChangeSet$verificationRunsArgs<ExtArgs extends runtime.Types.Extensi
   take?: number
   skip?: number
   distinct?: Prisma.VerificationRunScalarFieldEnum | Prisma.VerificationRunScalarFieldEnum[]
+}
+
+/**
+ * ChangeSet.recoveryRuns
+ */
+export type ChangeSet$recoveryRunsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RecoveryRun
+   */
+  select?: Prisma.RecoveryRunSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RecoveryRun
+   */
+  omit?: Prisma.RecoveryRunOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RecoveryRunInclude<ExtArgs> | null
+  where?: Prisma.RecoveryRunWhereInput
+  orderBy?: Prisma.RecoveryRunOrderByWithRelationInput | Prisma.RecoveryRunOrderByWithRelationInput[]
+  cursor?: Prisma.RecoveryRunWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RecoveryRunScalarFieldEnum | Prisma.RecoveryRunScalarFieldEnum[]
 }
 
 /**

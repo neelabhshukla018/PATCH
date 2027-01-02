@@ -388,3 +388,90 @@ export const VerificationCheckStatus = {
 } as const
 
 export type VerificationCheckStatus = (typeof VerificationCheckStatus)[keyof typeof VerificationCheckStatus]
+
+
+export const RecoveryRunStatus = {
+  PENDING: 'PENDING',
+  PLANNING: 'PLANNING',
+  AWAITING_APPROVAL: 'AWAITING_APPROVAL',
+  APPROVED: 'APPROVED',
+  RUNNING: 'RUNNING',
+  PARTIALLY_RECOVERED: 'PARTIALLY_RECOVERED',
+  RECOVERED: 'RECOVERED',
+  CONFLICT: 'CONFLICT',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type RecoveryRunStatus = (typeof RecoveryRunStatus)[keyof typeof RecoveryRunStatus]
+
+
+export const RecoveryItemStatus = {
+  PENDING: 'PENDING',
+  PLANNED: 'PLANNED',
+  READY: 'READY',
+  RUNNING: 'RUNNING',
+  RECOVERED: 'RECOVERED',
+  SKIPPED: 'SKIPPED',
+  CONFLICT: 'CONFLICT',
+  FAILED: 'FAILED',
+  UNCERTAIN: 'UNCERTAIN'
+} as const
+
+export type RecoveryItemStatus = (typeof RecoveryItemStatus)[keyof typeof RecoveryItemStatus]
+
+
+export const RecoveryOperationType = {
+  CREATE: 'CREATE',
+  UPDATE: 'UPDATE',
+  DELETE: 'DELETE',
+  RENAME: 'RENAME',
+  CREATE_DIRECTORY: 'CREATE_DIRECTORY',
+  RENAME_DIRECTORY: 'RENAME_DIRECTORY'
+} as const
+
+export type RecoveryOperationType = (typeof RecoveryOperationType)[keyof typeof RecoveryOperationType]
+
+
+export const RecoveryRiskLevel = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+  BLOCKED: 'BLOCKED'
+} as const
+
+export type RecoveryRiskLevel = (typeof RecoveryRiskLevel)[keyof typeof RecoveryRiskLevel]
+
+
+export const RecoveryApprovalLevel = {
+  NONE: 'NONE',
+  CONFIRM: 'CONFIRM',
+  EXPLICIT_APPROVAL: 'EXPLICIT_APPROVAL',
+  BLOCKED: 'BLOCKED'
+} as const
+
+export type RecoveryApprovalLevel = (typeof RecoveryApprovalLevel)[keyof typeof RecoveryApprovalLevel]
+
+
+export const RecoveryTargetType = {
+  CHANGE_SET: 'CHANGE_SET',
+  EXECUTION: 'EXECUTION',
+  VERIFICATION_RUN: 'VERIFICATION_RUN',
+  FILE_OPERATION: 'FILE_OPERATION'
+} as const
+
+export type RecoveryTargetType = (typeof RecoveryTargetType)[keyof typeof RecoveryTargetType]
+
+
+export const RecoveryReason = {
+  FAILED_CHANGE_SET: 'FAILED_CHANGE_SET',
+  PARTIAL_CHANGE_SET: 'PARTIAL_CHANGE_SET',
+  FAILED_VERIFICATION: 'FAILED_VERIFICATION',
+  FAILED_EXECUTION: 'FAILED_EXECUTION',
+  INTERRUPTED_EXECUTION: 'INTERRUPTED_EXECUTION',
+  USER_REQUESTED: 'USER_REQUESTED',
+  CONFLICT_RECOVERY: 'CONFLICT_RECOVERY',
+  PROCESS_INTERRUPTION: 'PROCESS_INTERRUPTION'
+} as const
+
+export type RecoveryReason = (typeof RecoveryReason)[keyof typeof RecoveryReason]

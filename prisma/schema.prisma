@@ -36,6 +36,7 @@ model User {
   changeSetReviewComments ChangeSetReviewComment[]
   changeSetReviewItemStates ChangeSetReviewItemState[]
   verificationRuns        VerificationRun[]
+  recoveryRuns            RecoveryRun[]
 
   @@map("users")
 }
@@ -169,6 +170,7 @@ model Project {
   changeSetReviews   ChangeSetReview[]
   changeSetReviewComments ChangeSetReviewComment[]
   verificationRuns   VerificationRun[]
+  recoveryRuns       RecoveryRun[]
 
   @@unique([userId, githubRepoId])
   @@index([userId, lastOpenedAt])
@@ -714,6 +716,7 @@ model AgentExecution {
   approvals     AgentExecutionApproval[]
   decisions     AgentDecision[]
   changeSets    ChangeSet[]
+  recoveryRuns  RecoveryRun[]
 
   @@index([userId, projectId, createdAt])
   @@index([projectId, status])
@@ -991,6 +994,7 @@ model ChangeSet {
   reviewComments ChangeSetReviewComment[]
   reviewItemStates ChangeSetReviewItemState[]
   verificationRuns VerificationRun[]
+  recoveryRuns     RecoveryRun[]
 
   @@index([userId, projectId, updatedAt])
   @@index([projectId, status])
@@ -1242,6 +1246,7 @@ model VerificationRun {
   project   Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   changeSet ChangeSet?                @relation(fields: [changeSetId], references: [id], onDelete: SetNull)
   checks    VerificationCheckResult[]
+  recoveryRuns RecoveryRun[]
 
   @@index([userId, projectId, createdAt])
   @@index([projectId, status])
@@ -1292,4 +1297,193 @@ model VerificationCheckResult {
   @@index([runId, status])
   @@index([commandExecutionId])
   @@map("verification_check_results")
+}
+
+// ---------------------------------------------------------------------------
+// Stage 10.6: Safe Recovery & Rollback
+// ---------------------------------------------------------------------------
+
+enum RecoveryRunStatus {
+  PENDING
+  PLANNING
+  AWAITING_APPROVAL
+  APPROVED
+  RUNNING
+  PARTIALLY_RECOVERED
+  RECOVERED
+  CONFLICT
+  FAILED
+  CANCELLED
+}
+
+enum RecoveryItemStatus {
+  PENDING
+  PLANNED
+  READY
+  RUNNING
+  RECOVERED
+  SKIPPED
+  CONFLICT
+  FAILED
+  UNCERTAIN
+}
+
+enum RecoveryOperationType {
+  CREATE
+  UPDATE
+  DELETE
+  RENAME
+  CREATE_DIRECTORY
+  RENAME_DIRECTORY
+}
+
+enum RecoveryRiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  BLOCKED
+}
+
+enum RecoveryApprovalLevel {
+  NONE
+  CONFIRM
+  EXPLICIT_APPROVAL
+  BLOCKED
+}
+
+enum RecoveryTargetType {
+  CHANGE_SET
+  EXECUTION
+  VERIFICATION_RUN
+  FILE_OPERATION
+}
+
+enum RecoveryReason {
+  FAILED_CHANGE_SET
+  PARTIAL_CHANGE_SET
+  FAILED_VERIFICATION
+  FAILED_EXECUTION
+  INTERRUPTED_EXECUTION
+  USER_REQUESTED
+  CONFLICT_RECOVERY
+  PROCESS_INTERRUPTION
+}
+
+model RecoveryRun {
+  id                     String                @id @default(uuid()) @db.Uuid
+  userId                 String                @map("user_id") @db.Uuid
+  projectId              String                @map("project_id") @db.Uuid
+  source                 ProjectSource
+  targetType             RecoveryTargetType    @map("target_type")
+  targetId               String?               @map("target_id") @db.Uuid
+  changeSetId            String?               @map("change_set_id") @db.Uuid
+  executionId            String?               @map("execution_id") @db.Uuid
+  verificationRunId      String?               @map("verification_run_id") @db.Uuid
+  postVerificationRunId  String?               @map("post_verification_run_id") @db.Uuid
+  reason                 RecoveryReason        @default(USER_REQUESTED)
+  title                  String                @default("Safe Recovery")
+  summaryText            String                @default("") @map("summary_text")
+  status                 RecoveryRunStatus     @default(PENDING)
+  riskLevel              RecoveryRiskLevel     @default(MEDIUM) @map("risk_level")
+  approvalLevel          RecoveryApprovalLevel @default(CONFIRM) @map("approval_level")
+  idempotencyKey         String?               @unique @map("idempotency_key")
+  lockToken              String?               @map("lock_token")
+  lockAcquiredAt         DateTime?             @map("lock_acquired_at") @db.Timestamptz
+  lockExpiresAt          DateTime?             @map("lock_expires_at") @db.Timestamptz
+  isGlobalAtomic         Boolean               @default(false) @map("is_global_atomic")
+  plan                   Json                  @default("{}")
+  conflicts              Json                  @default("[]")
+  risks                  Json                  @default("[]")
+  expectedVerification   Json                  @default("[]") @map("expected_verification")
+  verificationOutcome    Json?                 @map("verification_outcome")
+  report                 Json?
+  decisionId             String?               @map("decision_id") @db.Uuid
+  errorCode              String?               @map("error_code")
+  errorMessage           String?               @map("error_message")
+  approvedAt             DateTime?             @map("approved_at") @db.Timestamptz
+  approvedByUserId       String?               @map("approved_by_user_id") @db.Uuid
+  approvalNote           String?               @map("approval_note")
+  startedAt              DateTime?             @map("started_at") @db.Timestamptz
+  cancelledAt            DateTime?             @map("cancelled_at") @db.Timestamptz
+  cancelledByUserId      String?               @map("cancelled_by_user_id") @db.Uuid
+  cancellationReason     String?               @map("cancellation_reason")
+  completedAt            DateTime?             @map("completed_at") @db.Timestamptz
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  changeSet       ChangeSet?      @relation(fields: [changeSetId], references: [id], onDelete: SetNull)
+  execution       AgentExecution? @relation(fields: [executionId], references: [id], onDelete: SetNull)
+  verificationRun VerificationRun? @relation(fields: [verificationRunId], references: [id], onDelete: SetNull)
+  items           RecoveryItem[]
+  events          RecoveryEvent[]
+
+  @@index([userId, projectId, createdAt])
+  @@index([projectId, status])
+  @@index([changeSetId])
+  @@index([executionId])
+  @@index([verificationRunId])
+  @@map("recovery_runs")
+}
+
+model RecoveryItem {
+  id                  String                @id @default(uuid()) @db.Uuid
+  recoveryRunId       String                @map("recovery_run_id") @db.Uuid
+  itemKey             String                @map("item_key")
+  sourceItemId        String?               @map("source_item_id")
+  fileOperationId     String?               @map("file_operation_id") @db.Uuid
+  operation           RecoveryOperationType
+  status              RecoveryItemStatus    @default(PENDING)
+  path                String
+  newPath             String?               @map("new_path")
+  recoveryOrder       Int                   @default(0) @map("recovery_order")
+  dependsOn           Json                  @default("[]") @map("depends_on")
+  originalExists      Boolean               @default(false) @map("original_exists")
+  originalFingerprint String?               @map("original_fingerprint")
+  expectedCurrentFp   String?               @map("expected_current_fp")
+  currentFingerprint  String?               @map("current_fingerprint")
+  expectedRestoreFp   String?               @map("expected_restore_fp")
+  actualRestoredFp    String?               @map("actual_restored_fp")
+  snapshotAvailable   Boolean               @default(false) @map("snapshot_available")
+  snapshotTruncated   Boolean               @default(false) @map("snapshot_truncated")
+  snapshotContent     String?               @map("snapshot_content")
+  riskLevel           RecoveryRiskLevel     @default(MEDIUM) @map("risk_level")
+  conflicts           Json                  @default("[]")
+  resolutionAction    String?               @map("resolution_action")
+  resolutionNote      String?               @map("resolution_note")
+  resolvedAt          DateTime?             @map("resolved_at") @db.Timestamptz
+  resolvedByUserId    String?               @map("resolved_by_user_id") @db.Uuid
+  resultAction        String?               @map("result_action")
+  revertOperationId   String?               @map("revert_operation_id") @db.Uuid
+  errorCode           String?               @map("error_code")
+  errorMessage        String?               @map("error_message")
+  attemptCount        Int                   @default(0) @map("attempt_count")
+  startedAt           DateTime?             @map("started_at") @db.Timestamptz
+  completedAt         DateTime?             @map("completed_at") @db.Timestamptz
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+
+  recoveryRun RecoveryRun @relation(fields: [recoveryRunId], references: [id], onDelete: Cascade)
+
+  @@unique([recoveryRunId, itemKey])
+  @@index([recoveryRunId, recoveryOrder])
+  @@index([recoveryRunId, status])
+  @@map("recovery_items")
+}
+
+model RecoveryEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  recoveryRunId String   @map("recovery_run_id") @db.Uuid
+  seq           Int
+  type          String
+  itemKey       String?  @map("item_key")
+  payload       Json     @default("{}")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  recoveryRun RecoveryRun @relation(fields: [recoveryRunId], references: [id], onDelete: Cascade)
+
+  @@unique([recoveryRunId, seq])
+  @@index([recoveryRunId, createdAt])
+  @@map("recovery_events")
 }

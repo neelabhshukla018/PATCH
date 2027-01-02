@@ -428,7 +428,10 @@ export const ModelName = {
   ChangeSetReviewComment: 'ChangeSetReviewComment',
   ChangeSetReviewItemState: 'ChangeSetReviewItemState',
   VerificationRun: 'VerificationRun',
-  VerificationCheckResult: 'VerificationCheckResult'
+  VerificationCheckResult: 'VerificationCheckResult',
+  RecoveryRun: 'RecoveryRun',
+  RecoveryItem: 'RecoveryItem',
+  RecoveryEvent: 'RecoveryEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -444,7 +447,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer" | "agentExecution" | "agentExecutionTask" | "agentToolCall" | "agentVerification" | "agentExecutionEvent" | "agentExecutionApproval" | "agentDecision" | "changeSet" | "changeSetItem" | "changeSetRevision" | "changeSetReview" | "changeSetReviewComment" | "changeSetReviewItemState" | "verificationRun" | "verificationCheckResult"
+    modelProps: "user" | "account" | "session" | "verification" | "rateLimit" | "gitHubInstallation" | "project" | "projectFile" | "projectScan" | "agentConversation" | "agentMessage" | "agentTaskPlan" | "agentTask" | "agentTaskPlanRevision" | "fileOperationRecord" | "commandExecution" | "previewServer" | "agentExecution" | "agentExecutionTask" | "agentToolCall" | "agentVerification" | "agentExecutionEvent" | "agentExecutionApproval" | "agentDecision" | "changeSet" | "changeSetItem" | "changeSetRevision" | "changeSetReview" | "changeSetReviewComment" | "changeSetReviewItemState" | "verificationRun" | "verificationCheckResult" | "recoveryRun" | "recoveryItem" | "recoveryEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2816,6 +2819,228 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    RecoveryRun: {
+      payload: Prisma.$RecoveryRunPayload<ExtArgs>
+      fields: Prisma.RecoveryRunFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RecoveryRunFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RecoveryRunFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload>
+        }
+        findFirst: {
+          args: Prisma.RecoveryRunFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RecoveryRunFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload>
+        }
+        findMany: {
+          args: Prisma.RecoveryRunFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload>[]
+        }
+        create: {
+          args: Prisma.RecoveryRunCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload>
+        }
+        createMany: {
+          args: Prisma.RecoveryRunCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RecoveryRunCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload>[]
+        }
+        delete: {
+          args: Prisma.RecoveryRunDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload>
+        }
+        update: {
+          args: Prisma.RecoveryRunUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload>
+        }
+        deleteMany: {
+          args: Prisma.RecoveryRunDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RecoveryRunUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RecoveryRunUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload>[]
+        }
+        upsert: {
+          args: Prisma.RecoveryRunUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryRunPayload>
+        }
+        aggregate: {
+          args: Prisma.RecoveryRunAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRecoveryRun>
+        }
+        groupBy: {
+          args: Prisma.RecoveryRunGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RecoveryRunGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RecoveryRunCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RecoveryRunCountAggregateOutputType> | number
+        }
+      }
+    }
+    RecoveryItem: {
+      payload: Prisma.$RecoveryItemPayload<ExtArgs>
+      fields: Prisma.RecoveryItemFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RecoveryItemFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RecoveryItemFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload>
+        }
+        findFirst: {
+          args: Prisma.RecoveryItemFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RecoveryItemFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload>
+        }
+        findMany: {
+          args: Prisma.RecoveryItemFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload>[]
+        }
+        create: {
+          args: Prisma.RecoveryItemCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload>
+        }
+        createMany: {
+          args: Prisma.RecoveryItemCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RecoveryItemCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload>[]
+        }
+        delete: {
+          args: Prisma.RecoveryItemDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload>
+        }
+        update: {
+          args: Prisma.RecoveryItemUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload>
+        }
+        deleteMany: {
+          args: Prisma.RecoveryItemDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RecoveryItemUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RecoveryItemUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload>[]
+        }
+        upsert: {
+          args: Prisma.RecoveryItemUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryItemPayload>
+        }
+        aggregate: {
+          args: Prisma.RecoveryItemAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRecoveryItem>
+        }
+        groupBy: {
+          args: Prisma.RecoveryItemGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RecoveryItemGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RecoveryItemCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RecoveryItemCountAggregateOutputType> | number
+        }
+      }
+    }
+    RecoveryEvent: {
+      payload: Prisma.$RecoveryEventPayload<ExtArgs>
+      fields: Prisma.RecoveryEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RecoveryEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RecoveryEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload>
+        }
+        findFirst: {
+          args: Prisma.RecoveryEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RecoveryEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload>
+        }
+        findMany: {
+          args: Prisma.RecoveryEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload>[]
+        }
+        create: {
+          args: Prisma.RecoveryEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload>
+        }
+        createMany: {
+          args: Prisma.RecoveryEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RecoveryEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload>[]
+        }
+        delete: {
+          args: Prisma.RecoveryEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload>
+        }
+        update: {
+          args: Prisma.RecoveryEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.RecoveryEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RecoveryEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RecoveryEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.RecoveryEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecoveryEventPayload>
+        }
+        aggregate: {
+          args: Prisma.RecoveryEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRecoveryEvent>
+        }
+        groupBy: {
+          args: Prisma.RecoveryEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RecoveryEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RecoveryEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RecoveryEventCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3596,6 +3821,106 @@ export const VerificationCheckResultScalarFieldEnum = {
 export type VerificationCheckResultScalarFieldEnum = (typeof VerificationCheckResultScalarFieldEnum)[keyof typeof VerificationCheckResultScalarFieldEnum]
 
 
+export const RecoveryRunScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  projectId: 'projectId',
+  source: 'source',
+  targetType: 'targetType',
+  targetId: 'targetId',
+  changeSetId: 'changeSetId',
+  executionId: 'executionId',
+  verificationRunId: 'verificationRunId',
+  postVerificationRunId: 'postVerificationRunId',
+  reason: 'reason',
+  title: 'title',
+  summaryText: 'summaryText',
+  status: 'status',
+  riskLevel: 'riskLevel',
+  approvalLevel: 'approvalLevel',
+  idempotencyKey: 'idempotencyKey',
+  lockToken: 'lockToken',
+  lockAcquiredAt: 'lockAcquiredAt',
+  lockExpiresAt: 'lockExpiresAt',
+  isGlobalAtomic: 'isGlobalAtomic',
+  plan: 'plan',
+  conflicts: 'conflicts',
+  risks: 'risks',
+  expectedVerification: 'expectedVerification',
+  verificationOutcome: 'verificationOutcome',
+  report: 'report',
+  decisionId: 'decisionId',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
+  approvalNote: 'approvalNote',
+  startedAt: 'startedAt',
+  cancelledAt: 'cancelledAt',
+  cancelledByUserId: 'cancelledByUserId',
+  cancellationReason: 'cancellationReason',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RecoveryRunScalarFieldEnum = (typeof RecoveryRunScalarFieldEnum)[keyof typeof RecoveryRunScalarFieldEnum]
+
+
+export const RecoveryItemScalarFieldEnum = {
+  id: 'id',
+  recoveryRunId: 'recoveryRunId',
+  itemKey: 'itemKey',
+  sourceItemId: 'sourceItemId',
+  fileOperationId: 'fileOperationId',
+  operation: 'operation',
+  status: 'status',
+  path: 'path',
+  newPath: 'newPath',
+  recoveryOrder: 'recoveryOrder',
+  dependsOn: 'dependsOn',
+  originalExists: 'originalExists',
+  originalFingerprint: 'originalFingerprint',
+  expectedCurrentFp: 'expectedCurrentFp',
+  currentFingerprint: 'currentFingerprint',
+  expectedRestoreFp: 'expectedRestoreFp',
+  actualRestoredFp: 'actualRestoredFp',
+  snapshotAvailable: 'snapshotAvailable',
+  snapshotTruncated: 'snapshotTruncated',
+  snapshotContent: 'snapshotContent',
+  riskLevel: 'riskLevel',
+  conflicts: 'conflicts',
+  resolutionAction: 'resolutionAction',
+  resolutionNote: 'resolutionNote',
+  resolvedAt: 'resolvedAt',
+  resolvedByUserId: 'resolvedByUserId',
+  resultAction: 'resultAction',
+  revertOperationId: 'revertOperationId',
+  errorCode: 'errorCode',
+  errorMessage: 'errorMessage',
+  attemptCount: 'attemptCount',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RecoveryItemScalarFieldEnum = (typeof RecoveryItemScalarFieldEnum)[keyof typeof RecoveryItemScalarFieldEnum]
+
+
+export const RecoveryEventScalarFieldEnum = {
+  id: 'id',
+  recoveryRunId: 'recoveryRunId',
+  seq: 'seq',
+  type: 'type',
+  itemKey: 'itemKey',
+  payload: 'payload',
+  createdAt: 'createdAt'
+} as const
+
+export type RecoveryEventScalarFieldEnum = (typeof RecoveryEventScalarFieldEnum)[keyof typeof RecoveryEventScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -4176,6 +4501,104 @@ export type ListEnumVerificationCheckStatusFieldRefInput<$PrismaModel> = FieldRe
 
 
 /**
+ * Reference to a field of type 'RecoveryTargetType'
+ */
+export type EnumRecoveryTargetTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryTargetType'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryTargetType[]'
+ */
+export type ListEnumRecoveryTargetTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryTargetType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryReason'
+ */
+export type EnumRecoveryReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryReason'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryReason[]'
+ */
+export type ListEnumRecoveryReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryReason[]'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryRunStatus'
+ */
+export type EnumRecoveryRunStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryRunStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryRunStatus[]'
+ */
+export type ListEnumRecoveryRunStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryRunStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryRiskLevel'
+ */
+export type EnumRecoveryRiskLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryRiskLevel'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryRiskLevel[]'
+ */
+export type ListEnumRecoveryRiskLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryRiskLevel[]'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryApprovalLevel'
+ */
+export type EnumRecoveryApprovalLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryApprovalLevel'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryApprovalLevel[]'
+ */
+export type ListEnumRecoveryApprovalLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryApprovalLevel[]'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryOperationType'
+ */
+export type EnumRecoveryOperationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryOperationType'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryOperationType[]'
+ */
+export type ListEnumRecoveryOperationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryOperationType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryItemStatus'
+ */
+export type EnumRecoveryItemStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryItemStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'RecoveryItemStatus[]'
+ */
+export type ListEnumRecoveryItemStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RecoveryItemStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -4371,6 +4794,9 @@ export type GlobalOmitConfig = {
   changeSetReviewItemState?: Prisma.ChangeSetReviewItemStateOmit
   verificationRun?: Prisma.VerificationRunOmit
   verificationCheckResult?: Prisma.VerificationCheckResultOmit
+  recoveryRun?: Prisma.RecoveryRunOmit
+  recoveryItem?: Prisma.RecoveryItemOmit
+  recoveryEvent?: Prisma.RecoveryEventOmit
 }
 
 /* Types for Logging */
