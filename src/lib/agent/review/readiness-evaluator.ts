@@ -78,6 +78,29 @@ export function evaluateEngineeringReadiness(
       evidenceIds: changeEvIds,
     });
   }
+  const unassociated = agg.reviewAudit.unassociatedDecisions ?? [];
+  if (unassociated.length > 0) {
+    limitations.push(
+      `${unassociated.length} historical decision(s) could not be reliably linked to the current workflow and were preserved for audit review.`
+    );
+  }
+  const superseded = agg.reviewAudit.supersededDecisions ?? [];
+  if (superseded.length > 0) {
+    limitations.push(
+      `${superseded.length} superseded historical decision(s) are preserved in audit evidence and excluded from active blockers.`
+    );
+  }
+  if (agg.changeSummary.hashMismatches && agg.changeSummary.hashMismatches.length > 0) {
+    changeStatuses.push("NEEDS_ATTENTION");
+    changeReasonCodes.push("FILE_HASH_MISMATCH");
+    pushReason({
+      code: "FILE_HASH_MISMATCH",
+      severity: "warning",
+      dimension: "change_integrity",
+      message: `${agg.changeSummary.hashMismatches.length} file hash mismatch(es) detected across sequential operations.`,
+      evidenceIds: changeEvIds,
+    });
+  }
   const changeStatus = worstStatus(changeStatuses);
   dimensions.push({
     dimension: "change_integrity",
@@ -100,11 +123,15 @@ export function evaluateEngineeringReadiness(
   if (agg.reviewAudit.status === "rejected") {
     reviewStatuses.push("BLOCKED");
     reviewReasonCodes.push("REVIEW_REJECTED");
+    const activeSources = agg.reviewAudit.activeRejectionSources ?? [];
     pushReason({
       code: "REVIEW_REJECTED",
       severity: "blocker",
       dimension: "review_integrity",
-      message: "A review, plan, or decision was rejected.",
+      message:
+        activeSources.length > 0
+          ? `An active review, plan, or decision was rejected (${activeSources.join(", ")}).`
+          : "A review, plan, or decision was rejected.",
       evidenceIds: reviewEvIds,
     });
   } else if (agg.reviewAudit.status === "changes_requested") {

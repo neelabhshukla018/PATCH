@@ -118,6 +118,7 @@ export const PERMITTED_EXECUTABLES = [
   "npm",
   "pnpm",
   "yarn",
+  "bun",
   "npx",
   "git",
   "python",
@@ -364,7 +365,7 @@ function classifyCommand(
     };
   }
 
-  if (executable === "npm" || executable === "pnpm" || executable === "yarn") {
+  if (executable === "npm" || executable === "pnpm" || executable === "yarn" || executable === "bun") {
     if (args.length === 1 && (first === "--version" || first === "-v")) {
       return { allowed: true, riskLevel: "read_only", requiresApproval: false };
     }

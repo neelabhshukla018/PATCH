@@ -175,6 +175,11 @@ async function assertProjectOwned(userId: string, projectId: string) {
           path: {
             in: [
               "package.json",
+              "package-lock.json",
+              "pnpm-lock.yaml",
+              "yarn.lock",
+              "bun.lock",
+              "bun.lockb",
               "tsconfig.json",
               "pyproject.toml",
               "requirements.txt",
@@ -210,18 +215,42 @@ async function loadBaselineContext(input: {
   projectId: string;
   baselineRunId?: string | null;
 }): Promise<BaselineRunContext> {
+  const isBaselineRunIncomplete = (
+    r: VerificationRun & { checks: VerificationCheckResult[] }
+  ): boolean => {
+    const dbStatus = fromDbRunStatus(r.status);
+    return (
+      dbStatus === "cancelled" ||
+      dbStatus === "timed_out" ||
+      dbStatus === "blocked" ||
+      dbStatus === "running" ||
+      dbStatus === "pending" ||
+      dbStatus === "ready" ||
+      dbStatus === "planning" ||
+      r.checks.length === 0 ||
+      r.checks.some(
+        (c) =>
+          c.required &&
+          (c.status === "SKIPPED" ||
+            c.status === "CANCELLED" ||
+            c.status === "NOT_AVAILABLE" ||
+            c.status === "TIMED_OUT" ||
+            c.status === "BLOCKED" ||
+            c.status === "PENDING" ||
+            c.status === "READY" ||
+            c.status === "RUNNING")
+      )
+    );
+  };
+
   let row: (VerificationRun & { checks: VerificationCheckResult[] }) | null = null;
 
   if (input.baselineRunId) {
-    row = await prisma.verificationRun.findFirst({
-      where: {
-        id: input.baselineRunId,
-        projectId: input.projectId,
-        userId: input.userId,
-      },
+    const found = await prisma.verificationRun.findUnique({
+      where: { id: input.baselineRunId },
       include: { checks: true },
     });
-    if (!row) {
+    if (!found) {
       return {
         status: "missing",
         baselineRunId: null,
@@ -230,17 +259,27 @@ async function loadBaselineContext(input: {
         checks: [],
       };
     }
+    if (found.projectId !== input.projectId || found.userId !== input.userId) {
+      throw new VerificationError(
+        "CROSS_PROJECT_BASELINE",
+        "Baseline verification run does not belong to this project.",
+        403
+      );
+    }
+    row = found;
   } else {
-    // Auto-select most recent completed run without a Change Set or any terminal run
-    row = await prisma.verificationRun.findFirst({
+    // Prefer the most recent complete terminal run; fall back to most recent terminal run (marked incomplete honestly)
+    const candidates = await prisma.verificationRun.findMany({
       where: {
         projectId: input.projectId,
         userId: input.userId,
         status: { in: ["PASSED", "FAILED", "PARTIALLY_PASSED"] },
       },
       orderBy: { completedAt: "desc" },
+      take: 10,
       include: { checks: true },
     });
+    row = candidates.find((c) => !isBaselineRunIncomplete(c)) ?? candidates[0] ?? null;
   }
 
   if (!row) {
@@ -253,17 +292,7 @@ async function loadBaselineContext(input: {
     };
   }
 
-  const dbStatus = fromDbRunStatus(row.status);
-  const incomplete =
-    dbStatus === "cancelled" ||
-    dbStatus === "timed_out" ||
-    dbStatus === "blocked" ||
-    dbStatus === "running" ||
-    dbStatus === "pending" ||
-    dbStatus === "ready" ||
-    dbStatus === "planning" ||
-    row.checks.length === 0 ||
-    row.checks.some((c) => c.required && c.status === "SKIPPED");
+  const incomplete = isBaselineRunIncomplete(row);
 
   return {
     status: incomplete ? "incomplete" : "available",

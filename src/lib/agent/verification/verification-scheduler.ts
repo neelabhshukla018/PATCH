@@ -202,7 +202,7 @@ export async function executeVerificationSchedule(
           const outcome: ScheduledCheckOutcome = {
             checkKey: check.checkKey,
             commandExecutionId: null,
-            status: "skipped",
+            status: "blocked",
             exitCode: null,
             stdout: "",
             stderr: "",
@@ -212,7 +212,7 @@ export async function executeVerificationSchedule(
             timedOut: false,
             cancelled: false,
             failureAnalysis: null,
-            summary: `${check.name} skipped because prerequisite check(s) did not pass: ${failedDeps.join(", ")}.`,
+            summary: `${check.name} blocked because prerequisite check(s) did not pass: ${failedDeps.join(", ")}.`,
             errorMessage: null,
             startedAt,
             completedAt: new Date().toISOString(),

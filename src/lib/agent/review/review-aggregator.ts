@@ -33,6 +33,7 @@ export interface ReviewProjectRef {
 export interface ReviewPlanInput {
   id: string;
   projectId: string;
+  parentPlanId?: string | null;
   title: string;
   objective: string;
   expectedOutcome: string;
@@ -42,6 +43,7 @@ export interface ReviewPlanInput {
   risks?: unknown;
   missingInformation?: unknown;
   validationWarnings?: unknown;
+  sourceContext?: unknown;
   approvedAt?: string | null;
   approvedByUserId?: string | null;
   rejectedAt?: string | null;
@@ -200,7 +202,10 @@ export interface ReviewFileOperationInput {
   path: string;
   newPath: string | null;
   summary: string | null;
+  previousFingerprint?: string | null;
+  newFingerprint?: string | null;
   diffStats?: unknown;
+  metadata?: unknown;
   revertsOperationId: string | null;
   errorCode: string | null;
   errorMessage: string | null;
@@ -366,10 +371,47 @@ function moduleFromPath(filePath: string): string {
 function readDiffStats(value: unknown): { additions: number | null; deletions: number | null; reliable: boolean } {
   const rec = asRecord(value);
   if (!rec) return { additions: null, deletions: null, reliable: false };
-  const add = typeof rec.additions === "number" ? rec.additions : typeof rec.added === "number" ? rec.added : null;
-  const del = typeof rec.deletions === "number" ? rec.deletions : typeof rec.removed === "number" ? rec.removed : null;
+  if (rec.isBinary === true || rec.unavailable === true || rec.truncated === true) {
+    return { additions: null, deletions: null, reliable: false };
+  }
+  const add =
+    typeof rec.additions === "number"
+      ? rec.additions
+      : typeof rec.added === "number"
+        ? rec.added
+        : typeof rec.addedLines === "number"
+          ? rec.addedLines
+          : null;
+  const del =
+    typeof rec.deletions === "number"
+      ? rec.deletions
+      : typeof rec.removed === "number"
+        ? rec.removed
+        : typeof rec.removedLines === "number"
+          ? rec.removedLines
+          : null;
   if (add === null && del === null) return { additions: null, deletions: null, reliable: false };
   return { additions: add ?? 0, deletions: del ?? 0, reliable: true };
+}
+
+function normalizeTitleKey(title: string): string {
+  return title.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function isApprovedLikePlanStatus(status: string): boolean {
+  const s = status.toUpperCase();
+  return s === "APPROVED" || s === "IN_PROGRESS" || s === "COMPLETED";
+}
+
+function isApprovedLikeChangeSetStatus(status: string): boolean {
+  const s = status.toUpperCase();
+  return s === "APPROVED" || s === "APPLYING" || s === "APPLIED" || s === "PARTIALLY_APPLIED";
+}
+
+function parseMs(iso?: string | null): number {
+  if (!iso) return 0;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? 0 : ms;
 }
 
 function normalizeChangeOp(op: string): EngineeringChangeEntry["operation"] {
@@ -397,7 +439,7 @@ export function computeSourceFingerprint(input: EngineeringAggregationInput): st
   const parts: string[] = [
     `project:${input.project.id}`,
     `op:${input.operationType}`,
-    ...input.plans.map((p) => `plan:${p.id}:${p.version}:${p.status}:${p.updatedAt}`).sort(),
+    ...input.plans.map((p) => `plan:${p.id}:${p.version}:${p.status}:${p.parentPlanId ?? ""}:${p.updatedAt}`).sort(),
     ...input.executions.map((e) => `exec:${e.id}:${e.status}:${e.updatedAt}`).sort(),
     ...input.decisions.map((d) => `dec:${d.id}:${d.status}:${d.updatedAt}`).sort(),
     ...input.changeSets
@@ -406,7 +448,12 @@ export function computeSourceFingerprint(input: EngineeringAggregationInput): st
           `cs:${c.id}:${c.version}:${c.status}:${c.updatedAt}:rev=${c.reviews?.length ?? 0}:cmt=${c.reviewComments?.length ?? 0}:unresolved=${c.reviewComments?.filter((cm) => !cm.isResolved).length ?? 0}`
       )
       .sort(),
-    ...input.fileOperations.map((f) => `fop:${f.id}:${f.status}:${f.createdAt}`).sort(),
+    ...input.fileOperations
+      .map(
+        (f) =>
+          `fop:${f.id}:${f.status}:${f.previousFingerprint ?? ""}:${f.newFingerprint ?? ""}:${f.createdAt}`
+      )
+      .sort(),
     ...input.verificationRuns.map((v) => `ver:${v.id}:${v.status}:${v.updatedAt}:chk=${v.checks.length}`).sort(),
     ...input.recoveryRuns.map((r) => `rec:${r.id}:${r.status}:${r.updatedAt}:post=${r.postVerificationRunId ?? ""}`).sort(),
     ...input.scans.map((s) => `scan:${s.id}:${s.status}:${s.createdAt}`).sort(),
@@ -545,13 +592,42 @@ export function aggregateEngineeringEvidence(
     });
   }
 
-  // --- 2. Change Summary (with deduplication & provenance tracking) ---
-  const entryMap = new Map<string, EngineeringChangeEntry>();
+  // --- 2. Change Summary (with operation-ID deduplication, hash reconciliation & provenance tracking) ---
+  const entries: EngineeringChangeEntry[] = [];
   const linkedFileOpIds = new Set<string>();
+  const linkedChangeSetItemIds = new Set<string>();
   const deps: Array<{ from: string; to: string; kind: string }> = [];
   const archImpact = new Set<string>();
   const unresolvedImpactWarnings: string[] = [];
+  const hashMismatches: NonNullable<EngineeringChangeSummary["hashMismatches"]> = [];
   let duplicateHistoryEntriesDeduped = 0;
+
+  // Consume Stage 10.1 impact analysis evidence stored on plans' sourceContext
+  for (const plan of input.plans) {
+    const sc = asRecord(plan.sourceContext);
+    const engPlan = asRecord(sc?.engineeringPlan);
+    const impactRef = asRecord(engPlan?.impactAnalysisReference);
+    if (impactRef) {
+      for (const area of asStringArray(impactRef.affectedModules ?? impactRef.affectedAreas)) {
+        archImpact.add(area);
+      }
+      for (const w of asStringArray(impactRef.warnings)) {
+        unresolvedImpactWarnings.push(w);
+      }
+      for (const f of asStringArray(impactRef.affectedFiles)) {
+        deps.push({ from: plan.id, to: f, kind: "impact_analysis_file" });
+      }
+    }
+    const riskSummary = asRecord(engPlan?.riskSummary);
+    if (riskSummary && Array.isArray(riskSummary.factors)) {
+      for (const factor of riskSummary.factors) {
+        const rec = asRecord(factor);
+        if (rec && typeof rec.summary === "string" && rec.severity === "high") {
+          unresolvedImpactWarnings.push(redactReviewText(rec.summary));
+        }
+      }
+    }
+  }
 
   for (const cs of input.changeSets) {
     for (const rev of cs.revisions ?? []) {
@@ -565,13 +641,13 @@ export function aggregateEngineeringEvidence(
     const impact = asRecord(cs.impactSummary);
     if (impact) {
       for (const w of asStringArray(impact.warnings)) unresolvedImpactWarnings.push(w);
-      for (const a of asStringArray(impact.affectedAreas)) archImpact.add(a);
+      for (const a of asStringArray(impact.affectedAreas ?? impact.affectedModules)) archImpact.add(a);
     }
 
     for (const item of cs.items) {
       if (item.fileOperationId) linkedFileOpIds.add(item.fileOperationId);
+      linkedChangeSetItemIds.add(item.id);
       const op = normalizeChangeOp(item.operation);
-      const key = `${op}:${item.path}:${item.newPath ?? ""}`;
       const stats = readDiffStats(item.diffStats);
       const evId = addEvidence("file_mutation", "stage_10_3", "ChangeSetItem", item.id, {
         timestamp: cs.appliedAt ?? cs.updatedAt,
@@ -580,45 +656,87 @@ export function aggregateEngineeringEvidence(
         quality: stats.reliable ? "authoritative" : "partial",
         summary: `${op.toUpperCase()} ${item.path}${item.newPath ? ` -> ${item.newPath}` : ""}`,
         parentId: cs.id,
+        metadata: item.fileOperationId ? { fileOperationId: item.fileOperationId } : undefined,
       });
 
       for (const dep of asStringArray(item.dependsOn)) {
         deps.push({ from: item.path, to: dep, kind: "change_set_dependency" });
       }
 
-      if (entryMap.has(key)) {
+      // Only deduplicate identical item IDs (re-delivered evidence), never unrelated operations on the same path
+      const existingById = entries.find(
+        (e) => e.operationId && (e.operationId === item.id || (item.fileOperationId && e.operationId === item.fileOperationId))
+      );
+      if (existingById) {
         duplicateHistoryEntriesDeduped += 1;
-        const existing = entryMap.get(key)!;
-        if (!existing.evidenceIds.includes(evId)) existing.evidenceIds.push(evId);
+        if (!existingById.evidenceIds.includes(evId)) existingById.evidenceIds.push(evId);
         continue;
       }
 
-      entryMap.set(key, {
+      const matchingFop = item.fileOperationId
+        ? input.fileOperations.find((f) => f.id === item.fileOperationId)
+        : null;
+      const mergedStats = stats.reliable ? stats : matchingFop ? readDiffStats(matchingFop.diffStats) : stats;
+
+      entries.push({
         path: item.path,
         newPath: item.newPath,
         operation: op,
-        origin: "change_set",
+        origin: matchingFop ? "both" : "change_set",
         originId: cs.id,
+        operationId: item.fileOperationId ?? item.id,
         changeSetId: cs.id,
         executionId: cs.executionId,
         status: item.status.toLowerCase(),
-        additions: stats.additions,
-        deletions: stats.deletions,
-        statsReliable: stats.reliable,
+        additions: mergedStats.additions,
+        deletions: mergedStats.deletions,
+        statsReliable: mergedStats.reliable,
         sensitive: isSensitiveReviewPath(item.path) || (item.newPath ? isSensitiveReviewPath(item.newPath) : false),
         module: moduleFromPath(item.path),
         evidenceIds: [evId],
+        hashReconciliation:
+          matchingFop?.newFingerprint || matchingFop?.previousFingerprint ? "verified" : "unavailable",
+        provenanceDetail: matchingFop
+          ? `Linked ChangeSet ${cs.id} and FileOperation ${matchingFop.id}`
+          : `ChangeSet ${cs.id}`,
       });
     }
   }
 
-  for (const fop of input.fileOperations) {
-    if (linkedFileOpIds.has(fop.id)) {
+  // Chronological hash reconciliation & file operation tracking
+  const sortedFileOps = input.fileOperations
+    .slice()
+    .sort((a, b) => parseMs(a.createdAt) - parseMs(b.createdAt));
+  const lastFingerprintByPath = new Map<string, string>();
+  const seenFileOpIds = new Set<string>();
+
+  for (const fop of sortedFileOps) {
+    // Track chronological hash continuity even for linked operations
+    if (fop.previousFingerprint && lastFingerprintByPath.has(fop.path)) {
+      const priorFp = lastFingerprintByPath.get(fop.path)!;
+      if (priorFp !== fop.previousFingerprint) {
+        hashMismatches.push({
+          path: fop.path,
+          expectedFingerprint: priorFp,
+          actualFingerprint: fop.previousFingerprint,
+          reason: `FileOperation ${fop.id} expected previous hash ${fop.previousFingerprint.slice(0, 10)}, but prior operation left ${priorFp.slice(0, 10)}.`,
+        });
+      }
+    }
+    if (fop.newFingerprint) {
+      lastFingerprintByPath.set(fop.newPath ?? fop.path, fop.newFingerprint);
+    }
+
+    // Deduplicate only by authoritative ID link (duplicate event delivery or explicit FK link)
+    const meta = asRecord(fop.metadata);
+    const metaChangeSetItemId = typeof meta?.changeSetItemId === "string" ? meta.changeSetItemId : null;
+    if (seenFileOpIds.has(fop.id) || linkedFileOpIds.has(fop.id) || (metaChangeSetItemId && linkedChangeSetItemIds.has(metaChangeSetItemId))) {
       duplicateHistoryEntriesDeduped += 1;
       continue;
     }
+    seenFileOpIds.add(fop.id);
+
     const op = normalizeChangeOp(fop.operation);
-    const key = `${op}:${fop.path}:${fop.newPath ?? ""}`;
     const stats = readDiffStats(fop.diffStats);
     const evId = addEvidence("file_mutation", "stage_5", "FileOperationRecord", fop.id, {
       timestamp: fop.createdAt,
@@ -629,23 +747,23 @@ export function aggregateEngineeringEvidence(
       parentId: fop.planId,
     });
 
-    if (entryMap.has(key)) {
-      duplicateHistoryEntriesDeduped += 1;
-      const existing = entryMap.get(key)!;
-      existing.origin = "both";
-      if (!existing.evidenceIds.includes(evId)) existing.evidenceIds.push(evId);
-      continue;
-    }
+    const originMeta = typeof meta?.origin === "string" ? meta.origin : null;
+    const origin: EngineeringChangeEntry["origin"] = fop.planId
+      ? "file_operation"
+      : originMeta === "change_set"
+        ? "change_set"
+        : "unknown";
+    const hasMismatch = hashMismatches.some((m) => m.path === fop.path);
 
-    const origin: EngineeringChangeEntry["origin"] = fop.planId ? "file_operation" : "unknown";
-    entryMap.set(key, {
+    entries.push({
       path: fop.path,
       newPath: fop.newPath,
       operation: op,
       origin,
       originId: fop.planId ?? fop.id,
-      changeSetId: null,
-      executionId: null,
+      operationId: fop.id,
+      changeSetId: typeof meta?.changeSetId === "string" ? meta.changeSetId : null,
+      executionId: typeof meta?.executionId === "string" ? meta.executionId : null,
       status: fop.status.toLowerCase(),
       additions: stats.additions,
       deletions: stats.deletions,
@@ -653,16 +771,61 @@ export function aggregateEngineeringEvidence(
       sensitive: isSensitiveReviewPath(fop.path) || (fop.newPath ? isSensitiveReviewPath(fop.newPath) : false),
       module: moduleFromPath(fop.path),
       evidenceIds: [evId],
+      hashReconciliation: hasMismatch
+        ? "mismatch"
+        : fop.newFingerprint || fop.previousFingerprint
+          ? "verified"
+          : "unavailable",
+      provenanceDetail: fop.planId
+        ? `FileOperation ${fop.id} linked to Plan ${fop.planId}`
+        : `FileOperation ${fop.id} has no linked Change Set or Plan`,
     });
   }
 
-  const entries = Array.from(entryMap.values());
-  const filesCreated = Array.from(new Set(entries.filter((e) => e.operation === "create").map((e) => e.path)));
-  const filesModified = Array.from(new Set(entries.filter((e) => e.operation === "modify").map((e) => e.path)));
+  // Classify per-file lifecycle (distinguish CREATE followed by MODIFY)
+  const opsByPath = new Map<string, Set<EngineeringChangeEntry["operation"]>>();
+  for (const e of entries) {
+    const s = opsByPath.get(e.path) ?? new Set();
+    s.add(e.operation);
+    opsByPath.set(e.path, s);
+  }
+  const createdThenModifiedPaths: string[] = [];
+  for (const [p, ops] of opsByPath.entries()) {
+    if (ops.has("create") && ops.has("modify")) {
+      createdThenModifiedPaths.push(p);
+    }
+  }
+  for (const e of entries) {
+    const ops = opsByPath.get(e.path);
+    if (ops?.has("create") && ops.has("modify")) {
+      e.lifecycle = "created_then_modified";
+    } else if (e.operation === "create") {
+      e.lifecycle = "created";
+    } else if (e.operation === "modify") {
+      e.lifecycle = "modified";
+    } else if (e.operation === "delete") {
+      e.lifecycle = "deleted";
+    } else if (e.operation === "rename") {
+      e.lifecycle = "renamed";
+    } else {
+      e.lifecycle = "directory_changed";
+    }
+  }
+
+  const createdSet = new Set(entries.filter((e) => e.operation === "create").map((e) => e.path));
+  const filesCreated = Array.from(createdSet);
+  const filesModified = Array.from(
+    new Set(
+      entries
+        .filter((e) => e.operation === "modify" && !createdSet.has(e.path))
+        .map((e) => e.path)
+    )
+  );
   const filesDeleted = Array.from(new Set(entries.filter((e) => e.operation === "delete").map((e) => e.path)));
   const filesRenamed = entries
     .filter((e) => e.operation === "rename" && e.newPath)
     .map((e) => ({ from: e.path, to: e.newPath! }));
+  const uniqueRenamedSources = new Set(filesRenamed.map((r) => r.from));
   const directoriesChanged = Array.from(
     new Set(
       entries
@@ -670,6 +833,12 @@ export function aggregateEngineeringEvidence(
         .map((e) => e.path)
     )
   );
+  const uniqueFinalFilePaths = new Set([
+    ...filesCreated,
+    ...filesModified,
+    ...filesDeleted,
+    ...uniqueRenamedSources,
+  ]);
   const sensitivePaths = Array.from(new Set(entries.filter((e) => e.sensitive).map((e) => e.path)));
   const unknownOriginPaths = Array.from(new Set(entries.filter((e) => e.origin === "unknown").map((e) => e.path)));
   const affectedModules = Array.from(new Set(entries.map((e) => e.module)));
@@ -686,11 +855,14 @@ export function aggregateEngineeringEvidence(
   if (unknownOriginPaths.length > 0) {
     limitations.push(`${unknownOriginPaths.length} changed file(s) lack originating Change Set or plan attribution.`);
   }
+  if (hashMismatches.length > 0) {
+    limitations.push(`${hashMismatches.length} file hash mismatch(es) detected across sequential operations.`);
+  }
 
   let riskClassification: EngineeringChangeSummary["riskClassification"] = "low";
   if (sensitivePaths.length > 0 && filesDeleted.length > 0) riskClassification = "critical";
-  else if (sensitivePaths.length > 0 || entries.length >= 15) riskClassification = "high";
-  else if (entries.length >= 5 || filesDeleted.length > 0) riskClassification = "medium";
+  else if (sensitivePaths.length > 0 || uniqueFinalFilePaths.size >= 15) riskClassification = "high";
+  else if (uniqueFinalFilePaths.size >= 5 || filesDeleted.length > 0) riskClassification = "medium";
 
   const changeSummary: EngineeringChangeSummary = {
     filesCreated,
@@ -698,8 +870,8 @@ export function aggregateEngineeringEvidence(
     filesDeleted,
     filesRenamed,
     directoriesChanged,
-    totalFilesChanged:
-      filesCreated.length + filesModified.length + filesDeleted.length + filesRenamed.length,
+    totalFilesChanged: uniqueFinalFilePaths.size,
+    totalOperations: entries.length,
     totalAdditions,
     totalDeletions,
     diffStatsComplete,
@@ -708,14 +880,20 @@ export function aggregateEngineeringEvidence(
     architecturalImpact: Array.from(archImpact),
     riskClassification,
     sensitivePaths,
-    unresolvedImpactWarnings,
+    unresolvedImpactWarnings: Array.from(new Set(unresolvedImpactWarnings)),
     unknownOriginPaths,
+    createdThenModifiedPaths,
+    hashMismatches,
     duplicateHistoryEntriesDeduped,
     entries,
   };
 
-  // --- 3. Review & Approval Audit ---
+  // --- 3. Review & Approval Audit (with active vs historical/superseded reconciliation) ---
   const reviewerDecisions: ReviewDecisionEntry[] = [];
+  const historicalDecisions: ReviewDecisionEntry[] = [];
+  const supersededDecisions: ReviewDecisionEntry[] = [];
+  const unassociatedDecisions: ReviewDecisionEntry[] = [];
+  const activeRejectionSources: string[] = [];
   const approvalTimestamps: string[] = [];
   const rejectionReasons: string[] = [];
   const skippedDecisions: ReviewDecisionEntry[] = [];
@@ -729,15 +907,119 @@ export function aggregateEngineeringEvidence(
   let outdatedComments = 0;
   let blockingUnresolved = 0;
 
+  // Determine plan supersession (lineage via parentPlanId, higher version of same title, or newer approved workflow)
+  const supersededPlanBy = new Map<string, string>();
+  const plansByTimeDesc = input.plans
+    .slice()
+    .sort((a, b) => parseMs(b.updatedAt || b.createdAt) - parseMs(a.updatedAt || a.createdAt));
+  const approvedPlans = plansByTimeDesc.filter((p) => isApprovedLikePlanStatus(p.status));
+  const newestApprovedPlan = approvedPlans[0] ?? null;
+
+  for (const plan of input.plans) {
+    // 1. Explicit child lineage
+    const child = plansByTimeDesc.find((other) => other.id !== plan.id && other.parentPlanId === plan.id);
+    if (child) {
+      supersededPlanBy.set(plan.id, child.id);
+      continue;
+    }
+    // 2. Higher version of the same normalized title
+    const titleKey = normalizeTitleKey(plan.title);
+    const newerVersion = plansByTimeDesc.find(
+      (other) =>
+        other.id !== plan.id &&
+        normalizeTitleKey(other.title) === titleKey &&
+        (other.version > plan.version ||
+          (other.version === plan.version && parseMs(other.createdAt) > parseMs(plan.createdAt)))
+    );
+    if (newerVersion) {
+      supersededPlanBy.set(plan.id, newerVersion.id);
+      continue;
+    }
+    // 3. Historical rejected plan superseded by a newer approved plan when not referenced by the active changeSet/execution
+    if (plan.status === "REJECTED" && newestApprovedPlan && newestApprovedPlan.id !== plan.id) {
+      const planMs = parseMs(plan.updatedAt || plan.createdAt);
+      const newerMs = parseMs(newestApprovedPlan.approvedAt || newestApprovedPlan.updatedAt || newestApprovedPlan.createdAt);
+      const referencedByActiveCs = input.changeSets.some(
+        (cs) => cs.planId === plan.id && isApprovedLikeChangeSetStatus(cs.status)
+      );
+      if (newerMs >= planMs && !referencedByActiveCs) {
+        supersededPlanBy.set(plan.id, newestApprovedPlan.id);
+      }
+    }
+  }
+
+  // Determine Change Set supersession
+  const supersededChangeSetBy = new Map<string, string>();
+  const csByTimeDesc = input.changeSets
+    .slice()
+    .sort((a, b) => parseMs(b.updatedAt || b.createdAt) - parseMs(a.updatedAt || a.createdAt));
+  const newestApprovedCs = csByTimeDesc.find((cs) => isApprovedLikeChangeSetStatus(cs.status)) ?? null;
+
   for (const cs of input.changeSets) {
+    if (cs.status !== "REJECTED") continue;
+    const sameWorkflowNewer = csByTimeDesc.find(
+      (other) =>
+        other.id !== cs.id &&
+        isApprovedLikeChangeSetStatus(other.status) &&
+        ((cs.planId && other.planId === cs.planId) ||
+          (cs.executionId && other.executionId === cs.executionId) ||
+          normalizeTitleKey(other.title) === normalizeTitleKey(cs.title) ||
+          parseMs(other.approvedAt || other.updatedAt) >= parseMs(cs.rejectedAt || cs.updatedAt))
+    );
+    if (sameWorkflowNewer) {
+      supersededChangeSetBy.set(cs.id, sameWorkflowNewer.id);
+    } else if (newestApprovedCs && newestApprovedCs.id !== cs.id && parseMs(newestApprovedCs.updatedAt) > parseMs(cs.updatedAt)) {
+      supersededChangeSetBy.set(cs.id, newestApprovedCs.id);
+    }
+  }
+
+  // Determine historical executions superseded by a newer approved/completed execution
+  const execsByTimeDesc = input.executions
+    .slice()
+    .sort((a, b) => parseMs(b.updatedAt || b.createdAt) - parseMs(a.updatedAt || a.createdAt));
+  const activeExecutionIds = new Set<string>();
+  const historicalExecutionIds = new Set<string>();
+  const latestApprovedExec = execsByTimeDesc.find((e) =>
+    (e.approvals ?? []).some((a) => a.decision === "APPROVED")
+  );
+  for (const exec of execsByTimeDesc) {
+    const linkedToSupersededPlan = Boolean(exec.planId && supersededPlanBy.has(exec.planId));
+    const hasApprovedChild =
+      Boolean(latestApprovedExec) &&
+      latestApprovedExec!.id !== exec.id &&
+      parseMs(latestApprovedExec!.createdAt) > parseMs(exec.createdAt);
+    const hasRejection = (exec.approvals ?? []).some((a) => a.decision === "REJECTED");
+    if (linkedToSupersededPlan || (hasRejection && hasApprovedChild)) {
+      historicalExecutionIds.add(exec.id);
+    } else {
+      activeExecutionIds.add(exec.id);
+    }
+  }
+
+  const activePlanIds = new Set(
+    input.plans.filter((p) => !supersededPlanBy.has(p.id)).map((p) => p.id)
+  );
+  const activeChangeSetIds = new Set(
+    input.changeSets.filter((cs) => !supersededChangeSetBy.has(cs.id)).map((cs) => cs.id)
+  );
+
+  for (const cs of input.changeSets) {
+    const csSupersededBy = supersededChangeSetBy.get(cs.id) ?? null;
+    const csIsSuperseded = Boolean(csSupersededBy);
+
     for (const r of cs.reviews ?? []) {
       const evId = addEvidence("code_review", "stage_10_4", "ChangeSetReview", r.id, {
         timestamp: r.createdAt,
         status: r.decision.toLowerCase(),
-        summary: `Review ${r.decision}${r.isStale ? " (stale)" : ""}: ${r.summary || "No summary"}`,
+        summary: `Review ${r.decision}${r.isStale ? " (stale)" : ""}${csIsSuperseded ? " (superseded)" : ""}: ${r.summary || "No summary"}`,
         parentId: cs.id,
-        quality: r.isStale ? "partial" : "authoritative",
+        quality: r.isStale || csIsSuperseded ? "partial" : "authoritative",
       });
+      const scopeStatus: ReviewDecisionEntry["scopeStatus"] = csIsSuperseded
+        ? "superseded"
+        : r.isStale
+          ? "historical"
+          : "active";
       const entry: ReviewDecisionEntry = {
         id: r.id,
         kind: "change_set_review",
@@ -746,15 +1028,33 @@ export function aggregateEngineeringEvidence(
         actorUserId: r.reviewerUserId,
         timestamp: r.createdAt,
         note: r.summary ? redactReviewText(r.summary) : null,
-        isStale: r.isStale,
+        isStale: r.isStale || csIsSuperseded,
         evidenceId: evId,
+        scopeStatus,
+        supersededById: csSupersededBy,
+        relatedChangeSetId: cs.id,
+        relatedPlanId: cs.planId,
+        relatedExecutionId: cs.executionId,
       };
       reviewerDecisions.push(entry);
-      if (r.decision === "APPROVED" && !r.isStale) approvalTimestamps.push(r.createdAt);
-      if (r.decision === "REJECTED" && r.summary) rejectionReasons.push(redactReviewText(r.summary));
+      if (csIsSuperseded) {
+        supersededDecisions.push(entry);
+      } else if (r.isStale) {
+        historicalDecisions.push(entry);
+      } else {
+        if (r.decision === "APPROVED") approvalTimestamps.push(r.createdAt);
+        if (r.decision === "REJECTED") {
+          activeRejectionSources.push(`change_set_review:${r.id}`);
+          if (r.summary) rejectionReasons.push(redactReviewText(r.summary));
+        }
+      }
     }
 
-    if (cs.status === "AWAITING_APPROVAL") {
+    if (csIsSuperseded) {
+      reviewNotes.push(
+        `Historical rejected ChangeSet "${cs.title}" (${cs.id}) was superseded by ${csSupersededBy}.`
+      );
+    } else if (cs.status === "AWAITING_APPROVAL") {
       const evId = addEvidence("approval_or_rejection", "stage_10_3", "ChangeSet", cs.id, {
         timestamp: cs.updatedAt,
         status: "pending",
@@ -770,16 +1070,19 @@ export function aggregateEngineeringEvidence(
         note: "Approval requested but not yet granted.",
         isStale: false,
         evidenceId: evId,
+        scopeStatus: "active",
+        relatedChangeSetId: cs.id,
       });
-    } else if (cs.status === "REJECTED" && cs.rejectionReason) {
-      rejectionReasons.push(redactReviewText(cs.rejectionReason));
+    } else if (cs.status === "REJECTED") {
+      activeRejectionSources.push(`change_set:${cs.id}`);
+      if (cs.rejectionReason) rejectionReasons.push(redactReviewText(cs.rejectionReason));
     } else if (cs.approvedAt && !(cs.reviews ?? []).some((r) => r.decision === "APPROVED" && !r.isStale)) {
       approvalTimestamps.push(cs.approvedAt);
     }
 
     for (const cm of cs.reviewComments ?? []) {
       totalComments += 1;
-      if (cm.isOutdated) {
+      if (cm.isOutdated || csIsSuperseded) {
         outdatedComments += 1;
       } else if (cm.isResolved) {
         resolvedComments += 1;
@@ -793,13 +1096,17 @@ export function aggregateEngineeringEvidence(
   }
 
   for (const plan of input.plans) {
+    const supersededBy = supersededPlanBy.get(plan.id) ?? null;
+    const isSuperseded = Boolean(supersededBy);
+
     if (plan.status === "APPROVED" && plan.approvedAt) {
       const evId = addEvidence("approval_or_rejection", "stage_10_2", "AgentTaskPlan", plan.id, {
         timestamp: plan.approvedAt,
         status: "approved",
-        summary: `Plan "${plan.title}" approved.`,
+        summary: `Plan "${plan.title}" (v${plan.version}) approved${isSuperseded ? ` (superseded by ${supersededBy})` : ""}.`,
+        quality: isSuperseded ? "partial" : "authoritative",
       });
-      reviewerDecisions.push({
+      const entry: ReviewDecisionEntry = {
         id: plan.id,
         kind: "plan_approval",
         title: `Plan approval: ${plan.title}`,
@@ -807,34 +1114,102 @@ export function aggregateEngineeringEvidence(
         actorUserId: plan.approvedByUserId ?? null,
         timestamp: plan.approvedAt,
         note: null,
-        isStale: false,
+        isStale: isSuperseded,
         evidenceId: evId,
-      });
-      approvalTimestamps.push(plan.approvedAt);
+        scopeStatus: isSuperseded ? "superseded" : "active",
+        supersededById: supersededBy,
+        relatedPlanId: plan.id,
+      };
+      reviewerDecisions.push(entry);
+      if (isSuperseded) {
+        supersededDecisions.push(entry);
+      } else {
+        approvalTimestamps.push(plan.approvedAt);
+      }
     } else if (plan.status === "REJECTED") {
-      if (plan.rejectionReason) rejectionReasons.push(redactReviewText(plan.rejectionReason));
-    } else if (plan.status === "AWAITING_REVIEW") {
       const evId = addEvidence("approval_or_rejection", "stage_10_2", "AgentTaskPlan", plan.id, {
-        timestamp: plan.updatedAt,
-        status: "pending",
-        summary: `Plan "${plan.title}" awaiting review.`,
+        timestamp: plan.rejectedAt ?? plan.updatedAt,
+        status: "rejected",
+        summary: `Plan "${plan.title}" (v${plan.version}) rejected${isSuperseded ? ` (superseded by ${supersededBy})` : ""}.`,
+        quality: isSuperseded ? "partial" : "authoritative",
       });
-      pendingApprovals.push({
+      const entry: ReviewDecisionEntry = {
         id: plan.id,
         kind: "plan_approval",
-        title: `Plan review: ${plan.title}`,
-        status: "pending",
+        title: `Plan rejection: ${plan.title}`,
+        status: "rejected",
         actorUserId: null,
-        timestamp: plan.updatedAt,
-        note: null,
-        isStale: false,
+        timestamp: plan.rejectedAt ?? plan.updatedAt,
+        note: plan.rejectionReason ? redactReviewText(plan.rejectionReason) : null,
+        isStale: isSuperseded,
         evidenceId: evId,
-      });
+        scopeStatus: isSuperseded ? "superseded" : "active",
+        supersededById: supersededBy,
+        relatedPlanId: plan.id,
+      };
+      reviewerDecisions.push(entry);
+      if (isSuperseded) {
+        supersededDecisions.push(entry);
+        reviewNotes.push(
+          `Historical rejected plan "${plan.title}" (v${plan.version}, ${plan.id}) was superseded by newer plan ${supersededBy} and does not block current readiness.`
+        );
+      } else {
+        activeRejectionSources.push(`plan:${plan.id}`);
+        if (plan.rejectionReason) rejectionReasons.push(redactReviewText(plan.rejectionReason));
+      }
+    } else if (plan.status === "AWAITING_REVIEW") {
+      if (isSuperseded) {
+        reviewNotes.push(
+          `Older awaiting-review plan "${plan.title}" (v${plan.version}, ${plan.id}) was superseded by ${supersededBy}.`
+        );
+      } else {
+        const evId = addEvidence("approval_or_rejection", "stage_10_2", "AgentTaskPlan", plan.id, {
+          timestamp: plan.updatedAt,
+          status: "pending",
+          summary: `Plan "${plan.title}" awaiting review.`,
+        });
+        pendingApprovals.push({
+          id: plan.id,
+          kind: "plan_approval",
+          title: `Plan review: ${plan.title}`,
+          status: "pending",
+          actorUserId: null,
+          timestamp: plan.updatedAt,
+          note: null,
+          isStale: false,
+          evidenceId: evId,
+          scopeStatus: "active",
+          relatedPlanId: plan.id,
+        });
+      }
     }
   }
 
   for (const dec of input.decisions) {
     const evId = makeEvidenceId("user_decision", "stage_8_2", dec.id);
+    let scopeStatus: ReviewDecisionEntry["scopeStatus"] = "active";
+    let supersededById: string | null = null;
+
+    if (dec.planId && supersededPlanBy.has(dec.planId)) {
+      scopeStatus = "superseded";
+      supersededById = supersededPlanBy.get(dec.planId) ?? null;
+    } else if (dec.executionId && historicalExecutionIds.has(dec.executionId)) {
+      scopeStatus = "historical";
+    } else if (!dec.planId && !dec.executionId && (activePlanIds.size > 0 || activeChangeSetIds.size > 0 || activeExecutionIds.size > 0)) {
+      // Check whether the decision explicitly belongs to no plan or execution in a multi-workflow report
+      const hasNewerApprovedWorkflow = Boolean(newestApprovedPlan || newestApprovedCs);
+      if (dec.status === "REJECTED" && hasNewerApprovedWorkflow) {
+        const decMs = parseMs(dec.submittedAt ?? dec.updatedAt ?? dec.createdAt);
+        const latestApprovedMs = Math.max(
+          parseMs(newestApprovedPlan?.approvedAt ?? newestApprovedPlan?.updatedAt),
+          parseMs(newestApprovedCs?.approvedAt ?? newestApprovedCs?.updatedAt)
+        );
+        if (latestApprovedMs > decMs) {
+          scopeStatus = "unassociated";
+        }
+      }
+    }
+
     const entry: ReviewDecisionEntry = {
       id: dec.id,
       kind: "agent_decision",
@@ -843,10 +1218,34 @@ export function aggregateEngineeringEvidence(
       actorUserId: null,
       timestamp: dec.submittedAt ?? dec.updatedAt,
       note: dec.userResponse ? redactReviewText(dec.userResponse) : null,
-      isStale: false,
+      isStale: scopeStatus === "superseded" || scopeStatus === "historical",
       evidenceId: evId,
+      scopeStatus,
+      supersededById,
+      relatedPlanId: dec.planId,
+      relatedExecutionId: dec.executionId,
     };
     reviewerDecisions.push(entry);
+
+    if (scopeStatus === "superseded") {
+      supersededDecisions.push(entry);
+      continue;
+    }
+    if (scopeStatus === "historical") {
+      historicalDecisions.push(entry);
+      continue;
+    }
+    if (scopeStatus === "unassociated") {
+      unassociatedDecisions.push(entry);
+      reviewNotes.push(
+        `Historical decision "${dec.title}" (${dec.id}, ${dec.status.toLowerCase()}) has no explicit plan or execution relationship to the current approved workflow.`
+      );
+      limitations.push(
+        `Decision "${dec.title}" (${dec.id}) lacks explicit workflow linkage; preserved for audit review.`
+      );
+      continue;
+    }
+
     if (dec.status === "SKIPPED") {
       skippedDecisions.push(entry);
       if (dec.decisionType === "APPROVAL") {
@@ -855,13 +1254,32 @@ export function aggregateEngineeringEvidence(
     } else if (dec.status === "PENDING") {
       pendingApprovals.push(entry);
     } else if (dec.status === "REJECTED") {
+      activeRejectionSources.push(`agent_decision:${dec.id}`);
       rejectionReasons.push(entry.note || `Decision "${dec.title}" was rejected.`);
     }
   }
 
   for (const exec of input.executions) {
+    const execIsHistorical = historicalExecutionIds.has(exec.id);
     for (const appr of exec.approvals ?? []) {
       const evId = makeEvidenceId("approval_or_rejection", "stage_8", appr.id);
+      if (execIsHistorical) {
+        historicalDecisions.push({
+          id: appr.id,
+          kind: "execution_approval",
+          title: appr.title,
+          status: appr.decision.toLowerCase(),
+          actorUserId: appr.decidedByUserId,
+          timestamp: appr.decidedAt ?? appr.createdAt,
+          note: appr.decisionNote ? redactReviewText(appr.decisionNote) : appr.reason,
+          isStale: true,
+          evidenceId: evId,
+          scopeStatus: "historical",
+          relatedExecutionId: exec.id,
+          relatedPlanId: exec.planId,
+        });
+        continue;
+      }
       if (appr.decision === "PENDING") {
         pendingApprovals.push({
           id: appr.id,
@@ -873,8 +1291,12 @@ export function aggregateEngineeringEvidence(
           note: appr.reason,
           isStale: false,
           evidenceId: evId,
+          scopeStatus: "active",
+          relatedExecutionId: exec.id,
+          relatedPlanId: exec.planId,
         });
       } else if (appr.decision === "REJECTED") {
+        activeRejectionSources.push(`execution_approval:${appr.id}`);
         rejectionReasons.push(appr.decisionNote ? redactReviewText(appr.decisionNote) : appr.title);
       } else if (appr.decision === "APPROVED" && appr.decidedAt) {
         approvalTimestamps.push(appr.decidedAt);
@@ -882,14 +1304,12 @@ export function aggregateEngineeringEvidence(
     }
   }
 
-  const hasCurrentApproval = approvalTimestamps.length > 0 && pendingApprovals.length === 0;
-  const hasRejection =
-    reviewerDecisions.some((d) => d.status === "rejected" && !d.isStale) ||
-    input.changeSets.some((cs) => cs.status === "REJECTED") ||
-    input.plans.some((p) => p.status === "REJECTED");
-  const hasChangesRequested = reviewerDecisions.some(
-    (d) => d.status === "changes_requested" && !d.isStale
+  const activeDecisions = reviewerDecisions.filter(
+    (d) => d.scopeStatus !== "superseded" && d.scopeStatus !== "historical" && d.scopeStatus !== "unassociated" && !d.isStale
   );
+  const hasCurrentApproval = approvalTimestamps.length > 0 && pendingApprovals.length === 0;
+  const hasRejection = activeRejectionSources.length > 0;
+  const hasChangesRequested = activeDecisions.some((d) => d.status === "changes_requested");
 
   let reviewStatus: EngineeringReviewAudit["status"] = "missing";
   if (hasRejection) reviewStatus = "rejected";
@@ -908,6 +1328,10 @@ export function aggregateEngineeringEvidence(
     status: reviewStatus,
     requiredApprovalPresent: hasCurrentApproval && missingRequiredDecisions.length === 0,
     reviewerDecisions,
+    historicalDecisions,
+    supersededDecisions,
+    unassociatedDecisions,
+    activeRejectionSources,
     comments: {
       total: totalComments,
       unresolved: unresolvedComments,

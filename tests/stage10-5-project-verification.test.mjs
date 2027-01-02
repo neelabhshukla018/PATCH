@@ -513,7 +513,7 @@ test("Real fixture execution: passing, failing, timeout, cancellation, and secre
     assert.equal(failOut.failureAnalysis.errorCategory, "typescript");
     assert.deepEqual(failOut.failureAnalysis.relevantFiles, ["src/app.ts"]);
     assert.deepEqual(failOut.failureAnalysis.relatedChangedFiles, ["src/app.ts"]);
-    assert.equal(depOut.status, "skipped");
+    assert.equal(depOut.status, "blocked");
 
     // Timeout test
     const timeoutOutcome = await scheduler.executeVerificationSchedule({

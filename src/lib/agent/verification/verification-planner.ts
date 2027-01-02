@@ -98,20 +98,35 @@ export function getAdapterCapability(
   };
 }
 
-function normalizePackageManager(raw?: string | null): "npm" | "pnpm" | "yarn" | "pip" | null {
+function normalizePackageManager(raw?: string | null): "npm" | "pnpm" | "yarn" | "bun" | "pip" | null {
   const pm = (raw ?? "").trim().toLowerCase();
   if (!pm) return null;
   if (pm.includes("pnpm")) return "pnpm";
   if (pm.includes("yarn")) return "yarn";
+  if (pm.includes("bun")) return "bun";
   if (pm.includes("npm")) return "npm";
   if (pm.includes("pip") || pm.includes("poetry") || pm.includes("uv")) return "pip";
   return null;
 }
 
 function buildRunScriptCommand(
-  pm: "npm" | "pnpm" | "yarn",
+  pm: "npm" | "pnpm" | "yarn" | "bun",
   scriptName: string
 ): { command: string; args: string[]; displayCommand: string } {
+  if (pm === "bun") {
+    if (scriptName === "test") {
+      return {
+        command: "bun",
+        args: ["test"],
+        displayCommand: "bun test",
+      };
+    }
+    return {
+      command: "bun",
+      args: ["run", scriptName],
+      displayCommand: `bun run ${scriptName}`,
+    };
+  }
   if (pm === "pnpm") {
     return {
       command: "pnpm",
@@ -263,14 +278,17 @@ export function buildVerificationPlan(
       ? "pnpm"
       : allFiles.some((f) => path.basename(f) === "yarn.lock")
         ? "yarn"
-        : allFiles.some((f) => path.basename(f) === "package.json") ||
-            Object.keys(scripts).length > 0
-          ? "npm"
-          : hasPython
-            ? "pip"
-            : null);
-  const jsPm: "npm" | "pnpm" | "yarn" =
-    detectedPm === "pnpm" || detectedPm === "yarn" ? detectedPm : "npm";
+        : allFiles.some((f) => path.basename(f) === "bun.lock" || path.basename(f) === "bun.lockb")
+          ? "bun"
+          : allFiles.some((f) => path.basename(f) === "package-lock.json") ||
+              allFiles.some((f) => path.basename(f) === "package.json") ||
+              Object.keys(scripts).length > 0
+            ? "npm"
+            : hasPython
+              ? "pip"
+              : null);
+  const jsPm: "npm" | "pnpm" | "yarn" | "bun" =
+    detectedPm === "pnpm" || detectedPm === "yarn" || detectedPm === "bun" ? detectedPm : "npm";
 
   const hasPackageJson =
     allFiles.includes("package.json") || Object.keys(scripts).length > 0;

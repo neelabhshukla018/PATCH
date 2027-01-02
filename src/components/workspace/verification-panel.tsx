@@ -271,7 +271,7 @@ export function VerificationPanel({
       const res = await fetch(`/api/projects/${projectId}/verification`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ autoStart }),
+        body: JSON.stringify({ autoStart, planApproved: autoStart }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -313,7 +313,7 @@ export function VerificationPanel({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({}),
+          body: JSON.stringify({ planApproved: true }),
         }
       );
       const data = await res.json().catch(() => null);

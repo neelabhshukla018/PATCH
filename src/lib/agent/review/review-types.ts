@@ -56,6 +56,7 @@ export interface EngineeringChangeEntry {
   operation: "create" | "modify" | "delete" | "rename" | "create_directory" | "rename_directory";
   origin: "change_set" | "file_operation" | "both" | "unknown";
   originId: string | null;
+  operationId?: string | null;
   changeSetId: string | null;
   executionId: string | null;
   status: string;
@@ -65,6 +66,9 @@ export interface EngineeringChangeEntry {
   sensitive: boolean;
   module: string;
   evidenceIds: string[];
+  lifecycle?: "created" | "modified" | "created_then_modified" | "deleted" | "renamed" | "directory_changed";
+  hashReconciliation?: "verified" | "mismatch" | "unavailable";
+  provenanceDetail?: string;
 }
 
 export interface EngineeringChangeSummary {
@@ -74,6 +78,7 @@ export interface EngineeringChangeSummary {
   filesRenamed: Array<{ from: string; to: string }>;
   directoriesChanged: string[];
   totalFilesChanged: number;
+  totalOperations?: number;
   totalAdditions: number | null;
   totalDeletions: number | null;
   diffStatsComplete: boolean;
@@ -84,6 +89,13 @@ export interface EngineeringChangeSummary {
   sensitivePaths: string[];
   unresolvedImpactWarnings: string[];
   unknownOriginPaths: string[];
+  createdThenModifiedPaths?: string[];
+  hashMismatches?: Array<{
+    path: string;
+    expectedFingerprint: string | null;
+    actualFingerprint: string | null;
+    reason: string;
+  }>;
   duplicateHistoryEntriesDeduped: number;
   entries: EngineeringChangeEntry[];
 }
@@ -106,12 +118,21 @@ export interface ReviewDecisionEntry {
   note: string | null;
   isStale: boolean;
   evidenceId: string;
+  scopeStatus?: "active" | "historical" | "superseded" | "unassociated";
+  supersededById?: string | null;
+  relatedPlanId?: string | null;
+  relatedExecutionId?: string | null;
+  relatedChangeSetId?: string | null;
 }
 
 export interface EngineeringReviewAudit {
   status: "approved" | "changes_requested" | "rejected" | "pending" | "missing";
   requiredApprovalPresent: boolean;
   reviewerDecisions: ReviewDecisionEntry[];
+  historicalDecisions?: ReviewDecisionEntry[];
+  supersededDecisions?: ReviewDecisionEntry[];
+  unassociatedDecisions?: ReviewDecisionEntry[];
+  activeRejectionSources?: string[];
   comments: ReviewCommentSummary;
   approvalTimestamps: string[];
   rejectionReasons: string[];
