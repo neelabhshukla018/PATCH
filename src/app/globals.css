@@ -61,6 +61,7 @@ body {
 }
 
 @layer base {
+
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   [type="button"]:not(:disabled),
@@ -179,6 +180,7 @@ body {
   0% {
     stroke-dashoffset: 100;
   }
+
   100% {
     stroke-dashoffset: -100;
   }
@@ -188,6 +190,7 @@ body {
   0% {
     stroke-dashoffset: -100;
   }
+
   100% {
     stroke-dashoffset: 100;
   }
@@ -205,6 +208,7 @@ body {
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   100% {
     transform: translate3d(-50%, 0, 0);
   }
@@ -214,6 +218,7 @@ body {
   0% {
     transform: translate3d(-50%, 0, 0);
   }
+
   100% {
     transform: translate3d(0, 0, 0);
   }
@@ -270,16 +275,19 @@ body {
   0% {
     background-position: -200% 0;
   }
+
   100% {
     background-position: 200% 0;
   }
 }
 
 @keyframes skeleton-pulse {
+
   0%,
   100% {
     opacity: 1;
   }
+
   50% {
     opacity: 0.58;
   }
@@ -287,12 +295,10 @@ body {
 
 .skeleton-shimmer {
   background-color: #efede6;
-  background-image: linear-gradient(
-    90deg,
-    #efede6 0%,
-    #f6f4ee 48%,
-    #efede6 100%
-  );
+  background-image: linear-gradient(90deg,
+      #efede6 0%,
+      #f6f4ee 48%,
+      #efede6 100%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.85s ease-in-out infinite;
 }
@@ -315,10 +321,12 @@ body {
   }
 
   @keyframes docs-scroll-bright {
+
     0%,
     100% {
       opacity: 0.16;
     }
+
     45%,
     55% {
       opacity: 1;
@@ -330,6 +338,7 @@ body {
   0% {
     transform: translate(-50%, -50%) rotate(0deg);
   }
+
   100% {
     transform: translate(-50%, -50%) rotate(360deg);
   }
@@ -357,15 +366,13 @@ body {
   left: 50%;
   width: 220%;
   aspect-ratio: 1 / 1;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    transparent 210deg,
-    #22d3ee 260deg,
-    #a855f7 305deg,
-    #ddf272 340deg,
-    transparent 360deg
-  );
+  background: conic-gradient(from 0deg,
+      transparent 0deg,
+      transparent 210deg,
+      #22d3ee 260deg,
+      #a855f7 305deg,
+      #ddf272 340deg,
+      transparent 360deg);
   animation: neon-border-spin 3.2s linear infinite;
   will-change: transform;
   pointer-events: none;
@@ -378,7 +385,80 @@ body {
   background: #ffffff;
 }
 
+/* Clean elevated card with a single stable top-left L-corner highlight */
+.border-glow-card {
+  --card-radius: 26px;
+  --bg-card: #ffffff;
+  --corner-accent: #a78bfa;
+
+  position: relative;
+  border-radius: var(--card-radius);
+  background-color: var(--bg-card);
+  border: 1px solid rgba(17, 17, 16, 0.065);
+  box-shadow:
+    0 10px 24px -14px rgba(17, 17, 16, 0.1),
+    0 2px 6px -2px rgba(17, 17, 16, 0.04);
+  transform: perspective(1100px) translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease;
+}
+
+.border-glow-card:hover {
+  z-index: 20;
+  border-color: rgba(17, 17, 16, 0.08);
+  transform: perspective(1100px) translate3d(0, -10px, 24px) scale(1.02);
+  box-shadow:
+    0 28px 56px -18px rgba(17, 17, 16, 0.2),
+    0 12px 24px -10px rgba(17, 17, 16, 0.1),
+    0 2px 6px rgba(17, 17, 16, 0.04);
+}
+
+/* Single stable L-shape highlight hugging the top-left corner border */
+.border-glow-corner-light {
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--card-radius);
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    135deg,
+    var(--corner-accent) 0%,
+    transparent 38%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.72;
+  transition: opacity 0.28s ease;
+}
+
+.border-glow-card:hover .border-glow-corner-light {
+  opacity: 1;
+}
+
+.border-glow-content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  border-radius: var(--card-radius);
+  background-color: var(--bg-card);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .border-glow-card,
+  .border-glow-card:hover {
+    transform: none !important;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
   .docs-scroll-word {
     animation: none !important;
     opacity: 1 !important;

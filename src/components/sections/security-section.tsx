@@ -12,6 +12,7 @@ import {
   Shield,
 } from "lucide-react";
 import { SectionHeader } from "@/components/ui/section-header";
+import { BorderGlow } from "@/components/ui/border-glow";
 import { MacScrollRise, MacTrafficLights } from "@/components/ui/mac-window-frame";
 import { fadeUpVariant, staggerContainer, viewportOnce } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,8 @@ const CONTROLS = [
     icon: Terminal,
     badgeBg: "#ddf272",
     badgeInk: "#2b3407",
+    glowColor: "82 72% 52%",
+    glowColors: ["#a3d929", "#7ec218", "#d4f060"] as [string, string, string],
     title: "Permission-based command execution",
     description:
       "Shell commands are surfaced clearly before running so you decide what executes inside your workspace.",
@@ -29,6 +32,8 @@ const CONTROLS = [
     icon: Eye,
     badgeBg: "#c9bef7",
     badgeInk: "#25194d",
+    glowColor: "258 82% 68%",
+    glowColors: ["#a78bfa", "#7c65ec", "#c4b5fd"] as [string, string, string],
     title: "Review before applying changes",
     description:
       "Every suggested edit is presented as a readable diff. Approve hunks individually or reject an entire plan.",
@@ -37,6 +42,8 @@ const CONTROLS = [
     icon: Lock,
     badgeBg: "#fac59f",
     badgeInk: "#472108",
+    glowColor: "26 92% 64%",
+    glowColors: ["#fb923c", "#f97316", "#fdba74"] as [string, string, string],
     title: "Repository access controls",
     description:
       "Scope agent access to specific repositories and branches rather than granting blanket permissions.",
@@ -45,6 +52,8 @@ const CONTROLS = [
     icon: KeyRound,
     badgeBg: "#f3f2ed",
     badgeInk: "#111110",
+    glowColor: "258 45% 68%",
+    glowColors: ["#c9bef7", "#ddf272", "#fac59f"] as [string, string, string],
     title: "Secure handling of credentials",
     description:
       "Environment files and secret keys are kept out of generated patches and excluded from routine diff previews.",
@@ -84,20 +93,35 @@ export function SecuritySection() {
                   <motion.div
                     key={ctrl.title}
                     variants={fadeUpVariant}
-                    className="card-float-sm rounded-[22px] p-5"
+                    className="h-full"
                   >
-                    <div
-                      className="flex h-9 w-9 items-center justify-center rounded-xl"
-                      style={{ backgroundColor: ctrl.badgeBg, color: ctrl.badgeInk }}
+                    <BorderGlow
+                      edgeSensitivity={30}
+                      glowColor={ctrl.glowColor}
+                      colors={ctrl.glowColors}
+                      backgroundColor="#ffffff"
+                      borderRadius={22}
+                      glowRadius={34}
+                      glowIntensity={0.95}
+                      coneSpread={28}
+                      tilt3D
+                      maxTilt={5}
+                      className="h-full"
+                      contentClassName="p-5"
                     >
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <h3 className="mt-3.5 text-[15px] font-semibold tracking-[-0.015em] text-[#111110]">
-                      {ctrl.title}
-                    </h3>
-                    <p className="mt-1.5 text-[13px] leading-[1.62] text-[#5c5b55]">
-                      {ctrl.description}
-                    </p>
+                      <div
+                        className="flex h-9 w-9 items-center justify-center rounded-xl"
+                        style={{ backgroundColor: ctrl.badgeBg, color: ctrl.badgeInk }}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <h3 className="mt-3.5 text-[15px] font-semibold tracking-[-0.015em] text-[#111110]">
+                        {ctrl.title}
+                      </h3>
+                      <p className="mt-1.5 text-[13px] leading-[1.62] text-[#5c5b55]">
+                        {ctrl.description}
+                      </p>
+                    </BorderGlow>
                   </motion.div>
                 );
               })}

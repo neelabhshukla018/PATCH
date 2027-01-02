@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { SectionHeader } from "@/components/ui/section-header";
+import { BorderGlow } from "@/components/ui/border-glow";
 import { fadeUpVariant, staggerContainer, viewportOnce } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -31,10 +32,10 @@ function RepoIntelligenceDemo() {
   ];
   const filtered = query.trim()
     ? matches.filter(
-        (m) =>
-          m.file.toLowerCase().includes(query.toLowerCase()) ||
-          m.match.toLowerCase().includes(query.toLowerCase())
-      )
+      (m) =>
+        m.file.toLowerCase().includes(query.toLowerCase()) ||
+        m.match.toLowerCase().includes(query.toLowerCase())
+    )
     : matches;
 
   return (
@@ -291,6 +292,8 @@ const FEATURES = [
     icon: Search,
     badgeBg: "#ddf272",
     badgeInk: "#2b3407",
+    glowColor: "82 72% 52%",
+    glowColors: ["#a3d929", "#7ec218", "#d4f060"] as [string, string, string],
     points: [
       "Understand complex codebases.",
       "Explore files and dependencies.",
@@ -304,6 +307,8 @@ const FEATURES = [
     icon: Wand2,
     badgeBg: "#c9bef7",
     badgeInk: "#25194d",
+    glowColor: "258 82% 68%",
+    glowColors: ["#a78bfa", "#7c65ec", "#c4b5fd"] as [string, string, string],
     points: [
       "Generate components.",
       "Modify existing code.",
@@ -317,6 +322,8 @@ const FEATURES = [
     icon: Bug,
     badgeBg: "#fac59f",
     badgeInk: "#472108",
+    glowColor: "26 92% 64%",
+    glowColors: ["#fb923c", "#f97316", "#fdba74"] as [string, string, string],
     points: ["Analyze errors.", "Explain root causes.", "Suggest fixes."],
     demo: <BugDetectionDemo />,
   },
@@ -326,6 +333,8 @@ const FEATURES = [
     icon: GitCompare,
     badgeBg: "#ddf272",
     badgeInk: "#2b3407",
+    glowColor: "82 72% 52%",
+    glowColors: ["#a3d929", "#7ec218", "#d4f060"] as [string, string, string],
     points: [
       "Inspect changes.",
       "View side-by-side diffs.",
@@ -339,6 +348,8 @@ const FEATURES = [
     icon: FlaskConical,
     badgeBg: "#c9bef7",
     badgeInk: "#25194d",
+    glowColor: "258 82% 68%",
+    glowColors: ["#a78bfa", "#7c65ec", "#c4b5fd"] as [string, string, string],
     points: [
       "Generate unit tests.",
       "Identify missing test cases.",
@@ -352,6 +363,8 @@ const FEATURES = [
     icon: GitPullRequest,
     badgeBg: "#fac59f",
     badgeInk: "#472108",
+    glowColor: "26 92% 64%",
+    glowColors: ["#fb923c", "#f97316", "#fdba74"] as [string, string, string],
     points: [
       "Connect repositories.",
       "Review changes.",
@@ -388,35 +401,50 @@ export function FeatureShowcase() {
               <motion.article
                 key={feature.id}
                 variants={fadeUpVariant}
-                className="card-float flex flex-col justify-between rounded-[26px] p-6 transition-transform duration-300 hover:-translate-y-1"
+                className="h-full"
               >
-                <div>
-                  <div className="flex items-center gap-3.5">
-                    <div
-                      className="flex h-9 w-9 items-center justify-center rounded-xl"
-                      style={{
-                        backgroundColor: feature.badgeBg,
-                        color: feature.badgeInk,
-                      }}
-                    >
-                      <Icon className="h-4 w-4" />
+                <BorderGlow
+                  edgeSensitivity={30}
+                  glowColor={feature.glowColor}
+                  colors={feature.glowColors}
+                  backgroundColor="#ffffff"
+                  borderRadius={26}
+                  glowRadius={40}
+                  glowIntensity={1.0}
+                  coneSpread={28}
+                  tilt3D
+                  maxTilt={4.5}
+                  className="h-full"
+                  contentClassName="flex flex-col justify-between p-6"
+                >
+                  <div>
+                    <div className="flex items-center gap-3.5">
+                      <div
+                        className="flex h-9 w-9 items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor: feature.badgeBg,
+                          color: feature.badgeInk,
+                        }}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-[#111110]">
+                        {feature.title}
+                      </h3>
                     </div>
-                    <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-[#111110]">
-                      {feature.title}
-                    </h3>
+
+                    <ul className="mt-4 space-y-1.5 text-[13.5px] text-[#5c5b55]">
+                      {feature.points.map((pt) => (
+                        <li key={pt} className="flex items-center gap-2">
+                          <span className="h-1 w-1 shrink-0 rounded-full bg-[#b6b3a8]" />
+                          {pt}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
-                  <ul className="mt-4 space-y-1.5 text-[13.5px] text-[#5c5b55]">
-                    {feature.points.map((pt) => (
-                      <li key={pt} className="flex items-center gap-2">
-                        <span className="h-1 w-1 shrink-0 rounded-full bg-[#b6b3a8]" />
-                        {pt}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-5">{feature.demo}</div>
+                  <div className="mt-5">{feature.demo}</div>
+                </BorderGlow>
               </motion.article>
             );
           })}
