@@ -1,12 +1,14 @@
 {
-  "timestamp": "2027-01-02T14:18:30.130Z",
+  "timestamp": "2027-01-02T14:43:55.961Z",
+  "namespace": "patch-multi-1798901035960-af18589e",
+  "probeIp": "203.0.113.79",
   "instanceA": {
     "url": "http://127.0.0.1:3201",
-    "pid": 13252
+    "pid": 31740
   },
   "instanceB": {
     "url": "http://127.0.0.1:3202",
-    "pid": 14940
+    "pid": 18676
   },
   "distinctPids": true,
   "checks": [
@@ -16,7 +18,7 @@
       "liveOk": true,
       "readyStatus": 200,
       "database": "ok",
-      "databaseLatencyMs": 2862
+      "databaseLatencyMs": 1441
     },
     {
       "name": "health-B",
@@ -24,7 +26,7 @@
       "liveOk": true,
       "readyStatus": 200,
       "database": "ok",
-      "databaseLatencyMs": 1953
+      "databaseLatencyMs": 1504
     },
     {
       "name": "auth-guards-A",
@@ -45,30 +47,135 @@
       "workspaceLocation": "/login"
     },
     {
+      "name": "cross-instance-distributed-rate-limit",
+      "passed": true,
+      "trace": [
+        {
+          "req": 1,
+          "instance": "A",
+          "status": 404,
+          "retryAfter": null,
+          "rateLimitLimit": null,
+          "rateLimitRemaining": null
+        },
+        {
+          "req": 2,
+          "instance": "B",
+          "status": 404,
+          "retryAfter": null,
+          "rateLimitLimit": null,
+          "rateLimitRemaining": null
+        },
+        {
+          "req": 3,
+          "instance": "A",
+          "status": 404,
+          "retryAfter": null,
+          "rateLimitLimit": null,
+          "rateLimitRemaining": null
+        },
+        {
+          "req": 4,
+          "instance": "B",
+          "status": 404,
+          "retryAfter": null,
+          "rateLimitLimit": null,
+          "rateLimitRemaining": null
+        },
+        {
+          "req": 5,
+          "instance": "A",
+          "status": 404,
+          "retryAfter": null,
+          "rateLimitLimit": null,
+          "rateLimitRemaining": null
+        },
+        {
+          "req": 6,
+          "instance": "B",
+          "status": 404,
+          "retryAfter": null,
+          "rateLimitLimit": null,
+          "rateLimitRemaining": null
+        },
+        {
+          "req": 7,
+          "instance": "A",
+          "status": 404,
+          "retryAfter": null,
+          "rateLimitLimit": null,
+          "rateLimitRemaining": null
+        },
+        {
+          "req": 8,
+          "instance": "B",
+          "status": 404,
+          "retryAfter": null,
+          "rateLimitLimit": null,
+          "rateLimitRemaining": null
+        },
+        {
+          "req": 9,
+          "instance": "A",
+          "status": 404,
+          "retryAfter": null,
+          "rateLimitLimit": null,
+          "rateLimitRemaining": null
+        },
+        {
+          "req": 10,
+          "instance": "B",
+          "status": 404,
+          "retryAfter": null,
+          "rateLimitLimit": null,
+          "rateLimitRemaining": null
+        },
+        {
+          "req": 11,
+          "instance": "A",
+          "status": 429,
+          "retryAfter": "57",
+          "rateLimitLimit": "10",
+          "rateLimitRemaining": "0"
+        },
+        {
+          "req": 12,
+          "instance": "B",
+          "status": 429,
+          "retryAfter": "56",
+          "rateLimitLimit": "10",
+          "rateLimitRemaining": "0"
+        }
+      ]
+    },
+    {
       "name": "restart-instance-B",
-      "oldPid": 14940,
-      "newPid": 31788,
+      "oldPid": 18676,
+      "newPid": 17508,
+      "restartedReady": true,
       "readyStatus": 200,
-      "database": "ok"
+      "database": "ok",
+      "postRestartRateLimitStatus": 429,
+      "postRestartRetryAfter": "53"
     }
   ],
   "stagingSafety": {
-    "allowed": false,
-    "mutationsEnabled": false,
-    "hasStagingDatabaseUrl": false,
+    "allowed": true,
+    "mutationsEnabled": true,
+    "hasStagingDatabaseUrl": true,
+    "hasStagingDirectUrl": true,
     "stagingDatabaseDistinctFromPrimary": false,
-    "stagingDatabaseIdentified": false,
+    "stagingDatabaseDistinctFromProduction": true,
+    "runtimeDatabaseIsStaging": true,
+    "stagingDatabaseIdentified": true,
     "hasSessionCookie": false,
-    "namespace": null,
+    "namespace": "patch-multi-1798901035960-af18589e",
     "baseOrigin": "http://127.0.0.1:3199",
-    "authOrigin": null,
-    "originsMatch": false,
-    "reasons": [
-      "ALLOW_LIVE_STAGING_MUTATIONS must be explicitly set to '1'.",
-      "STAGING_DATABASE_URL is missing."
-    ]
+    "authOrigin": "http://127.0.0.1:3199",
+    "originsMatch": true,
+    "reasons": []
   },
-  "stagingMutationsAllowed": false,
-  "authenticatedSseReplay": "BLOCKED (dedicated isolated staging DB + session cookie not configured)",
-  "crossInstanceRateLimitMutation": "BLOCKED (fail-closed staging guard refused mutation)"
+  "stagingMutationsAllowed": true,
+  "authenticatedSseReplay": "BLOCKED (PLAYWRIGHT_STAGING_SESSION_COOKIE not configured — no fabricated session cookies permitted)",
+  "crossInstanceRateLimitMutation": "PASSED"
 }
