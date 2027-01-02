@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession } from "@/lib/session";
+import {
+  buildRateLimitResponse,
+  checkDistributedRateLimit,
+} from "@/lib/rate-limit";
 import { runAgentChatStream } from "@/lib/agent/agent-service";
 import type { AgentStreamEvent } from "@/lib/agent/types";
 import { AgentError } from "@/lib/agent/types";
@@ -32,24 +36,8 @@ const chatRequestSchema = z.object({
   attachedFiles: z.array(localFileSchema).max(8).optional(),
 });
 
-// Lightweight in-memory per-user rate limit (20 requests / minute)
-const rateBuckets = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_WINDOW_SECONDS = 60;
 const RATE_LIMIT_MAX = 20;
-
-function checkRateLimit(userId: string): boolean {
-  const now = Date.now();
-  const bucket = rateBuckets.get(userId);
-  if (!bucket || now >= bucket.resetAt) {
-    rateBuckets.set(userId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  if (bucket.count >= RATE_LIMIT_MAX) {
-    return false;
-  }
-  bucket.count += 1;
-  return true;
-}
 
 interface RouteContext {
   params: Promise<{ projectId: string }>;
@@ -68,13 +56,16 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
-  if (!checkRateLimit(session.user.id)) {
-    return NextResponse.json(
-      {
-        error: "Too many agent requests. Please wait a moment and try again.",
-        code: "RATE_LIMITED",
-      },
-      { status: 429 }
+  const rateLimit = await checkDistributedRateLimit({
+    scope: "agent:chat",
+    identifier: session.user.id,
+    windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
+    max: RATE_LIMIT_MAX,
+  });
+  if (!rateLimit.allowed) {
+    return buildRateLimitResponse(
+      rateLimit,
+      "Too many agent requests. Please wait a moment and try again."
     );
   }
 

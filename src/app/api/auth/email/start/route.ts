@@ -9,6 +9,11 @@ import {
   signAuthIntent,
 } from "@/lib/auth-intent";
 import { prisma } from "@/lib/prisma";
+import {
+  buildRateLimitResponse,
+  checkDistributedRateLimit,
+  getClientIp,
+} from "@/lib/rate-limit";
 
 const startEmailSchema = z.object({
   email: z
@@ -33,6 +38,20 @@ export async function POST(request: Request) {
             "Please enter a valid email address.",
         },
         { status: 400 }
+      );
+    }
+
+    const clientIp = getClientIp(request);
+    const ipLimit = await checkDistributedRateLimit({
+      scope: "auth:email-start:ip",
+      identifier: clientIp,
+      windowSeconds: 60,
+      max: 10,
+    });
+    if (!ipLimit.allowed) {
+      return buildRateLimitResponse(
+        ipLimit,
+        "Too many sign-in attempts. Please wait a moment and try again."
       );
     }
 

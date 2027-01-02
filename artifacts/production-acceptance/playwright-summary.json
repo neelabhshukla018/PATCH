@@ -1,0 +1,849 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Projects\\PATCH\\node_modules\\@playwright\\test\\cli.js",
+      "test"
+    ],
+    "configFile": "C:\\Projects\\PATCH\\playwright.config.ts",
+    "rootDir": "C:/Projects/PATCH/tests/e2e/browser",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Projects/PATCH/artifacts/production-acceptance/playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Projects/PATCH/tests/e2e/browser",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 45000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Projects\\PATCH\\artifacts\\production-acceptance\\playwright-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "C:\\Projects\\PATCH\\tests\\e2e\\browser",
+        "snapshotDir": "C:\\Projects\\PATCH\\tests\\e2e\\browser",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 45000,
+        "use": {
+          "baseURL": "http://127.0.0.1:3199",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "video": "retain-on-failure",
+          "headless": true,
+          "actionTimeout": 10000,
+          "navigationTimeout": 20000,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "artifacts/production-acceptance/playwright-report",
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "artifacts/production-acceptance/playwright-summary.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "authenticated-scenarios.spec.ts",
+      "file": "authenticated-scenarios.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Authenticated Product Acceptance Scenarios 1–10 (Staging)",
+          "file": "authenticated-scenarios.spec.ts",
+          "line": 10,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Scenario 1 — Authenticated session persistence and logout",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                        "line": 12,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 38,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T13:48:37.850Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                          "location": {
+                            "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                            "line": 12,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7761eb296c276dfece76-e57b2644affc1a030b34",
+              "file": "authenticated-scenarios.spec.ts",
+              "line": 29,
+              "column": 3
+            },
+            {
+              "title": "Scenario 2 — Project creation and persistence",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                        "line": 12,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 14,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T13:48:38.477Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                          "location": {
+                            "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                            "line": 12,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7761eb296c276dfece76-ad635918466aec39f914",
+              "file": "authenticated-scenarios.spec.ts",
+              "line": 36,
+              "column": 3
+            },
+            {
+              "title": "Scenario 3 — Conversations isolation and persistence",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                        "line": 12,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 13,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T13:48:38.494Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                          "location": {
+                            "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                            "line": 12,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7761eb296c276dfece76-c046cdbd9541fdc9fac0",
+              "file": "authenticated-scenarios.spec.ts",
+              "line": 41,
+              "column": 3
+            },
+            {
+              "title": "Scenario 4 — Agent execution lifecycle and refresh recovery",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                        "line": 12,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 16,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T13:48:38.510Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                          "location": {
+                            "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                            "line": 12,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7761eb296c276dfece76-17b6c44202201197d222",
+              "file": "authenticated-scenarios.spec.ts",
+              "line": 46,
+              "column": 3
+            },
+            {
+              "title": "Scenario 5 — Permission approval and rejection flow",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                        "line": 12,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 16,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T13:48:38.528Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                          "location": {
+                            "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                            "line": 12,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7761eb296c276dfece76-45671af00516b0ea0606",
+              "file": "authenticated-scenarios.spec.ts",
+              "line": 51,
+              "column": 3
+            },
+            {
+              "title": "Scenario 6 — File operations, history, and Change Set diff",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                        "line": 12,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 16,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T13:48:38.547Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                          "location": {
+                            "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                            "line": 12,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7761eb296c276dfece76-6088fe745013f735128d",
+              "file": "authenticated-scenarios.spec.ts",
+              "line": 56,
+              "column": 3
+            },
+            {
+              "title": "Scenario 7 — Review comment, reply, and resolve persistence",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                        "line": 12,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 13,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T13:48:38.566Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                          "location": {
+                            "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                            "line": 12,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7761eb296c276dfece76-caf1544b92cc9a023753",
+              "file": "authenticated-scenarios.spec.ts",
+              "line": 61,
+              "column": 3
+            },
+            {
+              "title": "Scenario 8 — Verification run execution and final report",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                        "line": 12,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 13,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T13:48:38.582Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                          "location": {
+                            "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                            "line": 12,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7761eb296c276dfece76-f292cc77cea17d71cba7",
+              "file": "authenticated-scenarios.spec.ts",
+              "line": 66,
+              "column": 3
+            },
+            {
+              "title": "Scenario 9 — Safe recovery plan, approval, and execution",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                        "line": 12,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 13,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T13:48:38.598Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                          "location": {
+                            "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                            "line": 12,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7761eb296c276dfece76-b2c7892037a1e2569195",
+              "file": "authenticated-scenarios.spec.ts",
+              "line": 71,
+              "column": 3
+            },
+            {
+              "title": "Scenario 10 — Engineering Review generation and Markdown/JSON exports",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                        "line": 12,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 17,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T13:48:38.615Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "BLOCKED: Dedicated staging Neon branch and test account session cookie (ALLOW_LIVE_STAGING_MUTATIONS=1 + PLAYWRIGHT_STAGING_SESSION_COOKIE) are not configured.",
+                          "location": {
+                            "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\authenticated-scenarios.spec.ts",
+                            "line": 12,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "7761eb296c276dfece76-43aac49031d113a1959c",
+              "file": "authenticated-scenarios.spec.ts",
+              "line": 76,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "smoke-and-auth-guards.spec.ts",
+      "file": "smoke-and-auth-guards.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Health probes respond accurately without exposing secrets",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2176,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-02T13:48:38.644Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5335acb2ac2202662e02-e00575cd2beb02281a9a",
+          "file": "smoke-and-auth-guards.spec.ts",
+          "line": 38,
+          "column": 1
+        },
+        {
+          "title": "Landing page loads cleanly in real Chromium",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4008,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-02T13:48:40.823Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5335acb2ac2202662e02-288981107435b2464a73",
+          "file": "smoke-and-auth-guards.spec.ts",
+          "line": 58,
+          "column": 1
+        },
+        {
+          "title": "Scenario 1 (Unauthenticated half) — Login UI, validation, auth intent, and route guards",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9665,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-02T13:48:44.835Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5335acb2ac2202662e02-2f289c293c1d29c4432e",
+          "file": "smoke-and-auth-guards.spec.ts",
+          "line": 75,
+          "column": 1
+        },
+        {
+          "title": "Distributed rate limiting enforces HTTP 429 on /api/auth/email/start across requests",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "BLOCKED: Dedicated staging DB not confirmed (ALLOW_LIVE_STAGING_MUTATIONS !== '1'); refusing to write rate_limits rows to the active database.",
+                  "location": {
+                    "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\smoke-and-auth-guards.spec.ts",
+                    "line": 140,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 16,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-02T13:48:54.506Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "BLOCKED: Dedicated staging DB not confirmed (ALLOW_LIVE_STAGING_MUTATIONS !== '1'); refusing to write rate_limits rows to the active database.",
+                      "location": {
+                        "file": "C:\\Projects\\PATCH\\tests\\e2e\\browser\\smoke-and-auth-guards.spec.ts",
+                        "line": 140,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "5335acb2ac2202662e02-083c6c7dc4a0cf9a5700",
+          "file": "smoke-and-auth-guards.spec.ts",
+          "line": 137,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2027-01-02T13:48:37.343Z",
+    "duration": 17357.628,
+    "expected": 3,
+    "skipped": 11,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

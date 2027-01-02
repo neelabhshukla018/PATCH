@@ -1,0 +1,58 @@
+{
+  "timestamp": "2027-01-02T13:51:53.737Z",
+  "instanceA": {
+    "url": "http://127.0.0.1:3201",
+    "pid": 30056
+  },
+  "instanceB": {
+    "url": "http://127.0.0.1:3202",
+    "pid": 2104
+  },
+  "distinctPids": true,
+  "checks": [
+    {
+      "name": "health-A",
+      "liveStatus": 200,
+      "liveOk": true,
+      "readyStatus": 200,
+      "database": "ok",
+      "databaseLatencyMs": 1736
+    },
+    {
+      "name": "health-B",
+      "liveStatus": 200,
+      "liveOk": true,
+      "readyStatus": 200,
+      "database": "ok",
+      "databaseLatencyMs": 1572
+    },
+    {
+      "name": "auth-guards-A",
+      "projectsStatus": 401,
+      "execSseStatus": 401,
+      "verSseStatus": 401,
+      "chatStatus": 401,
+      "workspaceRedirectStatus": 307,
+      "workspaceLocation": "/login"
+    },
+    {
+      "name": "auth-guards-B",
+      "projectsStatus": 401,
+      "execSseStatus": 401,
+      "verSseStatus": 401,
+      "chatStatus": 401,
+      "workspaceRedirectStatus": 307,
+      "workspaceLocation": "/login"
+    },
+    {
+      "name": "restart-instance-B",
+      "oldPid": 2104,
+      "newPid": 14936,
+      "readyStatus": 200,
+      "database": "ok"
+    }
+  ],
+  "stagingMutationsAllowed": false,
+  "authenticatedSseReplay": "BLOCKED (dedicated staging DB + session cookie not configured)",
+  "crossInstanceRateLimitMutation": "BLOCKED (dedicated staging DB not confirmed)"
+}
