@@ -128,3 +128,12 @@ next-env.d.ts
 *.rej
 *.pid
 *.seed
+
+
+# Internal agent instructions
+/AGENTS.md
+**/AGENTS.md
+
+# Internal engineering and acceptance reports
+/PATCH_*_REPORT.md
+/PATCH_STAGING_SETUP_REQUIRED.md
