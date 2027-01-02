@@ -12,7 +12,7 @@ import {
   Shield,
 } from "lucide-react";
 import { SectionHeader } from "@/components/ui/section-header";
-import { BorderGlow } from "@/components/ui/border-glow";
+import { DecayCard } from "@/components/ui/decay-card";
 import { MacScrollRise, MacTrafficLights } from "@/components/ui/mac-window-frame";
 import { fadeUpVariant, staggerContainer, viewportOnce } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -95,33 +95,27 @@ export function SecuritySection() {
                     variants={fadeUpVariant}
                     className="h-full"
                   >
-                    <BorderGlow
-                      edgeSensitivity={30}
-                      glowColor={ctrl.glowColor}
-                      colors={ctrl.glowColors}
-                      backgroundColor="#ffffff"
+                    <DecayCard
+                      imageSrc="/images/crushed-paper.jpg"
+                      accentColor={ctrl.glowColors[0]}
                       borderRadius={22}
-                      glowRadius={34}
-                      glowIntensity={0.95}
-                      coneSpread={28}
-                      tilt3D
-                      maxTilt={5}
-                      className="h-full"
-                      contentClassName="p-5"
+                      displacementScale={42}
+                      className="group h-full"
+                      contentClassName="flex flex-col items-center p-6 text-center"
                     >
                       <div
-                        className="flex h-9 w-9 items-center justify-center rounded-xl"
+                        className="flex h-10 w-10 items-center justify-center rounded-2xl shadow-sm transition-transform duration-300 group-hover:scale-105"
                         style={{ backgroundColor: ctrl.badgeBg, color: ctrl.badgeInk }}
                       >
-                        <Icon className="h-4 w-4" />
+                        <Icon className="h-[18px] w-[18px]" />
                       </div>
-                      <h3 className="mt-3.5 text-[15px] font-semibold tracking-[-0.015em] text-[#111110]">
+                      <h3 className="mt-4 font-serif text-[26px] font-normal leading-tight tracking-[-0.015em] text-[#111110]">
                         {ctrl.title}
                       </h3>
-                      <p className="mt-1.5 text-[13px] leading-[1.62] text-[#5c5b55]">
+                      <p className="mt-2.5 text-[13.5px] leading-[1.64] text-[#46443d]">
                         {ctrl.description}
                       </p>
-                    </BorderGlow>
+                    </DecayCard>
                   </motion.div>
                 );
               })}

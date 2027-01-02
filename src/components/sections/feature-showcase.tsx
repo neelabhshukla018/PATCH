@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { motion } from "framer-motion";
 import {
   Search,
@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { SectionHeader } from "@/components/ui/section-header";
-import { BorderGlow } from "@/components/ui/border-glow";
+import { DecayCard } from "@/components/ui/decay-card";
 import { fadeUpVariant, staggerContainer, viewportOnce } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -395,56 +395,71 @@ export function FeatureShowcase() {
           viewport={viewportOnce}
           className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3"
         >
-          {FEATURES.map((feature) => {
+          {FEATURES.map((feature, index) => {
             const Icon = feature.icon;
+            const highlightIndex = index % feature.points.length;
             return (
               <motion.article
                 key={feature.id}
                 variants={fadeUpVariant}
                 className="h-full"
               >
-                <BorderGlow
-                  edgeSensitivity={30}
-                  glowColor={feature.glowColor}
-                  colors={feature.glowColors}
-                  backgroundColor="#ffffff"
+                <DecayCard
+                  imageSrc="/images/crushed-paper.jpg"
+                  accentColor={feature.glowColors[0]}
                   borderRadius={26}
-                  glowRadius={40}
-                  glowIntensity={1.0}
-                  coneSpread={28}
-                  tilt3D
-                  maxTilt={4.5}
-                  className="h-full"
-                  contentClassName="flex flex-col justify-between p-6"
+                  displacementScale={48}
+                  className="group h-full"
+                  contentClassName="flex flex-col justify-between p-6 text-center"
                 >
-                  <div>
-                    <div className="flex items-center gap-3.5">
-                      <div
-                        className="flex h-9 w-9 items-center justify-center rounded-xl"
-                        style={{
-                          backgroundColor: feature.badgeBg,
-                          color: feature.badgeInk,
-                        }}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-[#111110]">
-                        {feature.title}
-                      </h3>
+                  <div className="flex flex-col items-center">
+                    <div
+                      className="flex h-10 w-10 items-center justify-center rounded-2xl shadow-sm transition-transform duration-300 group-hover:scale-105"
+                      style={{
+                        backgroundColor: feature.badgeBg,
+                        color: feature.badgeInk,
+                      }}
+                    >
+                      <Icon className="h-[18px] w-[18px]" />
                     </div>
+                    <h3 className="mt-4 font-serif text-[30px] font-normal leading-tight tracking-[-0.02em] text-[#111110] sm:text-[32px]">
+                      {feature.title}
+                    </h3>
 
-                    <ul className="mt-4 space-y-1.5 text-[13.5px] text-[#5c5b55]">
-                      {feature.points.map((pt) => (
-                        <li key={pt} className="flex items-center gap-2">
-                          <span className="h-1 w-1 shrink-0 rounded-full bg-[#b6b3a8]" />
-                          {pt}
-                        </li>
-                      ))}
+                    <ul className="mx-auto mt-4 w-fit max-w-full space-y-1.5 text-left text-[13.5px] text-[#46443d]">
+                      {feature.points.map((pt, ptIndex) => {
+                        const isHoverTarget = ptIndex === highlightIndex;
+                        return (
+                          <li key={pt} className="flex items-center gap-2">
+                            <span
+                              className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: feature.badgeInk }}
+                            />
+                            <span
+                              className={
+                                isHoverTarget
+                                  ? "rounded-[5px] px-1.5 py-0.5 font-medium transition-all duration-300 ease-out [background-image:linear-gradient(var(--hl-bg),var(--hl-bg))] [background-size:0%_100%] [background-repeat:no-repeat] group-hover:[background-size:100%_100%] group-hover:text-[var(--hl-ink)]"
+                                  : "px-1.5 py-0.5"
+                              }
+                              style={
+                                isHoverTarget
+                                  ? ({
+                                      "--hl-bg": feature.badgeBg,
+                                      "--hl-ink": feature.badgeInk,
+                                    } as CSSProperties)
+                                  : undefined
+                              }
+                            >
+                              {pt}
+                            </span>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
 
-                  <div className="mt-5">{feature.demo}</div>
-                </BorderGlow>
+                  <div className="mt-5 text-left">{feature.demo}</div>
+                </DecayCard>
               </motion.article>
             );
           })}
