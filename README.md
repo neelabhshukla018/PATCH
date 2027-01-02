@@ -32,9 +32,9 @@ Ordinary AI chat interfaces return unverified code snippets detached from reposi
 | --- | --- |
 | ![PATCH landing page](docs/assets/landing-hero.jpg) | ![PATCH workspace dashboard](docs/assets/workspace-dashboard.jpg) |
 
-| Documentation Portal | Overview & Footer |
+| Documentation Portal | Project Workspace |
 | --- | --- |
-| ![PATCH documentation portal](docs/assets/docs-portal.jpg) | ![PATCH footer](docs/assets/landing-footer.jpg) |
+| ![PATCH documentation portal](docs/assets/docs-portal.jpg) | ![PATCH project workspace](docs/assets/project-workspace.jpg) |
 
 ---
 
