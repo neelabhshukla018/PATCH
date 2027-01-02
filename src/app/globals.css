@@ -337,13 +337,20 @@ body {
 
 .neon-composer-shell {
   position: relative;
-  overflow: hidden;
   border-radius: 21px;
   padding: 2px;
-  background: #e4e2da;
 }
 
-.neon-composer-shell::before {
+.neon-composer-ring {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 21px;
+  background: #e4e2da;
+  pointer-events: none;
+}
+
+.neon-composer-ring::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -366,7 +373,7 @@ body {
 
 .neon-composer-inner {
   position: relative;
-  z-index: 1;
+  z-index: 10;
   border-radius: 19px;
   background: #ffffff;
 }
@@ -388,11 +395,11 @@ body {
   .animate-marquee-right,
   .skeleton-shimmer,
   .skeleton-pulse,
-  .neon-composer-shell::before {
+  .neon-composer-ring::before {
     animation: none;
   }
 
-  .neon-composer-shell::before {
+  .neon-composer-ring::before {
     background: linear-gradient(90deg, #22d3ee, #a855f7, #ddf272);
     transform: translate(-50%, -50%);
   }

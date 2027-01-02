@@ -1164,6 +1164,7 @@ export function AgentPanel({
                   <AgentEmptyGreeting
                     userName={userName}
                     userEmail={userEmail}
+                    onSelectPrompt={(prompt) => setInput(prompt)}
                   />
                 )}
 

@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 interface AgentEmptyGreetingProps {
   userName?: string | null;
   userEmail?: string | null;
+  onSelectPrompt?: (prompt: string) => void;
 }
 
 const ROTATING_GREETINGS = [
@@ -15,6 +16,12 @@ const ROTATING_GREETINGS = [
   "Drop a prompt — let's write clean code.",
   "Time to ship something sharp.",
   "Big innings ahead. Start anywhere.",
+];
+
+const QUICK_PROMPTS = [
+  "Explain how this project is structured.",
+  "Where is the main entry point and how does it work?",
+  "Review the code for bugs or improvements.",
 ];
 
 function resolveDisplayName(
@@ -46,6 +53,7 @@ function getTimeGreeting(hour: number): string {
 export function AgentEmptyGreeting({
   userName,
   userEmail,
+  onSelectPrompt,
 }: AgentEmptyGreetingProps) {
   const shouldReduceMotion = useReducedMotion();
   const [greetingPrefix, setGreetingPrefix] = useState("Welcome back");
@@ -70,65 +78,68 @@ export function AgentEmptyGreeting({
   const displayName = resolveDisplayName(userName, userEmail);
 
   return (
-    <div className="my-auto flex flex-col items-center justify-center px-3 py-5 text-center">
-      {/* Uploaded celebration image with energetic float & soft glow ring */}
-      <div className="relative flex items-center justify-center">
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute h-44 w-44 rounded-full bg-gradient-to-tr from-[#22d3ee]/25 via-[#1d4ed8]/20 to-[#ddf272]/30 blur-xl"
-          animate={
-            shouldReduceMotion
-              ? undefined
-              : { scale: [0.96, 1.08, 0.96], opacity: [0.55, 0.9, 0.55] }
-          }
-          transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-        />
-
-        <motion.img
-          src="/images/virat-celebration.png"
-          alt="Virat Kohli celebrating"
-          draggable={false}
-          initial={
-            shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 12 }
-          }
-          animate={
-            shouldReduceMotion
-              ? { opacity: 1 }
-              : { opacity: 1, scale: 1, y: [0, -6, 0] }
-          }
-          transition={
-            shouldReduceMotion
-              ? { duration: 0.2 }
-              : {
-                  opacity: { duration: 0.35, ease: "easeOut" },
-                  scale: { duration: 0.35, ease: "easeOut" },
-                  y: { duration: 2.8, repeat: Infinity, ease: "easeInOut" },
-                }
-          }
-          className="relative z-10 h-56 w-auto select-none object-contain drop-shadow-[0_14px_24px_rgba(29,78,216,0.22)]"
-        />
-      </div>
+    <div className="my-auto flex flex-col items-center justify-center px-3 py-4 text-center">
+      {/* Compact cutout image without background glow */}
+      <motion.img
+        src="/images/virat-celebration.png"
+        alt="Virat Kohli celebrating"
+        draggable={false}
+        initial={
+          shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 10 }
+        }
+        animate={
+          shouldReduceMotion
+            ? { opacity: 1 }
+            : { opacity: 1, scale: 1, y: [0, -5, 0] }
+        }
+        transition={
+          shouldReduceMotion
+            ? { duration: 0.2 }
+            : {
+                opacity: { duration: 0.3, ease: "easeOut" },
+                scale: { duration: 0.3, ease: "easeOut" },
+                y: { duration: 2.8, repeat: Infinity, ease: "easeInOut" },
+              }
+        }
+        className="h-36 w-auto select-none object-contain"
+      />
 
       {/* Dynamic time-based greeting */}
-      <h2 className="mt-2 font-serif text-[26px] font-normal leading-tight tracking-[-0.015em] text-[#111110]">
+      <h2 className="mt-2 font-serif text-[24px] font-normal leading-tight tracking-[-0.015em] text-[#111110]">
         {greetingPrefix}, {displayName}
       </h2>
 
       {/* Rotating small greeting subtitle */}
-      <div className="mt-1.5 flex min-h-[24px] items-center justify-center overflow-hidden">
+      <div className="mt-1 flex min-h-[22px] items-center justify-center overflow-hidden">
         <AnimatePresence mode="wait">
           <motion.p
             key={phraseIndex}
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
             animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-            transition={{ duration: 0.28, ease: "easeOut" }}
-            className="text-[13px] font-medium text-[#5c5b55]"
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="text-[12.5px] font-medium text-[#5c5b55]"
           >
             {ROTATING_GREETINGS[phraseIndex]}
           </motion.p>
         </AnimatePresence>
       </div>
+
+      {/* Pre-ready quick prompts */}
+      {onSelectPrompt && (
+        <div className="mt-4 flex w-full max-w-[360px] flex-col gap-1.5">
+          {QUICK_PROMPTS.map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              onClick={() => onSelectPrompt(prompt)}
+              className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2 text-left text-[12.5px] text-[#2f2e2a] transition-colors hover:border-[#c8c5ba] hover:bg-white"
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

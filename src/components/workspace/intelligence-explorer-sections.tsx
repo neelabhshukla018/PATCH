@@ -121,19 +121,19 @@ export function IntelligenceExplorerSections({
   }, [intelligence]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Stage 10.1 Project-Wide Change Understanding */}
       <ProjectImpactPanel projectId={projectId} onOpenFile={onOpenFile} />
 
       {/* Search across files & symbols */}
-      <div className="rounded-2xl border border-[#e8e6df] bg-white p-4 space-y-3">
+      <div className="space-y-4 rounded-2xl border border-[#e8e6df] bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[12px] font-semibold text-[#111110]">
-            <Search className="h-3.5 w-3.5 text-[#5c5b55]" />
+          <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[#111110]">
+            <Search className="h-4 w-4 text-[#5c5b55]" />
             Search Intelligence
           </div>
           {symbolIndex && (
-            <span className="font-mono text-[10.5px] text-[#8b8980]">
+            <span className="font-mono text-[11px] text-[#6d6b63]">
               {symbolIndex.totalSymbols} symbols · {symbolIndex.astParsedFiles}{" "}
               AST files
               {symbolIndex.heuristicParsedFiles > 0
@@ -148,21 +148,21 @@ export function IntelligenceExplorerSections({
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search symbols, functions, classes, interfaces, or file paths..."
-          className="w-full rounded-xl border border-[#e3e1da] bg-[#faf9f6] px-3 py-2 text-[12px] text-[#111110] placeholder:text-[#9c9a92] focus:border-[#111110] focus:outline-none"
+          className="w-full rounded-xl border border-[#e3e1da] bg-[#faf9f6] px-3.5 py-2.5 text-[13px] text-[#111110] placeholder:text-[#8b8980] focus:border-[#111110] focus:bg-white focus:outline-none"
         />
 
         {matchedFiles.length > 0 && (
-          <div className="space-y-1">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-[#8b8980]">
+          <div className="space-y-2">
+            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#6d6b63]">
               Matching Files ({matchedFiles.length})
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {matchedFiles.map((f) => (
                 <button
                   key={f.path}
                   type="button"
                   onClick={() => onOpenFile(f.path)}
-                  className="max-w-full truncate rounded-lg border border-[#e8e6df] bg-[#faf9f6] px-2 py-1 font-mono text-[10.5px] text-[#111110] hover:bg-[#f3f2ed]"
+                  className="max-w-full truncate rounded-lg border border-[#e8e6df] bg-[#faf9f6] px-2.5 py-1.5 font-mono text-[11.5px] text-[#111110] transition-colors hover:border-[#c8c5ba] hover:bg-white"
                 >
                   {f.path}
                 </button>
@@ -172,30 +172,30 @@ export function IntelligenceExplorerSections({
         )}
 
         {matchedSymbols.length > 0 ? (
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#8b8980]">
-              <Braces className="h-3 w-3" />
+          <div className="space-y-2">
+            <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[#6d6b63]">
+              <Braces className="h-3.5 w-3.5" />
               {normalizedQuery
                 ? `Matching Symbols (${matchedSymbols.length})`
                 : `Key Symbols (${matchedSymbols.length})`}
             </div>
-            <div className="grid gap-1.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5">
               {matchedSymbols.map((sym, idx) => (
                 <button
                   key={`${sym.path}:${sym.name}:${sym.line}:${idx}`}
                   type="button"
                   onClick={() => onOpenFile(sym.path)}
-                  className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-[#faf9f6] px-2.5 py-1.5 text-left hover:bg-[#f3f2ed]"
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-transparent bg-[#faf9f6] px-3 py-2 text-left transition-colors hover:border-[#d8d5cb] hover:bg-white"
                 >
                   <div className="min-w-0">
-                    <div className="truncate font-mono text-[11px] font-medium text-[#111110]">
+                    <div className="truncate font-mono text-[12px] font-medium text-[#111110]">
                       {sym.name}
                     </div>
-                    <div className="truncate font-mono text-[10px] text-[#8b8980]">
+                    <div className="truncate font-mono text-[11px] text-[#6d6b63]">
                       {sym.path}:{sym.line}
                     </div>
                   </div>
-                  <span className="shrink-0 rounded bg-[#efede7] px-1.5 py-0.5 font-mono text-[9.5px] text-[#5c5b55]">
+                  <span className="shrink-0 rounded-md bg-[#efede7] px-2 py-0.5 font-mono text-[10.5px] text-[#4a4942]">
                     {sym.kind}
                   </span>
                 </button>
@@ -203,7 +203,7 @@ export function IntelligenceExplorerSections({
             </div>
           </div>
         ) : (
-          <p className="text-[11.5px] text-[#8b8980]">
+          <p className="text-[12.5px] text-[#6d6b63]">
             {normalizedQuery
               ? "No symbols match your search query."
               : "No symbols extracted yet. Run a scan to index source declarations."}
@@ -213,25 +213,25 @@ export function IntelligenceExplorerSections({
 
       {/* Interactive Impact Explorer */}
       {impactCandidates.length > 0 && (
-        <div className="rounded-2xl border border-[#e8e6df] bg-white p-4 space-y-3">
-          <div className="flex items-center gap-2 text-[12px] font-semibold text-[#111110]">
-            <GitBranch className="h-3.5 w-3.5 text-[#5c5b55]" />
+        <div className="space-y-3.5 rounded-2xl border border-[#e8e6df] bg-white p-5">
+          <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[#111110]">
+            <GitBranch className="h-4 w-4 text-[#5c5b55]" />
             Impact &amp; Dependency Explorer
           </div>
-          <p className="text-[11.5px] text-[#6d6c65]">
+          <p className="text-[12.5px] leading-relaxed text-[#5c5b55]">
             Select a key file to trace its direct importers, transitive
             dependents, affected APIs, and relevant tests.
           </p>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {impactCandidates.map((filePath) => (
               <button
                 key={filePath}
                 type="button"
                 onClick={() => void handleTraceImpact(filePath)}
-                className={`max-w-full truncate rounded-lg border px-2 py-1 font-mono text-[10.5px] transition-colors ${
+                className={`max-w-full truncate rounded-lg border px-2.5 py-1.5 font-mono text-[11.5px] transition-colors ${
                   selectedImpactFile === filePath
                     ? "border-[#111110] bg-[#111110] text-white"
-                    : "border-[#e8e6df] bg-[#faf9f6] text-[#111110] hover:bg-[#f3f2ed]"
+                    : "border-[#e8e6df] bg-[#faf9f6] text-[#111110] hover:border-[#c8c5ba] hover:bg-white"
                 }`}
               >
                 {filePath}
@@ -240,14 +240,14 @@ export function IntelligenceExplorerSections({
           </div>
 
           {impactLoading && (
-            <div className="flex items-center gap-2 text-[11.5px] text-[#5c5b55]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <div className="flex items-center gap-2 text-[12.5px] text-[#5c5b55]">
+              <Loader2 className="h-4 w-4 animate-spin" />
               Tracing dependency graph...
             </div>
           )}
 
           {impactError && (
-            <p className="text-[11.5px] text-[#8f2d27]">{impactError}</p>
+            <p className="text-[12.5px] text-[#8f2d27]">{impactError}</p>
           )}
 
           {impactReport && !impactLoading && (
@@ -410,42 +410,47 @@ export function IntelligenceExplorerSections({
       )}
 
       {/* Testing Infrastructure & Environment Variable Names */}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5">
         {testing && (
-          <div className="rounded-2xl border border-[#e8e6df] bg-white p-4 space-y-2">
-            <div className="flex items-center gap-2 text-[12px] font-semibold text-[#111110]">
-              <FlaskConical className="h-3.5 w-3.5 text-[#5c5b55]" />
-              Testing Overview
+          <div className="space-y-3 rounded-2xl border border-[#e8e6df] bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[#111110]">
+                <FlaskConical className="h-4 w-4 shrink-0 text-[#5c5b55]" />
+                <span>Testing Overview</span>
+              </div>
+              <span className="whitespace-nowrap font-mono text-[11.5px] text-[#6d6b63]">
+                {testing.testFiles.length} test file{testing.testFiles.length === 1 ? "" : "s"}
+              </span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {testing.frameworks.length > 0 ? (
                 testing.frameworks.map((fw) => (
                   <span
                     key={fw}
-                    className="rounded-md bg-[#edf5e4] px-2 py-0.5 font-mono text-[10.5px] text-[#3f6b18]"
+                    className="rounded-lg bg-[#edf5e4] px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#3f6b18]"
                   >
                     {fw}
                   </span>
                 ))
               ) : (
-                <span className="text-[11.5px] text-[#8b8980]">
+                <span className="text-[12.5px] text-[#6d6b63]">
                   No test framework detected
                 </span>
               )}
             </div>
-            <p className="font-mono text-[11px] text-[#5c5b55]">
+            <p className="font-mono text-[11.5px] text-[#5c5b55]">
               {testing.testFiles.length} test file(s)
               {testing.hasUnitTests ? " · unit" : ""}
               {testing.hasIntegrationTests ? " · integration" : ""}
               {testing.hasE2ETests ? " · e2e" : ""}
             </p>
             {Object.keys(testing.testScripts).length > 0 && (
-              <div className="flex flex-wrap gap-1 pt-1">
+              <div className="flex flex-wrap gap-2 pt-1">
                 {Object.entries(testing.testScripts).map(([k, cmd]) => (
                   <span
                     key={k}
                     title={cmd}
-                    className="rounded bg-[#f3f2ed] px-1.5 py-0.5 font-mono text-[10px] text-[#3b3a36]"
+                    className="rounded-lg bg-[#f3f2ed] px-2.5 py-1 font-mono text-[11.5px] text-[#3b3a36]"
                   >
                     {k}
                   </span>
@@ -456,22 +461,22 @@ export function IntelligenceExplorerSections({
         )}
 
         {envVars.length > 0 && (
-          <div className="rounded-2xl border border-[#e8e6df] bg-white p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#111110]">
-                <KeyRound className="h-3.5 w-3.5 text-[#5c5b55]" />
-                Env Variable References
+          <div className="space-y-3 rounded-2xl border border-[#e8e6df] bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[#111110]">
+                <KeyRound className="h-4 w-4 shrink-0 text-[#5c5b55]" />
+                <span>Env Variable References</span>
               </div>
-              <span className="font-mono text-[10px] text-[#8b8980]">
+              <span className="whitespace-nowrap font-mono text-[11.5px] text-[#6d6b63]">
                 names only
               </span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {envVars.slice(0, 24).map((ev) => (
                 <span
                   key={ev.name}
                   title={`Referenced in ${ev.files.length} file(s)`}
-                  className="rounded-md bg-[#f3f2ed] px-2 py-0.5 font-mono text-[10.5px] text-[#3b3a36]"
+                  className="rounded-lg bg-[#f3f2ed] px-2.5 py-1 font-mono text-[11.5px] text-[#3b3a36]"
                 >
                   {ev.name}
                 </span>

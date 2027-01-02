@@ -675,8 +675,8 @@ export function ChangeSetsPanel({
             <div className="rounded-xl border border-dashed border-[#dcd9cf] bg-white p-6 text-center">
               <Layers className="mx-auto mb-2 h-6 w-6 text-[#8b8980]" />
               <p className="text-[13px] font-medium">No Change Sets yet</p>
-              <p className="mt-1 text-[12px] text-[#5c5b55]">
-                Prepare a multi-file Change Set manually or from a Stage 10.2 engineering plan.
+              <p className="mt-1 text-[12px] leading-relaxed text-[#5c5b55]">
+                Prepare a multi-file Change Set manually or from an engineering plan.
               </p>
             </div>
           ) : (
@@ -915,7 +915,7 @@ export function ChangeSetsPanel({
                 <div className="rounded-xl border border-[#e3e1da] bg-white p-4">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-[12px] font-semibold uppercase tracking-wide text-[#5c5b55]">
-                      Stage 10.1 Impact Analysis
+                      Impact Analysis
                     </h4>
                     <span
                       className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${

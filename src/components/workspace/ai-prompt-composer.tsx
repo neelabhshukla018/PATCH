@@ -150,6 +150,7 @@ export function AiPromptComposer({
   return (
     <div className="border-t border-[#f0eee8] bg-[#faf9f6] px-3.5 pb-3.5 pt-3">
       <div className="neon-composer-shell shadow-[0_6px_22px_-8px_rgba(34,211,238,0.22),0_2px_12px_-4px_rgba(17,17,16,0.08)]">
+        <div className="neon-composer-ring" aria-hidden="true" />
         <form
           onSubmit={handleFormSubmit}
           className="neon-composer-inner group relative transition-all duration-150"
