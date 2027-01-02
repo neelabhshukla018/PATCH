@@ -81,25 +81,25 @@ export function AuthShowcase() {
 
   return (
     <div className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#faf9f6] px-8 py-10 lg:px-12 lg:py-12">
-      {/* Subtle sky & cloud shader matching the landing page hero */}
+      {/* Sky & cloud shader matching the landing page hero */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-85"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-100"
       >
         <CloudShader
           className="h-full min-h-0 w-full"
-          speed={0.55}
-          count={5}
+          speed={0.8}
+          count={6}
           cloudColor="#fbf8f2"
-          skyTopColor="#6ea5df"
-          skyBottomColor="#c6dff6"
+          skyTopColor="#5e97d9"
+          skyBottomColor="#b0d4f5"
         />
       </div>
 
-      {/* Soft paper fade so typography stays crisp and editorial */}
+      {/* Light paper fade so typography stays crisp while clouds show clearly */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_85%_70%_at_30%_35%,rgba(255,255,255,0.48),rgba(250,249,246,0.35)_60%,rgba(250,249,246,0.82)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_30%_35%,rgba(255,255,255,0.28),rgba(250,249,246,0.08)_60%,rgba(250,249,246,0.22)_100%)]"
       />
 
       {/* Top brand header */}
@@ -115,13 +115,11 @@ export function AuthShowcase() {
 
       {/* Center Editorial Headline + Floating macOS Diff Window */}
       <div className="relative z-10 my-auto flex flex-col gap-7 py-8">
-        <div className="max-w-md space-y-3">
-          <h2 className="font-serif text-[38px] font-normal leading-[1.03] tracking-[-0.025em] text-[#111110] xl:text-[44px]">
-            Less chaos.
-            <br />
-            <em className="italic">More clarity.</em>
+        <div className="mx-auto max-w-xl space-y-3 text-center">
+          <h2 className="whitespace-nowrap font-serif text-[34px] font-normal leading-[1.08] tracking-[-0.025em] text-[#111110] xl:text-[42px]">
+            Less chaos. <em className="italic">More clarity.</em>
           </h2>
-          <p className="text-[14.5px] leading-[1.6] text-[#2c2b27]">
+          <p className="mx-auto max-w-md text-[14.5px] leading-[1.6] text-[#2c2b27]">
             Understand complex repositories, write focused fixes, and verify
             every diff before you ship.
           </p>
