@@ -43,23 +43,52 @@ export async function GET(request: Request, context: RouteContext) {
       async start(controller) {
         let closed = false;
         let replaying = true;
+        let polling = false;
+        let pollTicks = 0;
+        let highestSeq = initialAfterSeq;
+        const timers: {
+          poll?: ReturnType<typeof setInterval>;
+          heartbeat?: ReturnType<typeof setInterval>;
+        } = {};
+        let unsubscribe: () => void = () => {};
         const buffered: Array<{ seq: number; [key: string]: unknown }> = [];
+
+        const cleanup = () => {
+          if (timers.poll) clearInterval(timers.poll);
+          if (timers.heartbeat) clearInterval(timers.heartbeat);
+          unsubscribe();
+        };
+
+        const closeStream = () => {
+          if (closed) return;
+          closed = true;
+          cleanup();
+          try {
+            controller.close();
+          } catch {
+            // ignore already closed stream
+          }
+        };
 
         const send = (payload: { seq: number; [key: string]: unknown }) => {
           if (closed || seenSeqs.has(payload.seq)) return;
           seenSeqs.add(payload.seq);
+          if (payload.seq > highestSeq) {
+            highestSeq = payload.seq;
+          }
           try {
             controller.enqueue(
               encoder.encode(`id: ${payload.seq}\ndata: ${JSON.stringify(payload)}\n\n`)
             );
           } catch {
             closed = true;
+            cleanup();
           }
         };
 
         // Subscribe before reading DB replay so events emitted during replay are never dropped.
         // Duplicates are prevented by `seenSeqs`.
-        const unsubscribe = subscribeExecutionEvents(execution.id, (evt) => {
+        unsubscribe = subscribeExecutionEvents(execution.id, (evt) => {
           const payload = evt as unknown as { seq: number; [key: string]: unknown };
           if (replaying) {
             buffered.push(payload);
@@ -86,39 +115,75 @@ export async function GET(request: Request, context: RouteContext) {
         buffered.length = 0;
 
         if (isTerminalExecutionStatus(execution.status)) {
-          unsubscribe();
-          if (!closed) {
-            closed = true;
-            controller.close();
-          }
+          closeStream();
           return;
         }
 
-        // 2. Keep-alive heartbeat for live stream
-        const heartbeat = setInterval(() => {
+        // 2. Multi-instance DB replay cursor: ensures events persisted by another server
+        //    instance are delivered in sequence order without duplicates.
+        timers.poll = setInterval(async () => {
+          if (closed || polling) return;
+          polling = true;
+          pollTicks += 1;
+          try {
+            const nextEvents = await listExecutionEventsAfter(
+              execution.id,
+              highestSeq
+            );
+            for (const evt of nextEvents) {
+              send(evt as unknown as { seq: number; [key: string]: unknown });
+            }
+
+            const sawTerminalEvent = nextEvents.some((evt) => {
+              const type = String(evt.type);
+              return (
+                type === "execution.completed" ||
+                type === "execution.failed" ||
+                type === "execution.cancelled" ||
+                type === "execution.partially_completed"
+              );
+            });
+
+            if (sawTerminalEvent || pollTicks % 5 === 0) {
+              const current = await getOwnedAgentExecution(
+                auth.userId,
+                auth.projectId,
+                execution.id
+              );
+              if (isTerminalExecutionStatus(current.status)) {
+                const tail = await listExecutionEventsAfter(
+                  execution.id,
+                  highestSeq
+                );
+                for (const evt of tail) {
+                  send(evt as unknown as { seq: number; [key: string]: unknown });
+                }
+                closeStream();
+              }
+            }
+          } catch {
+            // Transient DB poll failure; keep stream open for next poll tick.
+          } finally {
+            polling = false;
+          }
+        }, 1_000);
+
+        // 3. Keep-alive heartbeat for live stream
+        timers.heartbeat = setInterval(() => {
           if (closed) {
-            clearInterval(heartbeat);
-            unsubscribe();
+            cleanup();
             return;
           }
           try {
             controller.enqueue(encoder.encode(": keep-alive\n\n"));
           } catch {
             closed = true;
-            clearInterval(heartbeat);
-            unsubscribe();
+            cleanup();
           }
         }, 15_000);
 
         request.signal.addEventListener("abort", () => {
-          closed = true;
-          clearInterval(heartbeat);
-          unsubscribe();
-          try {
-            controller.close();
-          } catch {
-            // ignore already closed stream
-          }
+          closeStream();
         });
       },
     });
