@@ -3290,9 +3290,15 @@ export function ProjectWorkspaceShell({
           className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-[14px] border border-white/75 bg-white/84 shadow-[0_8px_32px_-12px_rgba(17,17,16,0.16)] backdrop-blur-md lg:h-full lg:min-h-0"
         >
           {/* Tabs bar */}
-          <div className="patch-scroll flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-[#f0eee8] bg-[#faf9f6]/60 px-2 py-1.5">
+          <div
+            role="tablist"
+            aria-label="Workspace sections"
+            className="patch-scroll flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-[#f0eee8] bg-[#faf9f6]/60 px-2 py-1.5"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "__overview__"}
               onClick={() => {
                 setActiveTab("__overview__");
                 setFileError(null);
@@ -3309,6 +3315,8 @@ export function ProjectWorkspaceShell({
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "__intelligence__"}
               onClick={() => {
                 setActiveTab("__intelligence__");
                 setFileError(null);
@@ -3325,6 +3333,8 @@ export function ProjectWorkspaceShell({
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "__history__"}
               onClick={() => {
                 setActiveTab("__history__");
                 setFileError(null);
@@ -3341,6 +3351,8 @@ export function ProjectWorkspaceShell({
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "__changes__"}
               onClick={() => {
                 setActiveTab("__changes__");
                 setFileError(null);
@@ -3357,6 +3369,8 @@ export function ProjectWorkspaceShell({
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "__verification__"}
               onClick={() => {
                 setActiveTab("__verification__");
                 setFileError(null);
@@ -3373,6 +3387,8 @@ export function ProjectWorkspaceShell({
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "__recovery__"}
               onClick={() => {
                 setActiveTab("__recovery__");
                 setFileError(null);
@@ -3389,6 +3405,8 @@ export function ProjectWorkspaceShell({
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "__review__"}
               onClick={() => {
                 setActiveTab("__review__");
                 setFileError(null);
@@ -3405,6 +3423,8 @@ export function ProjectWorkspaceShell({
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "__terminal__"}
               onClick={() => {
                 setActiveTab("__terminal__");
                 setFileError(null);
@@ -3421,6 +3441,8 @@ export function ProjectWorkspaceShell({
 
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "__preview__"}
               onClick={() => {
                 setActiveTab("__preview__");
                 setPreviewViewResetKey((k) => k + 1);
@@ -3604,53 +3626,149 @@ export function ProjectWorkspaceShell({
             />
           ) : activeTab === "__overview__" ? (
             <div className="patch-scroll flex flex-1 flex-col gap-6 overflow-y-auto p-6">
-              <div className="space-y-3">
-                <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#8b8980]">
-                  {project.name}
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#f0eee8] pb-4">
+                <div className="min-w-0 space-y-1">
+                  <h1 className="truncate font-serif text-[26px] font-normal leading-tight tracking-[-0.015em] text-[#111110]">
+                    {project.name}
+                  </h1>
+                  <p className="text-[13px] text-[#5c5b55]">
+                    {sourceLabel}
+                    {project.source === "GITHUB"
+                      ? " · Read-only repository inspection"
+                      : project.source === "LOCAL"
+                        ? " · Browser-scoped local workspace"
+                        : " · Managed editable workspace"}
+                  </p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <span className="inline-flex shrink-0 items-center rounded-full border border-[#e8e6df] bg-[#faf9f6] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[#4a4942]">
+                  {project.source}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2.5">
+                  <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#6d6b63]">
+                    Files
+                  </div>
+                  <div className="mt-1 truncate text-[15px] font-semibold tabular-nums text-[#111110]">
+                    {entries.filter((e) => e.type === "file").length}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2.5">
+                  <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#6d6b63]">
+                    Folders
+                  </div>
+                  <div className="mt-1 truncate text-[15px] font-semibold tabular-nums text-[#111110]">
+                    {entries.filter((e) => e.type === "dir").length}
+                  </div>
+                </div>
+                {project.framework && (
                   <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2.5">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
-                      Source
+                    <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#6d6b63]">
+                      Framework
                     </div>
-                    <div className="mt-1 truncate text-[13px] font-medium text-[#111110]">
-                      {sourceLabel}
+                    <div className="mt-1 truncate text-[14px] font-medium text-[#111110]">
+                      {project.framework}
                     </div>
                   </div>
-                  {project.framework && (
-                    <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2.5">
-                      <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
-                        Framework
-                      </div>
-                      <div className="mt-1 truncate text-[13px] font-medium text-[#111110]">
-                        {project.framework}
-                      </div>
-                    </div>
-                  )}
-                  {project.primaryLanguage && (
-                    <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2.5">
-                      <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
-                        Language
-                      </div>
-                      <div className="mt-1 truncate text-[13px] font-medium text-[#111110]">
-                        {project.primaryLanguage}
-                      </div>
-                    </div>
-                  )}
+                )}
+                {project.primaryLanguage && (
                   <div className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3.5 py-2.5">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#8b8980]">
-                      Files
+                    <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#6d6b63]">
+                      Language
                     </div>
-                    <div className="mt-1 truncate text-[13px] font-medium text-[#111110]">
-                      {entries.filter((e) => e.type === "file").length}
+                    <div className="mt-1 truncate text-[14px] font-medium text-[#111110]">
+                      {project.primaryLanguage}
                     </div>
                   </div>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#6d6b63]">
+                  Engineering workspace
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {[
+                    {
+                      tab: "__intelligence__",
+                      label: "Intelligence",
+                      desc: "Scan structure, symbols, routes, and dependencies.",
+                      icon: ScanSearch,
+                    },
+                    {
+                      tab: "__changes__",
+                      label: "Changes",
+                      desc: "Inspect proposed Change Sets, diffs, and conflicts.",
+                      icon: Layers,
+                    },
+                    {
+                      tab: "__verification__",
+                      label: "Verification",
+                      desc: "Run and inspect test, lint, and build checks.",
+                      icon: ShieldCheck,
+                    },
+                    {
+                      tab: "__review__",
+                      label: "Review",
+                      desc: "Read diffs, comments, and readiness reports.",
+                      icon: ClipboardCheck,
+                    },
+                    {
+                      tab: "__recovery__",
+                      label: "Recovery",
+                      desc: "Safely preview and restore file snapshots.",
+                      icon: RotateCcw,
+                    },
+                    {
+                      tab: "__history__",
+                      label: "History",
+                      desc: "Chronological record of applied file operations.",
+                      icon: History,
+                    },
+                    {
+                      tab: "__terminal__",
+                      label: "Terminal",
+                      desc: "Execute allow-listed commands with approval.",
+                      icon: Terminal,
+                    },
+                    {
+                      tab: "__preview__",
+                      label: "Preview",
+                      desc: "Start and inspect the live development server.",
+                      icon: Globe,
+                    },
+                  ].map(({ tab, label, desc, icon: Icon }) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(tab);
+                        if (tab === "__preview__") {
+                          setPreviewViewResetKey((k) => k + 1);
+                        }
+                        setFileError(null);
+                        setLocalReconnect(null);
+                      }}
+                      className="flex items-start gap-3 rounded-xl border border-[#e8e6df] bg-white px-3.5 py-3 text-left transition-colors hover:border-[#c8c5ba] hover:bg-[#faf9f6]"
+                    >
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#4a4942]" />
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-medium text-[#111110]">
+                          {label}
+                        </div>
+                        <div className="mt-0.5 text-[12px] leading-snug text-[#5c5b55]">
+                          {desc}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
                 </div>
               </div>
 
               {configFiles.length > 0 && (
                 <div className="space-y-2">
-                  <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#8b8980]">
+                  <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#6d6b63]">
                     Detected configuration files
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -3659,7 +3777,7 @@ export function ProjectWorkspaceShell({
                         key={file}
                         type="button"
                         onClick={() => void handleOpenFile(file)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#e8e6df] bg-[#faf9f6] px-3 py-1 font-mono text-[11.5px] text-[#111110] transition-colors hover:border-[#111110] hover:bg-white"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#e8e6df] bg-[#faf9f6] px-3 py-1 font-mono text-[12px] text-[#111110] transition-colors hover:border-[#111110] hover:bg-white"
                       >
                         <ExplorerFileIcon name={file} className="h-3.5 w-3.5 shrink-0" />
                         {file}
@@ -3671,14 +3789,14 @@ export function ProjectWorkspaceShell({
 
               {languageEntries.length > 0 && (
                 <div className="space-y-2">
-                  <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#8b8980]">
+                  <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#6d6b63]">
                     Languages detected
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {languageEntries.slice(0, 6).map(([language]) => (
+                    {languageEntries.slice(0, 8).map(([language]) => (
                       <span
                         key={language}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f2ed] px-3 py-1 font-mono text-[11.5px] text-[#3b3a36]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f2ed] px-3 py-1 font-mono text-[12px] text-[#3b3a36]"
                       >
                         <LanguageIcon language={language} className="h-3.5 w-3.5 shrink-0" />
                         {language}
@@ -3688,10 +3806,10 @@ export function ProjectWorkspaceShell({
                 </div>
               )}
 
-              <div className="mt-auto rounded-2xl border border-dashed border-[#d8d5cb] bg-[#faf9f6] p-4 text-[13px] leading-relaxed text-[#5c5b55]">
+              <div className="mt-auto rounded-xl border border-dashed border-[#d8d5cb] bg-[#faf9f6] px-4 py-3 text-[12.5px] leading-relaxed text-[#5c5b55]">
                 {isEditable
-                  ? "Select any file in the Explorer to view or edit."
-                  : "Select any file in the Explorer to inspect."}
+                  ? "Select any file in the Explorer to view or edit, or describe a task in PATCH Agent."
+                  : "Select any file in the Explorer to inspect, or ask PATCH Agent to explain the codebase."}
               </div>
             </div>
           ) : loadingPath === activeTab ? (

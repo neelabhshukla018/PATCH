@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowDown,
   Check,
   CheckCircle2,
   FileCode2,
@@ -19,8 +20,6 @@ import {
 } from "lucide-react";
 import { AiPromptComposer } from "@/components/workspace/ai-prompt-composer";
 import { DependencyInstallCard } from "@/components/workspace/dependency-install-card";
-import { TaskPlanPanel } from "@/components/workspace/task-plan-panel";
-import { ExecutionEnginePanel } from "@/components/workspace/execution-engine-panel";
 import { DecisionCard } from "@/components/workspace/decision-card";
 import {
   buildDecisionFollowUpPrompt,
@@ -50,17 +49,7 @@ import type {
   AgentExecutionDetailDTO,
   AgentExecutionSummaryDTO,
 } from "@/lib/agent/engine/execution-types";
-import {
-  computeExecutionElapsedMs,
-  computeRecoveryAttemptCount,
-  formatElapsedDuration,
-  formatExecutionStartTime,
-  getDisplayExecutionStatus,
-  getExecutionStatusMeta,
-  getVerificationPhaseSummary,
-  isExecutionActivelyRunning,
-  resolveExecutionStartTimestamp,
-} from "@/lib/agent/engine/status-presentation";
+import { isExecutionActivelyRunning } from "@/lib/agent/engine/status-presentation";
 import type { FileTreeNode, ProjectDTO } from "@/lib/project-types";
 import type { AgentFileMutationEvent } from "@/lib/projects/explorer-sync";
 
@@ -418,8 +407,8 @@ export function AgentPanel({
   onOpenFile,
   onOpenTerminal,
   onResolveWorkspaceFile,
-  onFileMutated,
-  onExplorerRefreshNeeded,
+  onFileMutated: _onFileMutated,
+  onExplorerRefreshNeeded: _onExplorerRefreshNeeded,
 }: AgentPanelProps) {
   const [loadingInit, setLoadingInit] = useState(true);
   const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(
@@ -448,15 +437,15 @@ export function AgentPanel({
   const [attachedFiles, setAttachedFiles] = useState<ClientLocalFileContext[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [selectedModel, setSelectedModel] = useState("gemini-3.5-flash-lite");
-  const [panelTab, setPanelTab] = useState<"chat" | "plans" | "run">("chat");
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
-  const [selectedExecutionId, setSelectedExecutionId] = useState<string | null>(null);
+  const [, setPanelTab] = useState<"chat" | "plans" | "run">("chat");
+  const [, setSelectedPlanId] = useState<string | null>(null);
+  const [, setSelectedExecutionId] = useState<string | null>(null);
   const [syncedExecution, setSyncedExecution] = useState<
     AgentExecutionDetailDTO | AgentExecutionSummaryDTO | null
   >(null);
-  const [execNowMs, setExecNowMs] = useState<number>(() => Date.now());
-  const [workflowPlans, setWorkflowPlans] = useState<AgentTaskPlanSummaryDTO[]>([]);
-  const [planRefreshToken, setPlanRefreshToken] = useState(0);
+  const [, setExecNowMs] = useState<number>(() => Date.now());
+  const [, setWorkflowPlans] = useState<AgentTaskPlanSummaryDTO[]>([]);
+  const [, setPlanRefreshToken] = useState(0);
 
   const loadWorkflowPlans = useCallback(async () => {
     try {
@@ -477,8 +466,27 @@ export function AgentPanel({
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const isNearBottomRef = useRef(true);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dragDepthRef = useRef(0);
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+
+  const scrollToLatest = useCallback((behavior: ScrollBehavior = "smooth") => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior });
+    isNearBottomRef.current = true;
+    setShowJumpToLatest(false);
+  }, []);
+
+  const handleMessagesScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom < 80;
+    isNearBottomRef.current = nearBottom;
+    setShowJumpToLatest(!nearBottom);
+  }, []);
 
   const liveInstalls = useSyncExternalStore(
     useCallback(
@@ -597,12 +605,24 @@ export function AgentPanel({
   }, [syncedExecStatus]);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    const el = scrollRef.current;
+    if (!el) return;
+    // Always follow new approval requests or when user is already at the bottom.
+    if (streamingDecision || isNearBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
+      setShowJumpToLatest(false);
+    } else if (el.scrollHeight - el.scrollTop - el.clientHeight > 80) {
+      setShowJumpToLatest(true);
     }
-  }, [messages, streamingText, streamingPlan, liveInstalls]);
+  }, [messages, streamingText, streamingPlan, streamingDecision, liveInstalls]);
 
   const handleSelectConversation = async (conversationId: string) => {
+    abortRef.current?.abort();
+    setStreaming(false);
+    setStreamingText("");
+    setStreamingPlan(null);
+    setStreamingDecision(null);
+    setStreamingContext(null);
     setError(null);
     setShowHistory(false);
     try {
@@ -619,6 +639,8 @@ export function AgentPanel({
       }
       setActiveConversationId(data.conversation.id);
       setMessages(data.conversation.messages);
+      isNearBottomRef.current = true;
+      setShowJumpToLatest(false);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load conversation."
@@ -628,13 +650,17 @@ export function AgentPanel({
 
   const handleNewConversation = () => {
     abortRef.current?.abort();
+    setStreaming(false);
     setActiveConversationId(null);
     setMessages([]);
     setStreamingText("");
     setStreamingPlan(null);
+    setStreamingDecision(null);
     setStreamingContext(null);
     setError(null);
     setShowHistory(false);
+    isNearBottomRef.current = true;
+    setShowJumpToLatest(false);
   };
 
   const handleRenameSubmit = async (conversationId: string) => {
@@ -983,173 +1009,34 @@ export function AgentPanel({
         <div className="flex min-w-0 items-center font-serif text-[20px] font-normal leading-none tracking-[-0.01em] text-[#111110] sm:text-[22px]">
           <span className="truncate">PATCH Agent</span>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <div className="mr-0.5 inline-flex shrink-0 rounded-full border border-[#e8e6df] bg-[#faf9f6] p-0.5 text-[11px] font-medium">
-            <button
-              type="button"
-              onClick={() => setPanelTab("chat")}
-              className={`whitespace-nowrap rounded-full px-2 py-0.5 transition-colors sm:px-2.5 ${panelTab === "chat"
-                ? "bg-[#111110] text-[#faf9f6]"
-                : "text-[#5c5b55] hover:text-[#111110]"
-                }`}
-            >
-              Chat
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPanelTab("plans");
-                setPlanRefreshToken((v) => v + 1);
-              }}
-              className={`whitespace-nowrap rounded-full px-2 py-0.5 transition-colors sm:px-2.5 ${panelTab === "plans"
-                ? "bg-[#111110] text-[#faf9f6]"
-                : "text-[#5c5b55] hover:text-[#111110]"
-                }`}
-            >
-              Plans
-            </button>
-            <button
-              type="button"
-              onClick={() => setPanelTab("run")}
-              className={`whitespace-nowrap rounded-full px-2 py-0.5 transition-colors sm:px-2.5 ${panelTab === "run"
-                ? "bg-[#111110] text-[#faf9f6]"
-                : "text-[#5c5b55] hover:text-[#111110]"
-                }`}
-            >
-              Run
-            </button>
-          </div>
-          {panelTab === "chat" && (
-            <>
-              <button
-                type="button"
-                onClick={() => setShowHistory((v) => !v)}
-                title="Conversation history"
-                aria-label="Toggle conversation history"
-                className={`rounded-lg p-1.5 transition-colors ${showHistory
-                  ? "bg-[#111110] text-[#faf9f6]"
-                  : "text-[#5c5b55] hover:bg-[#f3f2ed] hover:text-[#111110]"
-                  }`}
-              >
-                <History className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={handleNewConversation}
-                title="New conversation"
-                aria-label="Start new conversation"
-                className="rounded-lg p-1.5 text-[#5c5b55] transition-colors hover:bg-[#f3f2ed] hover:text-[#111110]"
-              >
-                <MessageSquarePlus className="h-3.5 w-3.5" />
-              </button>
-            </>
-          )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowHistory((v) => !v)}
+            title="Conversation history"
+            aria-label="Toggle conversation history"
+            aria-expanded={showHistory}
+            className={`rounded-lg p-1.5 transition-colors ${showHistory
+              ? "bg-[#111110] text-[#faf9f6]"
+              : "text-[#5c5b55] hover:bg-[#f3f2ed] hover:text-[#111110]"
+              }`}
+          >
+            <History className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleNewConversation}
+            title="Start a new chat"
+            aria-label="Start new chat"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#e4e2da] bg-[#faf9f6] px-2.5 py-1 text-[11.5px] font-medium text-[#111110] transition-colors hover:border-[#c8c5ba] hover:bg-white whitespace-nowrap"
+          >
+            <MessageSquarePlus className="h-3.5 w-3.5 shrink-0" />
+            <span>New Chat</span>
+          </button>
         </div>
       </div>
 
-      {panelTab === "plans" ? (
-        <TaskPlanPanel
-          projectId={project.id}
-          conversationId={activeConversationId}
-          initialPlanId={selectedPlanId}
-          refreshToken={planRefreshToken}
-          onOpenFile={onOpenFile}
-          onPlanUpdated={() => {
-            void loadWorkflowPlans();
-          }}
-          onExecutionStarted={(execution) => {
-            setSelectedExecutionId(execution.id);
-            setSyncedExecution(execution);
-            void loadWorkflowPlans();
-            setPanelTab("run");
-          }}
-          onSwitchToChat={() => setPanelTab("chat")}
-        />
-      ) : panelTab === "run" ? (
-        <ExecutionEnginePanel
-          projectId={project.id}
-          projectName={project.name}
-          initialExecutionId={selectedExecutionId}
-          plans={workflowPlans}
-          onOpenFile={onOpenFile}
-          onReviewPlan={(planId) => {
-            setSelectedPlanId(planId);
-            setPlanRefreshToken((v) => v + 1);
-            setPanelTab("plans");
-          }}
-          onSwitchToChat={() => setPanelTab("chat")}
-          onExecutionChange={(exec) => {
-            if (exec?.id) {
-              setSelectedExecutionId(exec.id);
-              setSyncedExecution(exec);
-            }
-          }}
-          onFileMutated={onFileMutated}
-          onExplorerRefreshNeeded={onExplorerRefreshNeeded}
-        />
-      ) : (
-        <>
-          {/* Synchronized Execution Status Bar (matches Run tab state & elapsed time) */}
-          {syncedExecution && (() => {
-            const detailVerifications =
-              "verifications" in syncedExecution
-                ? syncedExecution.verifications
-                : undefined;
-            const detailTasks =
-              "tasks" in syncedExecution ? syncedExecution.tasks : undefined;
-            const detailEvents =
-              "events" in syncedExecution ? syncedExecution.events : undefined;
-            const displayStatus = getDisplayExecutionStatus({
-              status: syncedExecution.status,
-              verifications: detailVerifications,
-            });
-            const meta = getExecutionStatusMeta(displayStatus);
-            const startIso = resolveExecutionStartTimestamp(syncedExecution);
-            const startLabel = formatExecutionStartTime(startIso);
-            const elapsedLabel = formatElapsedDuration(
-              computeExecutionElapsedMs(syncedExecution, execNowMs)
-            );
-            const recoveryCount = computeRecoveryAttemptCount({
-              tasks: detailTasks,
-              events: detailEvents,
-            });
-            const verificationPhase = detailVerifications
-              ? getVerificationPhaseSummary({ verifications: detailVerifications })
-              : null;
-            return (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedExecutionId(syncedExecution.id);
-                  setPanelTab("run");
-                }}
-                className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-[#f0eee8] bg-[#faf9f6] px-3.5 py-2 text-left text-[11.5px] transition-colors hover:bg-[#f3f2ed]"
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium ${meta.className}`}
-                  >
-                    {meta.label}
-                  </span>
-                  <span className="truncate font-medium text-[#111110]">
-                    {syncedExecution.title}
-                  </span>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-x-2 text-[11px] text-[#6d6b63]">
-                  {startLabel && <span>Started {startLabel}</span>}
-                  <span className="font-mono tabular-nums">
-                    Elapsed {elapsedLabel}
-                  </span>
-                  {verificationPhase?.status != null && (
-                    <span>· {verificationPhase.label}</span>
-                  )}
-                  {recoveryCount > 0 && <span>· Recovery {recoveryCount}</span>}
-                </div>
-              </button>
-            );
-          })()}
-
-          {/* History drawer */}
+      {/* History drawer */}
           {showHistory && (
             <div className="patch-scroll max-h-56 overflow-y-auto border-b border-[#f0eee8] bg-[#faf9f6] p-2.5">
               <div className="mb-1.5 flex items-center justify-between px-1">
@@ -1245,10 +1132,12 @@ export function AgentPanel({
           )}
 
           {/* Messages area */}
-          <div
-            ref={scrollRef}
-            className="patch-scroll flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4"
-          >
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div
+              ref={scrollRef}
+              onScroll={handleMessagesScroll}
+              className="patch-scroll flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4"
+            >
             {loadingInit ? (
               <div className="space-y-3" aria-busy="true">
                 <div className="h-14 animate-pulse rounded-2xl bg-[#f3f2ed]" />
@@ -1267,108 +1156,82 @@ export function AgentPanel({
                 )}
 
                 {messages.length === 0 && !streaming && liveInstalls.length === 0 && (
-                  <div className="my-auto space-y-3 py-4 text-[12.5px]">
-                    <div className="flex justify-center pb-1">
-                      <svg
-                        viewBox="0 0 120 110"
-                        className="h-24 w-24 select-none"
-                        role="img"
-                        aria-label="Animated panda assistant"
-                      >
-                        <style>{`
-                          @keyframes panda-bob {
-                            0%, 100% { transform: translateY(0px); }
-                            50% { transform: translateY(-3.5px); }
-                          }
-                          @keyframes panda-wave {
-                            0%, 100% { transform: rotate(0deg); }
-                            25% { transform: rotate(-18deg); }
-                            50% { transform: rotate(6deg); }
-                            75% { transform: rotate(-14deg); }
-                          }
-                          @keyframes panda-blink {
-                            0%, 44%, 48%, 100% { transform: scaleY(1); }
-                            46% { transform: scaleY(0.12); }
-                          }
-                          .panda-body-group {
-                            animation: panda-bob 3s ease-in-out infinite;
-                            transform-origin: 60px 92px;
-                          }
-                          .panda-paw-wave {
-                            animation: panda-wave 2.6s ease-in-out infinite;
-                            transform-origin: 92px 74px;
-                          }
-                          .panda-eye {
-                            animation: panda-blink 4.2s ease-in-out infinite;
-                            transform-box: fill-box;
-                            transform-origin: center;
-                          }
-                        `}</style>
-                        <ellipse cx="60" cy="100" rx="28" ry="5" fill="#e8e5dc" />
-                        <g className="panda-body-group">
-                          <circle cx="36" cy="28" r="11" fill="#1b1a17" />
-                          <circle cx="36" cy="28" r="5" fill="#43413c" />
-                          <circle cx="84" cy="28" r="11" fill="#1b1a17" />
-                          <circle cx="84" cy="28" r="5" fill="#43413c" />
-                          <ellipse cx="60" cy="82" rx="25" ry="20" fill="#ffffff" stroke="#e4e1d8" strokeWidth="1.5" />
-                          <ellipse cx="60" cy="84" rx="14" ry="12" fill="#f5f3ec" />
-                          <ellipse cx="35" cy="80" rx="8" ry="12" transform="rotate(18 35 80)" fill="#1b1a17" />
-                          <g className="panda-paw-wave">
-                            <ellipse cx="90" cy="64" rx="7.5" ry="13" transform="rotate(28 90 64)" fill="#1b1a17" />
-                            <circle cx="94" cy="54" r="3" fill="#4a4842" />
-                          </g>
-                          <ellipse cx="47" cy="97" rx="9" ry="5.5" fill="#1b1a17" />
-                          <ellipse cx="73" cy="97" rx="9" ry="5.5" fill="#1b1a17" />
-                          <ellipse cx="60" cy="48" rx="30" ry="25" fill="#ffffff" stroke="#e4e1d8" strokeWidth="1.5" />
-                          <ellipse cx="46" cy="47" rx="9" ry="7.5" transform="rotate(-14 46 47)" fill="#1b1a17" />
-                          <ellipse cx="74" cy="47" rx="9" ry="7.5" transform="rotate(14 74 47)" fill="#1b1a17" />
-                          <g className="panda-eye">
-                            <circle cx="47" cy="46.5" r="3.4" fill="#ffffff" />
-                            <circle cx="47.8" cy="46.5" r="1.7" fill="#111110" />
-                            <circle cx="46.8" cy="45.3" r="0.9" fill="#ffffff" />
-                          </g>
-                          <g className="panda-eye">
-                            <circle cx="73" cy="46.5" r="3.4" fill="#ffffff" />
-                            <circle cx="72.2" cy="46.5" r="1.7" fill="#111110" />
-                            <circle cx="73.2" cy="45.3" r="0.9" fill="#ffffff" />
-                          </g>
-                          <ellipse cx="38" cy="56" rx="4.5" ry="2.6" fill="#f3c5bf" opacity="0.7" />
-                          <ellipse cx="82" cy="56" rx="4.5" ry="2.6" fill="#f3c5bf" opacity="0.7" />
-                          <ellipse cx="60" cy="53" rx="3.8" ry="2.6" fill="#1b1a17" />
-                          <path
-                            d="M55 57.5 Q60 61.5 65 57.5"
-                            fill="none"
-                            stroke="#1b1a17"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                          />
+                  <div className="my-auto flex flex-col items-center justify-center py-6">
+                    <svg
+                      viewBox="0 0 120 110"
+                      className="h-28 w-28 select-none"
+                      role="img"
+                      aria-label="Animated panda assistant"
+                    >
+                      <style>{`
+                        @keyframes panda-bob {
+                          0%, 100% { transform: translateY(0px); }
+                          50% { transform: translateY(-3.5px); }
+                        }
+                        @keyframes panda-wave {
+                          0%, 100% { transform: rotate(0deg); }
+                          25% { transform: rotate(-18deg); }
+                          50% { transform: rotate(6deg); }
+                          75% { transform: rotate(-14deg); }
+                        }
+                        @keyframes panda-blink {
+                          0%, 44%, 48%, 100% { transform: scaleY(1); }
+                          46% { transform: scaleY(0.12); }
+                        }
+                        .panda-body-group {
+                          animation: panda-bob 3s ease-in-out infinite;
+                          transform-origin: 60px 92px;
+                        }
+                        .panda-paw-wave {
+                          animation: panda-wave 2.6s ease-in-out infinite;
+                          transform-origin: 92px 74px;
+                        }
+                        .panda-eye {
+                          animation: panda-blink 4.2s ease-in-out infinite;
+                          transform-box: fill-box;
+                          transform-origin: center;
+                        }
+                      `}</style>
+                      <ellipse cx="60" cy="100" rx="28" ry="5" fill="#e8e5dc" />
+                      <g className="panda-body-group">
+                        <circle cx="36" cy="28" r="11" fill="#1b1a17" />
+                        <circle cx="36" cy="28" r="5" fill="#43413c" />
+                        <circle cx="84" cy="28" r="11" fill="#1b1a17" />
+                        <circle cx="84" cy="28" r="5" fill="#43413c" />
+                        <ellipse cx="60" cy="82" rx="25" ry="20" fill="#ffffff" stroke="#e4e1d8" strokeWidth="1.5" />
+                        <ellipse cx="60" cy="84" rx="14" ry="12" fill="#f5f3ec" />
+                        <ellipse cx="35" cy="80" rx="8" ry="12" transform="rotate(18 35 80)" fill="#1b1a17" />
+                        <g className="panda-paw-wave">
+                          <ellipse cx="90" cy="64" rx="7.5" ry="13" transform="rotate(28 90 64)" fill="#1b1a17" />
+                          <circle cx="94" cy="54" r="3" fill="#4a4842" />
                         </g>
-                      </svg>
-                    </div>
-                    <p className="text-center font-medium text-[#111110]">
-                      Ask about this codebase or plan a feature
-                    </p>
-                    <p className="text-center leading-relaxed text-[#5c5b55]">
-                      Ask questions about your code, trace how files connect,
-                      or draft step-by-step implementation plans using your
-                      project&apos;s indexed context.
-                    </p>
-                    <div className="flex flex-col gap-1.5">
-                      {[
-                        "Explain how this project is structured.",
-                        "Where is the main entry point and how does it work?",
-                        "Plan how to add user settings to this project.",
-                      ].map((prompt) => (
-                        <button
-                          key={prompt}
-                          type="button"
-                          onClick={() => setInput(prompt)}
-                          className="rounded-xl border border-[#e8e6df] bg-[#faf9f6] px-3 py-2 text-left text-[12px] text-[#3b3a36] transition-colors hover:bg-[#f3f2ed]"
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
+                        <ellipse cx="47" cy="97" rx="9" ry="5.5" fill="#1b1a17" />
+                        <ellipse cx="73" cy="97" rx="9" ry="5.5" fill="#1b1a17" />
+                        <ellipse cx="60" cy="48" rx="30" ry="25" fill="#ffffff" stroke="#e4e1d8" strokeWidth="1.5" />
+                        <ellipse cx="46" cy="47" rx="9" ry="7.5" transform="rotate(-14 46 47)" fill="#1b1a17" />
+                        <ellipse cx="74" cy="47" rx="9" ry="7.5" transform="rotate(14 74 47)" fill="#1b1a17" />
+                        <g className="panda-eye">
+                          <circle cx="47" cy="46.5" r="3.4" fill="#ffffff" />
+                          <circle cx="47.8" cy="46.5" r="1.7" fill="#111110" />
+                          <circle cx="46.8" cy="45.3" r="0.9" fill="#ffffff" />
+                        </g>
+                        <g className="panda-eye">
+                          <circle cx="73" cy="46.5" r="3.4" fill="#ffffff" />
+                          <circle cx="72.2" cy="46.5" r="1.7" fill="#111110" />
+                          <circle cx="73.2" cy="45.3" r="0.9" fill="#ffffff" />
+                        </g>
+                        <ellipse cx="38" cy="56" rx="4.5" ry="2.6" fill="#f3c5bf" opacity="0.7" />
+                        <ellipse cx="82" cy="56" rx="4.5" ry="2.6" fill="#f3c5bf" opacity="0.7" />
+                        <ellipse cx="60" cy="53" rx="3.8" ry="2.6" fill="#1b1a17" />
+                        <path
+                          d="M55 57.5 Q60 61.5 65 57.5"
+                          fill="none"
+                          stroke="#1b1a17"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    </svg>
                   </div>
                 )}
 
@@ -1475,12 +1338,27 @@ export function AgentPanel({
                 )}
 
                 {error && (
-                  <div className="flex items-start gap-2 rounded-2xl border border-[#f2d0cd] bg-[#fbeceb] px-3 py-2.5 text-[12px] text-[#8f2d27]">
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-2xl border border-[#f2d0cd] bg-[#fbeceb] px-3 py-2.5 text-[12px] text-[#8f2d27]"
+                  >
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span>{error}</span>
                   </div>
                 )}
               </>
+            )}
+            </div>
+
+            {showJumpToLatest && (
+              <button
+                type="button"
+                onClick={() => scrollToLatest("smooth")}
+                className="absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[#d8d5cb] bg-white/95 px-3 py-1.5 text-[11.5px] font-medium text-[#111110] shadow-[0_6px_18px_-6px_rgba(17,17,16,0.2)] backdrop-blur-sm transition-colors hover:bg-[#faf9f6]"
+              >
+                <ArrowDown className="h-3 w-3" />
+                <span>Jump to latest</span>
+              </button>
             )}
           </div>
 
@@ -1517,8 +1395,6 @@ export function AgentPanel({
             onAttachClick={() => fileInputRef.current?.click()}
             maxAttachedFiles={MAX_ATTACHED_FILES}
           />
-        </>
-      )}
     </section>
   );
 }

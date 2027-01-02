@@ -20,6 +20,19 @@
   --diff-add-ink: #2f5e10;
   --diff-del-bg: #fbeceb;
   --diff-del-ink: #8f2d27;
+  --status-success-bg: #edf5e4;
+  --status-success-border: #cfe3b9;
+  --status-success-ink: #3f6b18;
+  --status-warn-bg: #fcf2dc;
+  --status-warn-border: #ead9b5;
+  --status-warn-ink: #8a5d00;
+  --status-danger-bg: #fbeceb;
+  --status-danger-border: #ecc8c5;
+  --status-danger-ink: #8f2d27;
+  --status-info-bg: #eef3ff;
+  --status-info-border: #c7d7fb;
+  --status-info-ink: #294c9e;
+  --focus-ring: rgba(17, 17, 16, 0.28);
 }
 
 @theme inline {
@@ -63,6 +76,18 @@ body {
   [type="submit"]:disabled,
   [type="reset"]:disabled {
     cursor: not-allowed;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="tab"]:focus-visible,
+  [role="radio"]:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 }
 
@@ -301,6 +326,51 @@ body {
   }
 }
 
+@keyframes neon-border-spin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.neon-composer-shell {
+  position: relative;
+  overflow: hidden;
+  border-radius: 21px;
+  padding: 2px;
+  background: #e4e2da;
+}
+
+.neon-composer-shell::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220%;
+  aspect-ratio: 1 / 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 210deg,
+    #22d3ee 260deg,
+    #a855f7 305deg,
+    #ddf272 340deg,
+    transparent 360deg
+  );
+  animation: neon-border-spin 3.2s linear infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.neon-composer-inner {
+  position: relative;
+  z-index: 1;
+  border-radius: 19px;
+  background: #ffffff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .docs-scroll-word {
     animation: none !important;
@@ -317,8 +387,14 @@ body {
   .animate-marquee-left,
   .animate-marquee-right,
   .skeleton-shimmer,
-  .skeleton-pulse {
+  .skeleton-pulse,
+  .neon-composer-shell::before {
     animation: none;
+  }
+
+  .neon-composer-shell::before {
+    background: linear-gradient(90deg, #22d3ee, #a855f7, #ddf272);
+    transform: translate(-50%, -50%);
   }
 
   .skeleton-shimmer,

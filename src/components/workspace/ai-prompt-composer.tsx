@@ -149,10 +149,11 @@ export function AiPromptComposer({
 
   return (
     <div className="border-t border-[#f0eee8] bg-[#faf9f6] px-3.5 pb-3.5 pt-3">
-      <form
-        onSubmit={handleFormSubmit}
-        className="group relative rounded-[20px] border border-[#e4e2da] bg-white shadow-[0_2px_12px_-4px_rgba(17,17,16,0.06)] transition-all duration-150 focus-within:border-[#c8c5ba] focus-within:shadow-[0_10px_28px_-12px_rgba(17,17,16,0.14)]"
-      >
+      <div className="neon-composer-shell shadow-[0_6px_22px_-8px_rgba(34,211,238,0.22),0_2px_12px_-4px_rgba(17,17,16,0.08)]">
+        <form
+          onSubmit={handleFormSubmit}
+          className="neon-composer-inner group relative transition-all duration-150"
+        >
         {/* Attached file chips */}
         {attachedFiles.length > 0 && (
           <div className="flex flex-wrap gap-1.5 px-3.5 pt-3">
@@ -365,6 +366,7 @@ export function AiPromptComposer({
           </div>
         </div>
       </form>
+      </div>
 
       {/* Subtle status row below composer */}
       {(statusLabel || readOnlyBadge) && (

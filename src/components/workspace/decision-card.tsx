@@ -103,9 +103,18 @@ export function DecisionCard({
       e.preventDefault();
       const prev = options[(idx - 1 + options.length) % options.length];
       setSelectedOptionId(prev.id);
-    } else if (e.key === " " || e.key === "Enter") {
+    } else if (e.key === " ") {
       e.preventDefault();
       setSelectedOptionId(options[idx].id);
+      setError(null);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (selectedOptionId === options[idx].id) {
+        void submitAction("submit");
+      } else {
+        setSelectedOptionId(options[idx].id);
+        setError(null);
+      }
     }
   };
 
@@ -303,7 +312,13 @@ export function DecisionCard({
 
       {/* Persistent actions while awaiting response */}
       {isPending ? (
-        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-[#eceae2] pt-2.5">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#eceae2] pt-2.5">
+          <span className="text-[11px] text-[#6d6b63]">
+            {isChoice
+              ? "Arrow keys to choose · Enter to submit"
+              : "Review before approving"}
+          </span>
+          <div className="flex flex-wrap items-center justify-end gap-2">
           {isChoice ? (
             <>
               <button
@@ -376,6 +391,7 @@ export function DecisionCard({
               </button>
             </>
           )}
+          </div>
         </div>
       ) : (
         <div className="mt-2.5 border-t border-[#eceae2] pt-2 text-[11.5px] text-[#5c5b55]">

@@ -36,13 +36,13 @@ type SectionTab = "overview" | "plan" | "conflicts" | "execution" | "report";
 function toneClasses(tone: "neutral" | "info" | "warn" | "success" | "danger"): string {
   switch (tone) {
     case "success":
-      return "bg-emerald-50 text-emerald-800 border-emerald-200";
+      return "bg-[#edf5e4] text-[#3f6b18] border-[#cfe3b9]";
     case "warn":
-      return "bg-amber-50 text-amber-800 border-amber-200";
+      return "bg-[#fcf2dc] text-[#8a5d00] border-[#ead9b5]";
     case "danger":
-      return "bg-red-50 text-red-800 border-red-200";
+      return "bg-[#fbeceb] text-[#8f2d27] border-[#ecc8c5]";
     case "info":
-      return "bg-sky-50 text-sky-800 border-sky-200";
+      return "bg-[#eef3ff] text-[#294c9e] border-[#c7d7fb]";
     default:
       return "bg-[#f3f2ed] text-[#4c4b45] border-[#dfddd6]";
   }
