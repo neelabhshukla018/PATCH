@@ -451,11 +451,9 @@ body {
   padding: 1.5px;
   pointer-events: none;
   z-index: 2;
-  background: linear-gradient(
-    135deg,
-    var(--corner-accent) 0%,
-    transparent 38%
-  );
+  background: linear-gradient(135deg,
+      var(--corner-accent) 0%,
+      transparent 38%);
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
@@ -537,6 +535,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .border-glow-card,
   .border-glow-card:hover {
     transform: none !important;

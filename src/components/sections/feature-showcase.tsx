@@ -12,7 +12,6 @@ import {
   Check,
   ArrowRight,
   FileCode2,
-  AlertCircle,
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
@@ -124,17 +123,7 @@ function BugDetectionDemo() {
   const [applied, setApplied] = useState(false);
   return (
     <div className="rounded-2xl border border-[#eceae2] bg-[#faf9f6] p-3.5 font-mono text-[11px]">
-      <div className="flex items-start gap-2 rounded-xl border border-[#f2c8c5] bg-[#fbeceb] p-2.5 text-[#8f2d27]">
-        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <div className="min-w-0">
-          <div className="font-medium">TypeError: Cannot read &apos;role&apos; of null</div>
-          <div className="mt-0.5 text-[10.5px] text-[#8f2d27]/80">
-            src/app/dashboard/page.tsx:18
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-2.5 rounded-xl border border-[#efede6] bg-white p-2.5 text-[#5c5b55]">
+      <div className="rounded-xl border border-[#efede6] bg-white p-2.5 text-[#5c5b55]">
         <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8b8980]">
           Root cause
         </div>
@@ -310,9 +299,11 @@ const FEATURES = [
     glowColor: "258 82% 68%",
     glowColors: ["#a78bfa", "#7c65ec", "#c4b5fd"] as [string, string, string],
     points: [
-      "Generate components.",
-      "Modify existing code.",
-      "Refactor code intelligently.",
+      "Generate components that fit your repo.",
+      "Modify existing code with minimal diffs.",
+      "Refactor logic cleanly across files.",
+      "Follow naming conventions and types.",
+      "Create typed helpers and hooks fast.",
     ],
     demo: <CodeGenerationDemo />,
   },
@@ -324,7 +315,13 @@ const FEATURES = [
     badgeInk: "#472108",
     glowColor: "26 92% 64%",
     glowColors: ["#fb923c", "#f97316", "#fdba74"] as [string, string, string],
-    points: ["Analyze errors.", "Explain root causes.", "Suggest fixes."],
+    points: [
+      "Analyze errors in your live codebase.",
+      "Explain root causes with clear context.",
+      "Suggest fixes ready for quick review.",
+      "Trace failing paths across modules.",
+      "Preview safe null-check guards first.",
+    ],
     demo: <BugDetectionDemo />,
   },
   {
@@ -393,21 +390,23 @@ export function FeatureShowcase() {
           initial="hidden"
           whileInView="visible"
           viewport={viewportOnce}
-          className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+          className="mt-14 grid gap-6 md:mt-20 md:grid-cols-2 lg:grid-cols-3 lg:gap-y-12"
         >
           {FEATURES.map((feature, index) => {
             const Icon = feature.icon;
             const highlightIndex = index % feature.points.length;
+            const isCenter = index % 3 === 1;
             return (
               <motion.article
                 key={feature.id}
                 variants={fadeUpVariant}
-                className="h-full"
+                className={isCenter ? "relative z-10 h-full" : "h-full"}
               >
                 <DecayCard
                   imageSrc="/images/crushed-paper.jpg"
                   accentColor={feature.glowColors[0]}
                   borderRadius={26}
+                  elevated={isCenter}
                   displacementScale={48}
                   className="group h-full"
                   contentClassName="flex flex-col justify-between p-6 text-center"
@@ -426,7 +425,7 @@ export function FeatureShowcase() {
                       {feature.title}
                     </h3>
 
-                    <ul className="mx-auto mt-4 w-fit max-w-full space-y-1.5 text-left text-[13.5px] text-[#46443d]">
+                    <ul className="mx-auto mt-4 w-fit max-w-full space-y-2 text-left text-[13.5px] text-[#46443d]">
                       {feature.points.map((pt, ptIndex) => {
                         const isHoverTarget = ptIndex === highlightIndex;
                         return (

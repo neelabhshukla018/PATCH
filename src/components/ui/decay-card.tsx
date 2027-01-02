@@ -14,6 +14,7 @@ export interface DecayCardProps extends React.HTMLAttributes<HTMLDivElement> {
   accentColor?: string;
   elevated?: boolean;
   displacementScale?: number;
+  baseScale?: number;
 }
 
 const lerp = (a: number, b: number, n: number) => (1 - n) * a + n * b;
@@ -29,7 +30,8 @@ export function DecayCard({
   borderRadius = 26,
   accentColor = "#a78bfa",
   elevated = false,
-  displacementScale = 60,
+  displacementScale = 64,
+  baseScale = 22,
   style,
   ...props
 }: DecayCardProps) {
@@ -62,8 +64,8 @@ export function DecayCard({
       x: 0,
       y: 0,
       rz: 0,
-      scale: 0,
-      freq: 0.015,
+      scale: baseScale,
+      freq: 0.024,
     };
 
     const getPointerNormalized = (e: MouseEvent) => {
@@ -107,13 +109,16 @@ export function DecayCard({
       lastPointer.y = lerp(lastPointer.y, pointer.y, 0.18);
 
       const targetScale = isHovered
-        ? Math.min(displacementScale, map(distance, 0, 90, 6, displacementScale))
-        : 0;
+        ? Math.min(
+          displacementScale,
+          map(distance, 0, 90, Math.max(baseScale + 8, 28), displacementScale)
+        )
+        : baseScale;
       state.scale = lerp(state.scale, targetScale, isHovered ? 0.18 : 0.08);
 
       const targetFreq = isHovered
-        ? map(Math.min(distance, 100), 0, 100, 0.014, 0.032)
-        : 0.015;
+        ? map(Math.min(distance, 100), 0, 100, 0.024, 0.038)
+        : 0.024;
       state.freq = lerp(state.freq, targetFreq, 0.12);
 
       gsap.set(surface, {
@@ -144,7 +149,7 @@ export function DecayCard({
       root.removeEventListener("mousemove", handleMouseMove);
       root.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, [displacementScale]);
+  }, [baseScale, displacementScale]);
 
   const cssVars = {
     "--card-radius": `${borderRadius}px`,
@@ -173,17 +178,17 @@ export function DecayCard({
         <defs>
           <filter
             id={filterId}
-            x="-15%"
-            y="-15%"
-            width="130%"
-            height="130%"
+            x="-25%"
+            y="-25%"
+            width="150%"
+            height="150%"
             colorInterpolationFilters="sRGB"
           >
             <feTurbulence
               ref={turbulenceRef}
               type="turbulence"
-              baseFrequency="0.015 0.017"
-              numOctaves="4"
+              baseFrequency="0.024 0.026"
+              numOctaves="3"
               seed="4"
               stitchTiles="stitch"
               result="turbulence"
@@ -192,7 +197,7 @@ export function DecayCard({
               ref={displacementRef}
               in="SourceGraphic"
               in2="turbulence"
-              scale="0"
+              scale={baseScale}
               xChannelSelector="R"
               yChannelSelector="G"
               result="displaced"
