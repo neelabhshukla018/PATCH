@@ -517,8 +517,8 @@ export async function isDependencyCacheReady(
   try {
     const { nodeModulesDir, metaPath } = await getDependencyCachePaths(cacheKey);
     const [nmStat, rawMeta] = await Promise.all([
-      fs.stat(nodeModulesDir),
-      fs.readFile(metaPath, "utf8"),
+      fs.stat(/*turbopackIgnore: true*/ nodeModulesDir),
+      fs.readFile(/*turbopackIgnore: true*/ metaPath, "utf8"),
     ]);
     if (!nmStat.isDirectory()) return false;
     const meta = JSON.parse(rawMeta) as {

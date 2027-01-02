@@ -70,7 +70,19 @@ const hasCurrentModels = (client: PrismaClient | undefined): client is PrismaCli
       "agentVerification" in client &&
       "agentExecutionEvent" in client &&
       "agentExecutionApproval" in client &&
-      "agentDecision" in client
+      "agentDecision" in client &&
+      "changeSet" in client &&
+      "changeSetItem" in client &&
+      "changeSetRevision" in client &&
+      "changeSetReview" in client &&
+      "changeSetReviewComment" in client &&
+      "changeSetReviewItemState" in client &&
+      "verificationRun" in client &&
+      "verificationCheckResult" in client &&
+      "recoveryRun" in client &&
+      "recoveryItem" in client &&
+      "recoveryEvent" in client &&
+      "engineeringReport" in client
   );
 
 export const prisma = hasCurrentModels(globalForPrisma.prisma)
