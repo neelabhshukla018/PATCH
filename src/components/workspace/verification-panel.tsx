@@ -230,14 +230,16 @@ export function VerificationPanel({
   }, [selectedRunId, projectId]);
 
   // Live SSE subscription while a run is actively running
+  const activeRunId = detail?.id ?? null;
+  const activeRunStatus = detail?.status ?? null;
   useEffect(() => {
-    if (!detail || detail.status !== "running") return;
-    const url = `/api/projects/${projectId}/verification/${detail.id}/events`;
+    if (!activeRunId || activeRunStatus !== "running") return;
+    const url = `/api/projects/${projectId}/verification/${activeRunId}/events`;
     let closed = false;
     const es = new EventSource(url);
 
     const refresh = () => {
-      if (!closed) void loadDetail(detail.id);
+      if (!closed) void loadDetail(activeRunId);
     };
 
     es.addEventListener("check.started", refresh);
@@ -261,7 +263,7 @@ export function VerificationPanel({
       es.close();
       clearInterval(fallbackPoll);
     };
-  }, [detail, projectId, loadDetail, loadRuns]);
+  }, [activeRunId, activeRunStatus, projectId, loadDetail, loadRuns]);
 
   const handleCreateAndStart = async (autoStart: boolean) => {
     setBusy(autoStart ? "start" : "create");

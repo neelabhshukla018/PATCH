@@ -41,13 +41,32 @@ export async function GET(request: Request, context: RouteContext) {
 
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
+        let closed = false;
+        let replaying = true;
+        const buffered: Array<{ seq: number; [key: string]: unknown }> = [];
+
         const send = (payload: { seq: number; [key: string]: unknown }) => {
-          if (seenSeqs.has(payload.seq)) return;
+          if (closed || seenSeqs.has(payload.seq)) return;
           seenSeqs.add(payload.seq);
-          controller.enqueue(
-            encoder.encode(`id: ${payload.seq}\ndata: ${JSON.stringify(payload)}\n\n`)
-          );
+          try {
+            controller.enqueue(
+              encoder.encode(`id: ${payload.seq}\ndata: ${JSON.stringify(payload)}\n\n`)
+            );
+          } catch {
+            closed = true;
+          }
         };
+
+        // Subscribe before reading DB replay so events emitted during replay are never dropped.
+        // Duplicates are prevented by `seenSeqs`.
+        const unsubscribe = subscribeExecutionEvents(execution.id, (evt) => {
+          const payload = evt as unknown as { seq: number; [key: string]: unknown };
+          if (replaying) {
+            buffered.push(payload);
+            return;
+          }
+          send(payload);
+        });
 
         // 1. Replay missed persisted events for reconnect/refresh recovery
         const missed = await listExecutionEventsAfter(
@@ -58,30 +77,41 @@ export async function GET(request: Request, context: RouteContext) {
           send(evt as unknown as { seq: number; [key: string]: unknown });
         }
 
+        // Flush any live events captured during replay in sequence order
+        replaying = false;
+        buffered.sort((a, b) => a.seq - b.seq);
+        for (const evt of buffered) {
+          send(evt);
+        }
+        buffered.length = 0;
+
         if (isTerminalExecutionStatus(execution.status)) {
-          controller.close();
+          unsubscribe();
+          if (!closed) {
+            closed = true;
+            controller.close();
+          }
           return;
         }
 
-        // 2. Subscribe to live events with keep-alive heartbeat
-        const unsubscribe = subscribeExecutionEvents(execution.id, (evt) => {
-          try {
-            send(evt as unknown as { seq: number; [key: string]: unknown });
-          } catch {
-            unsubscribe();
-          }
-        });
-
+        // 2. Keep-alive heartbeat for live stream
         const heartbeat = setInterval(() => {
+          if (closed) {
+            clearInterval(heartbeat);
+            unsubscribe();
+            return;
+          }
           try {
             controller.enqueue(encoder.encode(": keep-alive\n\n"));
           } catch {
+            closed = true;
             clearInterval(heartbeat);
             unsubscribe();
           }
         }, 15_000);
 
         request.signal.addEventListener("abort", () => {
+          closed = true;
           clearInterval(heartbeat);
           unsubscribe();
           try {
